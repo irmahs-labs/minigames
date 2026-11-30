@@ -642,15 +642,15 @@ a:hover {
   color: var(--text-muted);
   text-wrap: pretty;
 }
-/* What's inside a game, named as pills at the foot of its card. */
-.game-card__inside {
+/* A game's genres, as pills at the foot of its card. */
+.game-card__genres {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   margin: 8px 0 0;
 }
-.game-card__inside-label {
+.game-card__genres-label {
   font-size: 13px;
   color: var(--text-muted);
 }

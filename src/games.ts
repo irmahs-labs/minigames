@@ -30,8 +30,8 @@ export interface Game {
   legend: string;
   /** Its 40-grid icon, on its hub card and in its header. */
   Icon: ComponentType;
-  /** What the hub's card names inside it, as pills under its line. */
-  inside: readonly Record<Language, string>[];
+  /** Its genres, as pills under the hub card's line. */
+  genres: readonly Record<Language, string>[];
   /** Whether the pages under /<slug>/ are its own too, as each quiz is. */
   nested?: boolean;
   /**
@@ -81,10 +81,9 @@ export const GAMES: readonly Game[] = [
       en: "Spin a wheel of names, a wheel of doom, or a wheel of your own.",
       fr: "Faites tourner une roue de prénoms, une roue du destin, ou la vôtre.",
     },
-    inside: [
-      { en: "Names", fr: "Prénoms" },
-      { en: "Death", fr: "Fin du monde" },
-      { en: "Your own", fr: "La vôtre" },
+    genres: [
+      { en: "Party", fr: "Jeu d’ambiance" },
+      { en: "Chance", fr: "Hasard" },
     ],
     legend: "wheel-of-fortune.exe",
     name: { en: "Wheel of Fortune", fr: "Roue de la fortune" },
@@ -97,10 +96,9 @@ export const GAMES: readonly Game[] = [
       en: "Nine games of tic-tac-toe, one on each planet. Conquer three planets in a row to win.",
       fr: "Neuf parties de morpion, une sur chaque planète. Conquérez trois planètes alignées pour gagner.",
     },
-    inside: [
-      { en: "Same screen", fr: "Même écran" },
-      { en: "Online", fr: "En ligne" },
-      { en: "Leaderboard", fr: "Classement" },
+    genres: [
+      { en: "Abstract strategy", fr: "Stratégie abstraite" },
+      { en: "Multiplayer", fr: "Multijoueur" },
     ],
     legend: "super-tic-tac-toe.exe",
     name: { en: "Super Tic-Tac-Toe", fr: "Super Morpion" },
@@ -113,11 +111,10 @@ export const GAMES: readonly Game[] = [
       en: "Cambodian chess: the Khun, the Neang, boats, horses and fish. Play the bot, a friend on this screen, or someone online.",
       fr: "Les échecs cambodgiens : le Khun, la Neang, des bateaux, des chevaux et des poissons. Jouez contre le bot, un ami sur cet écran, ou quelqu’un en ligne.",
     },
-    inside: [
-      { en: "Bot: easy to hard", fr: "Bot : facile à difficile" },
-      { en: "Online", fr: "En ligne" },
-      { en: "Leaderboard", fr: "Classement" },
-      { en: "Yeak vs Tevada", fr: "Yeak contre Tevada" },
+    genres: [
+      { en: "Board game", fr: "Jeu de plateau" },
+      { en: "Chess variant", fr: "Variante d’échecs" },
+      { en: "Multiplayer", fr: "Multijoueur" },
     ],
     legend: "ouk-chaktrang.exe",
     name: { en: "Ouk Chaktrang", fr: "Ouk Chaktrang" },
@@ -130,9 +127,9 @@ export const GAMES: readonly Game[] = [
       en: "Put your friends in districts, send them into the arena, and follow them day by day until one is left standing.",
       fr: "Répartissez vos amis en districts, envoyez-les dans l’arène, et suivez-les jour après jour jusqu’au dernier debout.",
     },
-    inside: [
-      { en: "Up to 12 districts", fr: "Jusqu’à 12 districts" },
-      { en: "Day by day", fr: "Jour après jour" },
+    genres: [
+      { en: "Simulation", fr: "Simulation" },
+      { en: "Battle royale", fr: "Battle royale" },
     ],
     legend: "the-arena.exe",
     name: { en: "The Arena", fr: "L’Arène" },
@@ -145,9 +142,9 @@ export const GAMES: readonly Game[] = [
       en: "Ask a yes-or-no question and shake: shake your phone, flick the ball, or press the button.",
       fr: "Posez une question fermée et secouez : votre téléphone, la boule d’un coup de doigt, ou le bouton.",
     },
-    inside: [
-      { en: "Shake your phone", fr: "Secouez le téléphone" },
-      { en: "20 answers", fr: "20 réponses" },
+    genres: [
+      { en: "Fortune-telling", fr: "Divination" },
+      { en: "Toy", fr: "Jouet" },
     ],
     legend: "magic-8-ball.exe",
     name: { en: "Magic 8 Ball", fr: "Boule magique" },
@@ -160,11 +157,7 @@ export const GAMES: readonly Game[] = [
       en: "Personality quizzes, starting with the big one: what type of witch are you?",
       fr: "Des quiz de personnalité, à commencer par le grand : quel type de sorcière êtes-vous ?",
     },
-    inside: [
-      { en: "Witch", fr: "Sorcière" },
-      { en: "Life partner", fr: "Partenaire de vie" },
-      { en: "Barbie", fr: "Barbie" },
-    ],
+    genres: [{ en: "Personality quiz", fr: "Quiz de personnalité" }],
     legend: "quizzes.exe",
     name: { en: "Quizzes", fr: "Quiz" },
     nested: true,

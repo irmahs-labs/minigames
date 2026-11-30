@@ -10,12 +10,12 @@ import { useCopy, useLanguage } from "./lib/language";
 import { Link } from "./lib/router";
 
 const COPY = {
-  en: { inside: "Inside", sub: "pick a game, any game" },
-  fr: { inside: "À l’intérieur", sub: "choisissez un jeu, n’importe lequel" },
+  en: { genre: "Genre", sub: "pick a game, any game" },
+  fr: { genre: "Genre", sub: "choisissez un jeu, n’importe lequel" },
 };
 
 /**
- * The front page: one card per game, with its icon and what's inside it,
+ * The front page: one card per game, with its icon and its genres,
  * and the sticky board under them. On a
  * wide screen the notes hang in the margins either side, on a layer as wide
  * as the page.
@@ -43,9 +43,9 @@ export const Hub = () => {
                     <Icon name="arrow" size={20} />
                   </h2>
                   <p className="game-card__blurb">{game.blurb[language]}</p>
-                  <p className="game-card__inside">
-                    <span className="game-card__inside-label">{t.inside}</span>
-                    {game.inside.map((item) => (
+                  <p className="game-card__genres">
+                    <span className="game-card__genres-label">{t.genre}</span>
+                    {game.genres.map((item) => (
                       <span key={item.en} className="game-card__pill">
                         {item[language]}
                       </span>
