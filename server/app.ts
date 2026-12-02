@@ -1,5 +1,6 @@
 import { upgradeWebSocket } from "@hono/node-server";
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { WebSocket } from "ws";
 import type * as z from "zod/mini";
 
@@ -20,6 +21,7 @@ import { clientMessage as stttMessage } from "../src/games/super-tic-tac-toe/onl
 import type * as sttt from "../src/games/super-tic-tac-toe/rules";
 import type { Ending as StttEnding } from "../src/games/super-tic-tac-toe/scoring";
 import { parseMessage } from "../src/lib/parse-message";
+import { clientIp } from "./client-ip";
 import { createLimiter } from "./limiter";
 import type { Client, Lobby } from "./lobby";
 import type { KeptResult } from "./quiz-results";
@@ -68,6 +70,28 @@ const VOTES_PER_MINUTE = 60;
 
 /** Plenty for anyone finishing a quiz; too few to hammer the database. */
 const RESULTS_PER_MINUTE = 20;
+
+/**
+ * How much one address may ask of /api and the sockets a minute: a page asks
+ * a handful of times, and a school or a home shares one address, so this is
+ * far above any visitor and only stops a flood.
+ */
+export const REQUESTS_PER_MINUTE = 600;
+
+/** Sockets one address may open a minute: plenty of tabs and reconnects. */
+export const SOCKETS_PER_MINUTE = 60;
+
+/** Sockets one account may hold open at once, one per tab. */
+export const SOCKETS_PER_ACCOUNT = 10;
+
+/**
+ * Messages one socket may send in ten seconds: a move, a join or a leave are
+ * a person's clicks, so a socket past this is closed.
+ */
+export const MESSAGES_PER_TEN_SECONDS = 30;
+
+/** The largest body /api reads: a note or a quiz result is far smaller. */
+const MAX_BODY_BYTES = 16 * 1024;
 
 /** The quiz at /quizzes/`slug`, if its result shows on a profile; null otherwise. */
 const profileQuiz = (slug: string): Quiz | null =>
@@ -120,6 +144,13 @@ interface AppOptions {
   isAdmin: IsAdmin;
   /** The site's own origin; sockets from any other are refused. */
   appOrigin: string;
+  /** The rate limits, lower in tests; the constants above otherwise. */
+  limits?: Partial<{
+    requestsPerMinute: number;
+    socketsPerMinute: number;
+    socketsPerAccount: number;
+    messagesPerTenSeconds: number;
+  }>;
 }
 
 interface Variables {
@@ -142,12 +173,47 @@ export const createApp = ({
   quizResults,
   isAdmin,
   appOrigin,
+  limits = {},
 }: AppOptions) => {
+  const {
+    requestsPerMinute = REQUESTS_PER_MINUTE,
+    socketsPerMinute = SOCKETS_PER_MINUTE,
+    socketsPerAccount = SOCKETS_PER_ACCOUNT,
+    messagesPerTenSeconds = MESSAGES_PER_TEN_SECONDS,
+  } = limits;
+
   const app = new Hono<{ Variables: Variables }>();
   const votes = createLimiter({ max: VOTES_PER_MINUTE, windowMs: 60_000 });
   const results = createLimiter({ max: RESULTS_PER_MINUTE, windowMs: 60_000 });
+  const requests = createLimiter({ max: requestsPerMinute, windowMs: 60_000 });
+  const sockets = createLimiter({ max: socketsPerMinute, windowMs: 60_000 });
+  /** How many sockets each account has open now. */
+  const openSockets = new Map<string, number>();
 
   app.get("/healthz", (c) => c.text("ok"));
+
+  // Every /api request and socket asks the account service and often the
+  // database, so one address may only ask so often. Keyed on the visitor's
+  // address as Cloudflare gives it (clientIp), held in memory for a minute.
+  for (const path of ["/api/*", "/ws", "/ws/*"]) {
+    app.use(path, (c, next) => {
+      if (!requests.allow(clientIp((name) => c.req.header(name)))) {
+        return Promise.resolve(
+          c.text("That's a lot of requests. Try again in a minute.", 429)
+        );
+      }
+
+      return next();
+    });
+  }
+
+  app.use(
+    "/api/*",
+    bodyLimit({
+      maxSize: MAX_BODY_BYTES,
+      onError: (c) => c.text("That's too much to send.", 413),
+    })
+  );
 
   // Answers carry account data or change with every game.
   app.use("/api/*", (c, next) => {
@@ -256,6 +322,10 @@ export const createApp = ({
 
     if (!account) {
       return c.text("Sign in to take your result off.", 401);
+    }
+
+    if (!results.allow(account.id)) {
+      return c.text("That's a lot of results. Try again in a minute.", 429);
     }
 
     await quizResults.remove(account.id, quiz.slug);
@@ -407,10 +477,21 @@ export const createApp = ({
           return c.text("Sockets are only accepted from the site itself.", 403);
         }
 
+        if (!sockets.allow(clientIp((name) => c.req.header(name)))) {
+          return c.text(
+            "That's a lot of connections. Try again in a minute.",
+            429
+          );
+        }
+
         const { account } = await whoIs(c.req.header("cookie"));
 
         if (!account) {
           return c.text("Sign in to play online.", 401);
+        }
+
+        if ((openSockets.get(account.id) ?? 0) >= socketsPerAccount) {
+          return c.text("That's a lot of tabs. Close one to play here.", 429);
         }
 
         c.set("account", { id: account.id, name: shortName(account.name) });
@@ -420,15 +501,40 @@ export const createApp = ({
       upgradeWebSocket((c) => {
         const account = c.get("account");
         let heartbeat: ReturnType<typeof setInterval> | undefined;
+        let opened = false;
         // Replaced once the socket is open; nothing is sent before that.
         const client: Client<M, P, E> = { send: () => null };
+
+        const messages = createLimiter({
+          max: messagesPerTenSeconds,
+          windowMs: 10_000,
+        });
 
         return {
           onClose: () => {
             clearInterval(heartbeat);
+
+            if (opened) {
+              const left = (openSockets.get(account.id) ?? 1) - 1;
+
+              if (left > 0) {
+                openSockets.set(account.id, left);
+              } else {
+                openSockets.delete(account.id);
+              }
+            }
+
             lobby.disconnect(account, client);
           },
-          onMessage: (event) => {
+          onMessage: (event, socket) => {
+            // Nobody clicks this fast: the socket is closed, and the page
+            // opens a new one after a pause.
+            if (!messages.allow("socket")) {
+              socket.close(1008, "Too many messages");
+
+              return;
+            }
+
             const message = parseMessage(schema, String(event.data));
 
             if (!message) {
@@ -453,6 +559,8 @@ export const createApp = ({
             }
           },
           onOpen: (_event, socket) => {
+            opened = true;
+            openSockets.set(account.id, (openSockets.get(account.id) ?? 0) + 1);
             client.send = (message) => socket.send(JSON.stringify(message));
             // The ping is ws's own, so only a ws socket is asked for one
             const { raw } = socket;

@@ -131,7 +131,11 @@ serve(
   {
     fetch: app.fetch,
     port: env.port,
-    websocket: { server: new WebSocketServer({ noServer: true }) },
+    websocket: {
+      // A message is a move, a join or a leave: a few dozen bytes. ws would
+      // otherwise read up to 100 MiB of one before closing the socket.
+      server: new WebSocketServer({ maxPayload: 4096, noServer: true }),
+    },
   },
   (info) => {
     console.log(`minigames listening on :${info.port}`);
