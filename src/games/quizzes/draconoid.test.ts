@@ -332,8 +332,8 @@ describe("what draconoid are you?", () => {
     }
   });
 
-  it("is about office life, in English and French", () => {
-    expect(quiz.blurb.en).toMatch(/office/u);
-    expect(quiz.blurb.fr).toMatch(/bureau/u);
+  it("invites you to find your inner power, in English and French", () => {
+    expect(quiz.blurb.en).toMatch(/inner power/u);
+    expect(quiz.blurb.fr).toMatch(/pouvoir intérieur/u);
   });
 });

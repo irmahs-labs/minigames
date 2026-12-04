@@ -390,8 +390,8 @@ const bentOf = (element: string, affinity: string): Words => {
 
 export const DRACONOID_QUIZ: Quiz = {
   blurb: words(
-    "Everyday office life, read as the Court of Draconia on Realms: your element, your affinity, your role and your power.",
-    "La vie de bureau de tous les jours, lue comme la Cour de Draconia de Realms : votre élément, votre affinité, votre rôle et votre pouvoir."
+    "Ever wondered about your inner power? Discover the draconoid that resides in you.",
+    "Votre pouvoir intérieur vous intrigue ? Découvrez le draconoïde qui sommeille en vous."
   ),
   branch: {
     by: ["element", "affinity"],
