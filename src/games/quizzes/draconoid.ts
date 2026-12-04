@@ -8,11 +8,12 @@ import type { Answer, Question, Quiz, QuizResult, Words } from "./quiz";
  * src/realms/court-of-draconia/magic.ts, whose words these follow): an
  * element, an affinity, a role and a power.
  *
- * The twelve questions are everyday office life, six answers each, and any
- * answer may speak to any part: 2 points to one result, or 1 each to two
- * results of different parts. Over them every element is worth 14 points,
- * light and dark 14 each and every role 10, and any element, affinity and
- * role can come out together. Once the element and the affinity are known
+ * The twelve questions are everyday office life, six answers each, and every
+ * answer gives weighted points to every element, affinity and role: 3 to
+ * what it is most about, 0 to what it has nothing to do with, and between
+ * for the rest. Over them every element is worth 79 points, light and dark
+ * 93 each and every role 53, and any element, affinity and role can come
+ * out together. Once the element and the affinity are known
  * (after their tiebreaks, if they tie, behind "… one more question"), six
  * more questions choose between that path's three powers (`draconoid-powers.ts`),
  * and a role or a power still tied gets its tiebreak after "… one last
@@ -40,15 +41,45 @@ const tiebreak = (
   prompt: words(en, fr),
 });
 
-type Points = Readonly<Record<string, number>>;
+/**
+ * The order of an answer's weights: the elements, then light and dark, then
+ * the roles.
+ */
+const WEIGHED = [
+  "earth",
+  "water",
+  "fire",
+  "air",
+  "light",
+  "dark",
+  "wayfarer",
+  "guardian",
+  "artificer",
+  "seer",
+  "illusionist",
+  "summoner",
+] as const;
 
-/** A main question: each answer with the points it gives, to any part. */
+/**
+ * An answer's points for every element, affinity and role, 0 to 3 each, as
+ * twelve digits in `WEIGHED`'s order, spaced for reading: "3110 02 012000" (the to-do list) is
+ * earth 3, water 1, fire 1, air 0, light 0, dark 2, wayfarer 0 and so on.
+ */
+const weigh = (digits: string) =>
+  Object.fromEntries(
+    [...digits.replaceAll(" ", "")].map((digit, i) => [
+      WEIGHED[i] ?? "",
+      Number(digit),
+    ])
+  );
+
+/** A main question: each answer with its weights, as `weigh` reads them. */
 const mixed = (
   [en, fr]: Pair,
-  answers: readonly (readonly [en: string, fr: string, points: Points])[]
+  answers: readonly (readonly [en: string, fr: string, weights: string])[]
 ): Question => ({
-  answers: answers.map(([answerEn, answerFr, points]) => ({
-    points,
+  answers: answers.map(([answerEn, answerFr, weights]) => ({
+    points: weigh(weights),
     text: words(answerEn, answerFr),
   })),
   prompt: words(en, fr),
@@ -362,32 +393,32 @@ export const DRACONOID_QUIZ: Quiz = {
         [
           "Go through your to-do list, top to bottom",
           "Reprendre votre liste de tâches, de haut en bas",
-          { earth: 2 },
+          "3110 02 012000",
         ],
         [
           "You’re not at your desk: you’re on the road to a client",
           "Vous n’y êtes pas : vous êtes en route chez un client",
-          { wayfarer: 2 },
+          "0111 20 300011",
         ],
         [
           "Read the room: how is everyone after the weekend?",
           "Sentir l’ambiance : comment va tout le monde après le week-end ?",
-          { seer: 1, water: 1 },
+          "2301 02 010311",
         ],
         [
           "Get the group chat buzzing with a new idea",
           "Lancer une nouvelle idée dans la discussion de groupe",
-          { air: 1, summoner: 1 },
+          "0013 20 001013",
         ],
         [
           "Set up a handy new tool and share it with the team",
           "Installer un nouvel outil pratique et le partager avec l’équipe",
-          { artificer: 1, light: 1 },
+          "2111 30 013001",
         ],
         [
           "Greet everyone and rally them for the week",
           "Saluer tout le monde et motiver les troupes pour la semaine",
-          { fire: 1, light: 1 },
+          "0031 30 200012",
         ],
       ]
     ),
@@ -400,32 +431,32 @@ export const DRACONOID_QUIZ: Quiz = {
         [
           "Listen, and let them talk as long as they need",
           "Écoutez, et laissez parler aussi longtemps qu’il le faut",
-          { water: 2 },
+          "1300 12 020100",
         ],
         [
           "Make them a tea and check they’re really all right",
           "Préparez un thé et vérifiez que tout va vraiment bien",
-          { guardian: 2 },
+          "2200 12 031100",
         ],
         [
           "Calmly bring in someone who can help",
           "Faites venir calmement quelqu’un qui peut aider",
-          { earth: 1, summoner: 1 },
+          "3101 11 110003",
         ],
         [
           "Guess what happened before they say it, and get angry for them",
           "Devinez ce qui s’est passé avant qu’on vous le dise, et vous fâchez pour cette personne",
-          { fire: 1, seer: 1 },
+          "0131 12 010300",
         ],
         [
           "Take them out for a walk in the sunshine",
           "Emmenez cette personne marcher au soleil",
-          { light: 1, wayfarer: 1 },
+          "1112 30 320000",
         ],
         [
           "Give them space: some things are private",
           "Laissez de l’espace : certaines choses sont privées",
-          { dark: 2 },
+          "2101 03 000120",
         ],
       ]
     ),
@@ -438,32 +469,32 @@ export const DRACONOID_QUIZ: Quiz = {
         [
           "Stay late, fired up, until it’s done",
           "Restez tard, à fond, jusqu’à ce que ce soit fini",
-          { fire: 2 },
+          "1030 12 012000",
         ],
         [
           "Build a script that does half the work",
           "Écrivez un script qui fait la moitié du travail",
-          { artificer: 2 },
+          "2021 12 003000",
         ],
         [
           "Stay steady, and no one sees you’re worried",
           "Gardez le cap, et personne ne voit votre inquiétude",
-          { earth: 1, illusionist: 1 },
+          "3100 02 010030",
         ],
         [
           "Work from café to café, wherever the wifi takes you",
           "Travaillez de café en café, au gré du wifi",
-          { air: 1, wayfarer: 1 },
+          "0113 20 300010",
         ],
         [
           "Quietly take on someone’s share so they can rest",
           "Prenez discrètement la part de quelqu’un pour qu’il ou elle se repose",
-          { dark: 1, guardian: 1 },
+          "2200 03 030120",
         ],
         [
           "Keep the mood up with music and snacks for everyone",
           "Gardez le moral de l’équipe avec de la musique et des en-cas",
-          { light: 1, water: 1 },
+          "0321 30 020003",
         ],
       ]
     ),
@@ -473,32 +504,32 @@ export const DRACONOID_QUIZ: Quiz = {
         [
           "Throws out ten ideas in five minutes",
           "Lancez dix idées en cinq minutes",
-          { air: 2 },
+          "0023 20 102001",
         ],
         [
           "Sees where it’s going before anyone else",
           "Voyez où ça mène avant tout le monde",
-          { seer: 2 },
+          "1102 02 000310",
         ],
         [
           "Draws the plan on the whiteboard, step by step",
           "Dessinez le plan au tableau, étape par étape",
-          { artificer: 1, earth: 1 },
+          "3010 12 003100",
         ],
         [
           "Says “let’s go” and is first out the door to make it happen",
           "Dites « on y va » et partez en tête pour le faire",
-          { fire: 1, wayfarer: 1 },
+          "0031 20 300001",
         ],
         [
           "Wins everyone over with a good story",
           "Mettez tout le monde dans votre poche avec une belle histoire",
-          { illusionist: 1, light: 1 },
+          "0111 30 000131",
         ],
         [
           "Says out loud what everyone is thinking",
           "Dites tout haut ce que tout le monde pense",
-          { light: 2 },
+          "1121 30 010101",
         ],
       ]
     ),
@@ -508,32 +539,32 @@ export const DRACONOID_QUIZ: Quiz = {
         [
           "The same sandwich on the same bench, every day",
           "Le même sandwich sur le même banc, tous les jours",
-          { earth: 2 },
+          "3100 02 010000",
         ],
         [
           "No one knows where you go",
           "Personne ne sait où vous allez",
-          { illusionist: 2 },
+          "0101 03 200030",
         ],
         [
           "Tinkering with a side project",
           "Bricoler un projet perso",
-          { air: 1, artificer: 1 },
+          "1013 12 003100",
         ],
         [
           "A big team lunch at the new spicy place, your idea",
           "Un grand repas d’équipe au nouveau resto épicé, votre idée",
-          { fire: 1, summoner: 1 },
+          "0130 30 210003",
         ],
         [
           "A long walk alone, somewhere new each time",
           "Une longue balade en solo, un endroit nouveau chaque fois",
-          { dark: 1, wayfarer: 1 },
+          "1102 03 300110",
         ],
         [
           "A quiet lunch by the river, phone off",
           "Un déjeuner au calme au bord de l’eau, téléphone éteint",
-          { dark: 1, water: 1 },
+          "2300 03 010100",
         ],
       ]
     ),
@@ -546,32 +577,32 @@ export const DRACONOID_QUIZ: Quiz = {
         [
           "Go with the flow and work it out together",
           "Suivez le courant et trouvez ensemble",
-          { water: 2 },
+          "0302 20 210001",
         ],
         [
           "Know exactly who to call",
           "Savez exactement qui appeler",
-          { summoner: 2 },
+          "1101 12 000103",
         ],
         [
           "Step back and spot what’s really wrong",
           "Prenez du recul et repérez ce qui cloche vraiment",
-          { air: 1, seer: 1 },
+          "1003 02 002300",
         ],
         [
           "Look sure of yourself and work it out as you go",
           "Prenez un air assuré et trouvez en chemin",
-          { fire: 1, illusionist: 1 },
+          "0031 12 202030",
         ],
         [
           "Say yes at once, so they’re not alone with it",
           "Dites oui tout de suite, pour ne pas laisser cette personne seule face au problème",
-          { guardian: 1, light: 1 },
+          "1220 30 030001",
         ],
         [
           "Dig into it alone, deep, until you understand",
           "Creusez dans votre coin, en profondeur, jusqu’à comprendre",
-          { dark: 2 },
+          "3100 03 002200",
         ],
       ]
     ),
@@ -581,28 +612,28 @@ export const DRACONOID_QUIZ: Quiz = {
         [
           "The rush of a launch day",
           "L’adrénaline d’un jour de lancement",
-          { fire: 2 },
+          "0032 30 102011",
         ],
-        ["The business trips", "Les déplacements", { wayfarer: 2 }],
+        ["The business trips", "Les déplacements", "0013 20 300011"],
         [
           "Bringing together people who’d never have met",
           "Réunir des gens qui ne se seraient jamais rencontrés",
-          { summoner: 1, water: 1 },
+          "1301 21 210003",
         ],
         [
           "Changing how people see things",
           "Changer le regard des gens",
-          { air: 1, illusionist: 1 },
+          "0113 12 000130",
         ],
         [
           "Telling the team what you see coming",
           "Partager avec l’équipe ce que vous voyez venir",
-          { light: 1, seer: 1 },
+          "1111 30 010301",
         ],
         [
           "Watching a project grow from the ground up",
           "Voir un projet grandir depuis ses racines",
-          { earth: 1, light: 1 },
+          "3110 30 012000",
         ],
       ]
     ),
@@ -612,32 +643,32 @@ export const DRACONOID_QUIZ: Quiz = {
         [
           "Are already outside, breathing the fresh air",
           "Êtes déjà dehors, à respirer l’air frais",
-          { air: 2 },
+          "0113 20 200010",
         ],
         [
           "Make sure everyone gets out",
           "Veillez à ce que tout le monde sorte",
-          { guardian: 2 },
+          "2120 21 130102",
         ],
         [
           "Slip calmly through the crowd, unnoticed",
           "Traversez calmement la foule, sans vous faire remarquer",
-          { illusionist: 1, water: 1 },
+          "1301 02 200030",
         ],
         [
           "Go and see what set it off, and how to fix it",
           "Allez voir ce qui l’a déclenchée, et comment réparer",
-          { artificer: 1, fire: 1 },
+          "1030 02 113200",
         ],
         [
           "Quietly gather your team at the meeting point",
           "Rassemblez discrètement votre équipe au point de ralliement",
-          { dark: 1, summoner: 1 },
+          "2100 03 020023",
         ],
         [
           "Stay calm, and keep your thoughts to yourself",
           "Restez calme, et gardez vos pensées pour vous",
-          { dark: 1, earth: 1 },
+          "3200 03 000120",
         ],
       ]
     ),
@@ -650,32 +681,32 @@ export const DRACONOID_QUIZ: Quiz = {
         [
           "Calmly give it from your paper notes",
           "La faites calmement avec vos notes papier",
-          { earth: 2 },
+          "3100 11 002100",
         ],
         [
           "Open it up and fix it in ten minutes",
           "L’ouvrez et le réparez en dix minutes",
-          { artificer: 2 },
+          "2020 12 003000",
         ],
         [
           "Run to another floor, borrow one, and adapt",
           "Courez à un autre étage en emprunter un, et vous adaptez",
-          { water: 1, wayfarer: 1 },
+          "0311 20 301001",
         ],
         [
           "Improvise, and make sure the team doesn’t panic",
           "Improvisez, et veillez à ce que l’équipe ne panique pas",
-          { air: 1, guardian: 1 },
+          "0123 20 030111",
         ],
         [
           "Smile as if it were planned all along",
           "Souriez comme si c’était prévu depuis le début",
-          { dark: 1, illusionist: 1 },
+          "1201 03 000130",
         ],
         [
           "Fume inside, then nail it anyway",
           "Bouillez intérieurement, puis assurez quand même",
-          { dark: 1, fire: 1 },
+          "1030 03 012010",
         ],
       ]
     ),
@@ -685,32 +716,32 @@ export const DRACONOID_QUIZ: Quiz = {
         [
           "Help them settle in at their own pace",
           "L’aidez à s’installer à son rythme",
-          { water: 2 },
+          "2300 12 020100",
         ],
         [
           "Know within a minute what they’ll be like",
           "Savez en une minute comment cette personne sera",
-          { seer: 2 },
+          "0112 02 000310",
         ],
         [
           "Stand up for them if anyone gives them a hard time",
           "Prenez sa défense si quelqu’un lui mène la vie dure",
-          { fire: 1, guardian: 1 },
+          "1030 20 030001",
         ],
         [
           "Give them the full tour, floor by floor",
           "Lui faites visiter tout le bâtiment, étage par étage",
-          { earth: 1, wayfarer: 1 },
+          "3001 20 301001",
         ],
         [
           "Introduce them to everyone at a welcome drink",
           "Lui présentez tout le monde autour d’un pot d’accueil",
-          { light: 1, summoner: 1 },
+          "0121 30 010013",
         ],
         [
           "Keep your distance: curious, but quiet",
           "Gardez vos distances : de la curiosité, mais en silence",
-          { air: 1, dark: 1 },
+          "0103 03 100220",
         ],
       ]
     ),
@@ -720,28 +751,28 @@ export const DRACONOID_QUIZ: Quiz = {
         [
           "A cooking contest, flames and all",
           "Un concours de cuisine, flambage compris",
-          { fire: 2 },
+          "1030 20 002001",
         ],
-        ["A murder mystery game", "Une murder party", { illusionist: 2 }],
+        ["A murder mystery game", "Une murder party", "0121 02 000231"],
         [
           "A wine tasting where you guess every vineyard",
           "Une dégustation où vous devinez chaque vignoble",
-          { earth: 1, seer: 1 },
+          "3101 02 200300",
         ],
         [
           "Sailing, with you in charge of the life jackets",
           "De la voile, et c’est vous qui gérez les gilets de sauvetage",
-          { guardian: 1, water: 1 },
+          "0302 20 231000",
         ],
         [
           "An escape room, picking every lock",
           "Un escape game, à crocheter chaque serrure",
-          { artificer: 1, dark: 1 },
+          "1021 03 003110",
         ],
         [
           "Paragliding, all together in the open sky",
           "Du parapente, toute l’équipe en plein ciel",
-          { air: 1, light: 1 },
+          "0023 30 200001",
         ],
       ]
     ),
@@ -754,29 +785,25 @@ export const DRACONOID_QUIZ: Quiz = {
         [
           "Always have a new idea",
           "Avez toujours une nouvelle idée",
-          { air: 2 },
+          "0123 20 002100",
         ],
         [
           "Can get anyone to turn up to anything",
           "Arrivez à faire venir n’importe qui à n’importe quoi",
-          { summoner: 2 },
+          "0121 20 100013",
         ],
         [
           "Rework every process until it flows",
           "Retravaillez chaque process jusqu’à ce qu’il coule de source",
-          { artificer: 1, water: 1 },
+          "2300 02 003100",
         ],
-        [
-          "Are the team’s rock",
-          "Êtes le roc de l’équipe",
-          { earth: 1, guardian: 1 },
-        ],
+        ["Are the team’s rock", "Êtes le roc de l’équipe", "3100 12 030001"],
         [
           "See right through people, which is a bit unsettling",
           "Lisez dans les gens, ce qui est un peu troublant",
-          { dark: 1, seer: 1 },
+          "0101 03 000320",
         ],
-        ["Light up every room", "Illuminez chaque pièce", { light: 2 }],
+        ["Light up every room", "Illuminez chaque pièce", "0122 30 010012"],
       ]
     ),
   ],

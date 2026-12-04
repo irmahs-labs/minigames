@@ -35,20 +35,71 @@ const add = (scores: Scores, more: Scores): Scores => {
   return sum;
 };
 
+/** How far each of `wanted` leads the rest of its part: the smallest lead. */
+const lead = (scores: Scores, wanted: readonly string[]) =>
+  Math.min(
+    ...wanted.map((id) => {
+      const others = (partOf(id)?.results ?? []).filter((one) => one !== id);
+
+      return (
+        (scores[id] ?? 0) - Math.max(...others.map((one) => scores[one] ?? 0))
+      );
+    })
+  );
+
+/**
+ * Answers to `questions` that make each of `wanted` lead its part: the best
+ * for them all together, then one answer changed at a time while that helps.
+ */
+const picksFor = (
+  questions: readonly Question[],
+  wanted: readonly string[]
+) => {
+  const picks = questions.map((question) => bestFor(question, wanted));
+
+  const leadOf = (tried: readonly number[]) =>
+    lead(tally(quiz, tried, questions), wanted);
+
+  let best = leadOf(picks);
+  let better = true;
+
+  while (better && best <= 0) {
+    better = false;
+
+    for (const [i, question] of questions.entries()) {
+      for (const k of question.answers.keys()) {
+        const now = leadOf(picks.with(i, k));
+
+        if (now > best) {
+          picks[i] = k;
+          best = now;
+          better = true;
+        }
+      }
+    }
+  }
+
+  return picks;
+};
+
 /** The whole quiz, every answer picked for `wanted`: the questions, the tiebreaks, the branch. */
 const play = (wanted: readonly string[]) => {
-  const asked = (questions: readonly Question[]) =>
-    tally(
-      quiz,
-      questions.map((question) => bestFor(question, wanted)),
-      questions
-    );
+  const main = wanted.filter((id) => partOf(id)?.id !== "power");
 
-  let scores = asked(quiz.questions);
+  let scores = tally(quiz, picksFor(quiz.questions, main));
   let step = nextStep(quiz, scores, 0);
 
   while (step) {
-    scores = add(scores, asked(step.questions));
+    const { questions } = step;
+
+    scores = add(
+      scores,
+      tally(
+        quiz,
+        questions.map((question) => bestFor(question, wanted)),
+        questions
+      )
+    );
     step = nextStep(quiz, scores, step.stage);
   }
 
@@ -75,19 +126,25 @@ describe("what draconoid are you?", () => {
     );
   });
 
-  it("mixes the parts: six answers a question, each 2 points or 1 to two parts", () => {
+  it("weighs every answer on every element, affinity and role, 0 to 3", () => {
     expect(quiz.questions).toHaveLength(12);
+
+    const weighed = parts
+      .filter((part) => part.id !== "power")
+      .flatMap((part) => part.results)
+      .toSorted();
 
     for (const question of quiz.questions) {
       expect(question.answers).toHaveLength(6);
 
       for (const { points } of question.answers) {
-        const given = Object.entries(points);
-        const touched = new Set(given.map(([id]) => partOf(id)?.id));
+        expect(Object.keys(points).toSorted()).toEqual(weighed);
 
-        expect(given.reduce((sum, [, worth]) => sum + worth, 0)).toBe(2);
-        expect(touched.size).toBe(given.length);
-        expect(touched.has("power")).toBe(false);
+        const worth = Object.values(points);
+
+        // What an answer is most about takes 3
+        expect(worth.every((one) => one >= 0 && one <= 3)).toBe(true);
+        expect(worth).toContain(3);
       }
     }
   });
@@ -169,19 +226,10 @@ describe("what draconoid are you?", () => {
     }
   });
 
-  it("asks the tiebreak of a part no answer spoke to", () => {
-    // Never light or dark, never a role: those tie at 0 and are asked in full
-    const scores = play(["earth", "water", "fire", "air"]);
+  it("asks the whole tiebreak of a part no answer gave a point to", () => {
+    const [asked] = tiebreaksFor(quiz, { earth: 4, light: 2 }, ["role"]);
 
-    expect(scores.light ?? 0).toBeLessThanOrEqual(1);
-    expect(scores.dark ?? 0).toBeLessThanOrEqual(1);
-    expect(partOutcomes(quiz, scores).map(({ part }) => part.id)).toEqual([
-      "power",
-      "role",
-      "element",
-      "affinity",
-    ]);
-    expect(outcome(quiz, scores)?.name.en).toMatch(/ · .+ · /u);
+    expect(asked?.answers).toHaveLength(ROLES.length);
   });
 
   it("names a draconoid: the power, the role, then the bent element", () => {
