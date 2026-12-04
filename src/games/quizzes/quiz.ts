@@ -73,6 +73,15 @@ export interface Quiz {
   /** The words before its result, if not "You are a": "Verdict:". */
   verdict?: Words;
   /**
+   * The parts of what you are, each with a result of its own, if it has
+   * them: the draconoid quiz's element, affinity and role. Each part's result
+   * is its top one, a tie going alphabetically as ever; `combine` names them
+   * together.
+   */
+  parts?: readonly Part[];
+  /** The name of what you are, from each part's result in order: "Dark fire · Seer". */
+  combine?: (ids: readonly string[]) => Words;
+  /**
    * Where its result shows on a signed-in visitor's profile elsewhere on
    * irmahs.dev: the witch quiz's on their Book of Shadows on Realms. A quiz
    * without one keeps its result in the browser only.
@@ -82,6 +91,20 @@ export interface Quiz {
     name: Words;
     url: string;
   };
+}
+
+/** A part of what a quiz says you are, with its own results to choose from. */
+export interface Part {
+  id: string;
+  /** "Element", "Élément". */
+  name: Words;
+  /** Its results, by id. */
+  results: readonly string[];
+  /**
+   * Asked after the other questions when the part's top results tie, with
+   * only the tied results' answers: each answer gives one point to one result.
+   */
+  tiebreak?: Question;
 }
 
 /** Points per result id, as the answers add them up. */
@@ -242,8 +265,72 @@ export const isBlend = (quiz: Quiz, scores: Scores): boolean => {
   );
 };
 
+/** The scores of one part: only its own results'. */
+export const partScores = (part: Part, scores: Scores): Scores =>
+  Object.fromEntries(
+    Object.entries(scores).filter(([id]) => part.results.includes(id))
+  );
+
+export interface PartOutcome {
+  part: Part;
+  id: string;
+  result: QuizResult;
+}
+
+/** The results tied at the top of a part, or none when one leads alone. */
+export const tiedIn = (quiz: Quiz, part: Part, scores: Scores): string[] => {
+  const all = ranked(quiz, partScores(part, scores));
+  const top = all[0]?.points;
+  const tied = all.filter((entry) => entry.points === top);
+
+  return tied.length > 1 ? tied.map((entry) => entry.id) : [];
+};
+
 /**
- * What the scores make you: the top result, the era's `even` result when an
+ * The tiebreaks to ask after the other questions: one for each part whose top
+ * results tie, with only those results' answers. None when nothing ties.
+ */
+export const tiebreaksFor = (quiz: Quiz, scores: Scores): Question[] =>
+  (quiz.parts ?? []).flatMap((part) => {
+    const tied = tiedIn(quiz, part, scores);
+
+    if (!part.tiebreak || tied.length === 0) {
+      return [];
+    }
+
+    const answers = part.tiebreak.answers.filter((answer) =>
+      Object.keys(answer.points).some((id) => tied.includes(id))
+    );
+
+    return [{ ...part.tiebreak, answers }];
+  });
+
+/** The numbers from 0 to `length`, `length` left out, in a random order. */
+export const shuffledOrder = (length: number, random: () => number) => {
+  const order = Array.from({ length }, (_, i) => i);
+
+  // Fisher–Yates: each place takes one of those not yet placed.
+  for (let i = order.length - 1; i > 0; i -= 1) {
+    const j = Math.min(i, Math.floor(random() * (i + 1)));
+
+    [order[i], order[j]] = [order[j] ?? i, order[i] ?? j];
+  }
+
+  return order;
+};
+
+/** Each part's result, in the quiz's order of parts; none for a quiz without parts. */
+export const partOutcomes = (quiz: Quiz, scores: Scores): PartOutcome[] =>
+  (quiz.parts ?? []).flatMap((part) => {
+    const id = winner(quiz, partScores(part, scores));
+    const result = id ? quiz.results[id] : undefined;
+
+    return id && result ? [{ id, part, result }] : [];
+  });
+
+/**
+ * What the scores make you: each part's result together, for a quiz with
+ * parts; otherwise the top result, the era's `even` result when an
  * era with questions of its own was played alone and its top two tie, or the
  * quiz's `blend` result when no result is clearly ahead.
  */
@@ -252,6 +339,21 @@ export const outcome = (
   scores: Scores,
   eras?: readonly string[]
 ): QuizResult | undefined => {
+  if (quiz.parts) {
+    const parts = partOutcomes(quiz, scores);
+
+    // A quiz with parts is what its parts make together, once each has one.
+    return parts.length === quiz.parts.length && quiz.combine
+      ? {
+          about: {
+            en: parts.map(({ result }) => result.about.en).join(" "),
+            fr: parts.map(({ result }) => result.about.fr).join(" "),
+          },
+          name: quiz.combine(parts.map(({ id }) => id)),
+        }
+      : undefined;
+  }
+
   const [first, second] = ranked(quiz, scores);
   const even = aloneEra(quiz, eras)?.even;
 

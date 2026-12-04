@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "../../lib/icon";
 import { LOCALES, useCopy, useLanguage } from "../../lib/language";
 import { Link } from "../../lib/router";
+import { PartResults } from "./part-results";
 import { PieChart } from "./pie-chart";
 import { ProfileNote } from "./profile-note";
 import {
@@ -13,9 +14,11 @@ import {
   percent,
   pieSlices,
   questionsFor,
+  shuffledOrder,
   tally,
+  tiebreaksFor,
 } from "./quiz";
-import type { Quiz } from "./quiz";
+import type { Question, Quiz } from "./quiz";
 import { loadEras, loadSaved, saveEras, saveResult } from "./saved";
 import type { Saved } from "./saved";
 
@@ -24,24 +27,30 @@ const COPY = {
     allQuizzes: "all quizzes",
     back: "Back",
     eras: "Which eras?",
+    lastQuestions: (n: number): string =>
+      n === 1 ? "… one last question" : "… two last questions",
     noEra: "Pick at least one era.",
     of: (n: number, total: number) => `Question ${n} of ${total}`,
     questions: (n: number) => `${n} questions`,
     retake: "retake the quiz",
     start: "start the quiz",
     taken: (date: string) => `Taken on ${date}.`,
+    tiebreak: "Tiebreak",
     youAre: "You are a",
   },
   fr: {
     allQuizzes: "tous les quiz",
     back: "Retour",
     eras: "Quelles époques ?",
+    lastQuestions: (n: number): string =>
+      n === 1 ? "… une dernière question" : "… deux dernières questions",
     noEra: "Choisissez au moins une époque.",
     of: (n: number, total: number) => `Question ${n} sur ${total}`,
     questions: (n: number) => `${n} questions`,
     retake: "refaire le quiz",
     start: "commencer le quiz",
     taken: (date: string) => `Fait le ${date}.`,
+    tiebreak: "Départage",
     youAre: "Vous êtes une",
   },
 };
@@ -51,10 +60,66 @@ const LETTERS = ["A", "B", "C", "D", "E", "F"];
 /** How long a picked answer stays lit before the next question: long enough to see it. */
 const PICKED_MS = 350;
 
+/** How long "… one last question" holds before the tiebreak: a moment of suspense. */
+const SUSPENSE_MS = 2200;
+
+/**
+ * The questions being asked: the picks so far, the order each question's
+ * answers are shown in, and, once the others are answered, the tiebreaks.
+ */
+interface Asking {
+  picks: number[];
+  orders: number[][];
+  tiebreaks?: Question[];
+}
+
 type Phase =
   | { step: "intro" }
-  | { step: "asking"; picks: number[] }
+  | ({ step: "asking" } & Asking)
+  | ({ step: "suspense"; tiebreaks: Question[] } & Asking)
   | { step: "result"; saved: Saved; fresh: boolean };
+
+/** One question back, to the first page from the first; going back past the tiebreaks drops them. */
+const stepBack = (from: Asking, total: number): Phase => {
+  if (from.picks.length === 0) {
+    return { step: "intro" };
+  }
+
+  const picks = from.picks.slice(0, -1);
+
+  return picks.length < total
+    ? { orders: from.orders.slice(0, total), picks, step: "asking" }
+    : { ...from, picks, step: "asking" };
+};
+
+/** A question's answers in the order they are shown, each with its place in the question. */
+const inOrder = (question: Question, order: readonly number[] = []) =>
+  order.flatMap((i) => {
+    const answer = question.answers[i];
+
+    return answer ? [{ answer, i }] : [];
+  });
+
+/**
+ * The order a question's answers are shown in: a new one every play, so no
+ * answer always sits in the same spot and no one can steer a result by letter.
+ */
+const orderFor = (question: Question) =>
+  shuffledOrder(question.answers.length, Math.random);
+
+/** Every question asked: the quiz's, then the tiebreaks once there are any. */
+const askedOf = (questions: readonly Question[], from: Asking) => [
+  ...questions,
+  ...(from.tiebreaks ?? []),
+];
+
+/** The tiebreaks due once the quiz's own questions are answered; none twice. */
+const newTiebreaks = (
+  quiz: Quiz,
+  questions: readonly Question[],
+  from: Asking,
+  picks: readonly number[]
+) => (from.tiebreaks ? [] : tiebreaksFor(quiz, tally(quiz, picks, questions)));
 
 /** A quiz from its first page to its result: the last result saved, if any. */
 export const QuizRunner = ({ quiz }: { quiz: Quiz }) => {
@@ -77,16 +142,34 @@ export const QuizRunner = ({ quiz }: { quiz: Quiz }) => {
   // Each new question, and the result, take the focus, so a keyboard or a
   // screen reader carries on from the top of what changed.
   useEffect(() => {
-    if (asked >= 0 || phase.step === "result") {
+    if (asked >= 0 || phase.step !== "intro") {
       heading.current?.focus();
     }
   }, [asked, phase.step]);
 
-  const pick = (picks: number[], answer: number) => {
-    const next = [...picks, answer];
+  const start = () =>
+    setPhase({ orders: questions.map(orderFor), picks: [], step: "asking" });
 
-    if (next.length < total) {
-      setPhase({ picks: next, step: "asking" });
+  const pick = (from: Asking, answer: number) => {
+    const next = [...from.picks, answer];
+    const all = askedOf(questions, from);
+
+    if (next.length < all.length) {
+      setPhase({ ...from, picks: next, step: "asking" });
+
+      return;
+    }
+
+    // A part still tied after every question gets its tiebreak, after a pause.
+    const tiebreaks = newTiebreaks(quiz, questions, from, next);
+
+    if (tiebreaks.length > 0) {
+      setPhase({
+        orders: [...from.orders, ...tiebreaks.map(orderFor)],
+        picks: next,
+        step: "suspense",
+        tiebreaks,
+      });
 
       return;
     }
@@ -95,7 +178,7 @@ export const QuizRunner = ({ quiz }: { quiz: Quiz }) => {
       fresh: true,
       saved: quiz.eras
         ? saveResult(quiz, eraScores(quiz, next, eras), new Date(), eras)
-        : saveResult(quiz, tally(quiz, next)),
+        : saveResult(quiz, tally(quiz, next, all)),
       step: "result",
     });
   };
@@ -108,11 +191,25 @@ export const QuizRunner = ({ quiz }: { quiz: Quiz }) => {
 
     const timer = window.setTimeout(() => {
       setChosen(null);
-      pick(phase.picks, chosen);
+      pick(phase, chosen);
     }, PICKED_MS);
 
     return () => window.clearTimeout(timer);
   });
+
+  // "… one last question", then the tiebreak.
+  useEffect(() => {
+    if (phase.step !== "suspense") {
+      return;
+    }
+
+    const timer = window.setTimeout(
+      () => setPhase({ ...phase, step: "asking" }),
+      SUSPENSE_MS
+    );
+
+    return () => window.clearTimeout(timer);
+  }, [phase]);
 
   const chooseEra = (id: string, on: boolean) => {
     const next = (quiz.eras ?? [])
@@ -156,7 +253,7 @@ export const QuizRunner = ({ quiz }: { quiz: Quiz }) => {
             type="button"
             className="btn btn--primary"
             disabled={eras.length === 0 && Boolean(quiz.eras)}
-            onClick={() => setPhase({ picks: [], step: "asking" })}
+            onClick={start}
           >
             {t.start}
           </button>
@@ -170,9 +267,26 @@ export const QuizRunner = ({ quiz }: { quiz: Quiz }) => {
     );
   }
 
+  if (phase.step === "suspense") {
+    return (
+      <section className="panel quiz">
+        <span className="legend">{`question-${phase.picks.length + 1}.txt`}</span>
+        <h2
+          ref={heading}
+          tabIndex={-1}
+          aria-live="polite"
+          className="display quiz__title quiz__suspense"
+        >
+          {t.lastQuestions(phase.tiebreaks.length)}
+        </h2>
+      </section>
+    );
+  }
+
   if (phase.step === "asking") {
-    const { picks } = phase;
-    const question = questions[picks.length];
+    const { picks, orders } = phase;
+    const question = askedOf(questions, phase)[picks.length];
+    const tiebreak = picks.length >= total;
 
     if (!question) {
       return null;
@@ -182,9 +296,15 @@ export const QuizRunner = ({ quiz }: { quiz: Quiz }) => {
       <section className="panel quiz">
         <span className="legend">{`question-${picks.length + 1}.txt`}</span>
         <div className="quiz__head">
-          <p className="kicker">{t.of(picks.length + 1, total)}</p>
+          <p className="kicker">
+            {tiebreak ? t.tiebreak : t.of(picks.length + 1, total)}
+          </p>
           <span aria-hidden="true" className="quiz__progress">
-            <span style={{ width: `${(picks.length / total) * 100}%` }} />
+            <span
+              style={{
+                width: `${(Math.min(picks.length, total) / total) * 100}%`,
+              }}
+            />
           </span>
         </div>
         <h2
@@ -195,8 +315,7 @@ export const QuizRunner = ({ quiz }: { quiz: Quiz }) => {
           {question.prompt[language]}
         </h2>
         <ol className="quiz__answers">
-          {question.answers
-            .map((answer, i) => ({ answer, i }))
+          {inOrder(question, orders[picks.length])
             .filter(({ answer }) => !quiz.eras || counts(quiz, answer, eras))
             .map(({ answer, i }, shown) => (
               <li key={answer.text.en}>
@@ -220,13 +339,7 @@ export const QuizRunner = ({ quiz }: { quiz: Quiz }) => {
             type="button"
             className="btn btn--quiet"
             disabled={chosen !== null}
-            onClick={() =>
-              setPhase(
-                picks.length === 0
-                  ? { step: "intro" }
-                  : { picks: picks.slice(0, -1), step: "asking" }
-              )
-            }
+            onClick={() => setPhase(stepBack(phase, total))}
           >
             <Icon name="back" size={16} />
             {t.back}
@@ -262,16 +375,14 @@ export const QuizRunner = ({ quiz }: { quiz: Quiz }) => {
               .join(" · ")}
           </p>
         ) : null}
-        <p className="quiz__about">{result?.about[language]}</p>
+        {quiz.parts ? null : (
+          <p className="quiz__about">{result?.about[language]}</p>
+        )}
         <div className="quiz__actions">
           <button
             type="button"
             className="btn btn--primary"
-            onClick={() =>
-              setPhase(
-                quiz.eras ? { step: "intro" } : { picks: [], step: "asking" }
-              )
-            }
+            onClick={() => (quiz.eras ? setPhase({ step: "intro" }) : start())}
           >
             <Icon name="spin" size={18} />
             {t.retake}
@@ -291,7 +402,11 @@ export const QuizRunner = ({ quiz }: { quiz: Quiz }) => {
           <ProfileNote quiz={quiz} saved={saved} fresh={fresh} />
         </p>
       </div>
-      <PieChart quiz={quiz} scores={saved.scores} />
+      {quiz.parts ? (
+        <PartResults quiz={quiz} scores={saved.scores} />
+      ) : (
+        <PieChart quiz={quiz} scores={saved.scores} />
+      )}
     </section>
   );
 };

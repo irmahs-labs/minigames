@@ -70,6 +70,7 @@ describe("GameHeader", () => {
       "/quizzes/what-type-of-witch",
       "/quizzes/are-they-your-life-partner",
       "/quizzes/which-barbie-character",
+      "/quizzes/what-draconoid-are-you",
     ]);
     expect(
       page
