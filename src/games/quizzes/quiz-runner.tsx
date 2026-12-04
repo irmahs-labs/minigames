@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "../../lib/icon";
 import { LOCALES, useCopy, useLanguage } from "../../lib/language";
 import { Link } from "../../lib/router";
+import { PartResults } from "./part-results";
 import { PieChart } from "./pie-chart";
 import { ProfileNote } from "./profile-note";
 import {
@@ -262,7 +263,9 @@ export const QuizRunner = ({ quiz }: { quiz: Quiz }) => {
               .join(" · ")}
           </p>
         ) : null}
-        <p className="quiz__about">{result?.about[language]}</p>
+        {quiz.parts ? null : (
+          <p className="quiz__about">{result?.about[language]}</p>
+        )}
         <div className="quiz__actions">
           <button
             type="button"
@@ -291,7 +294,11 @@ export const QuizRunner = ({ quiz }: { quiz: Quiz }) => {
           <ProfileNote quiz={quiz} saved={saved} fresh={fresh} />
         </p>
       </div>
-      <PieChart quiz={quiz} scores={saved.scores} />
+      {quiz.parts ? (
+        <PartResults quiz={quiz} scores={saved.scores} />
+      ) : (
+        <PieChart quiz={quiz} scores={saved.scores} />
+      )}
     </section>
   );
 };

@@ -73,6 +73,15 @@ export interface Quiz {
   /** The words before its result, if not "You are a": "Verdict:". */
   verdict?: Words;
   /**
+   * The parts of what you are, each with a result of its own, if it has
+   * them: the draconoid quiz's element, affinity and role. Each part's result
+   * is its top one, a tie going alphabetically as ever; `combine` names them
+   * together.
+   */
+  parts?: readonly Part[];
+  /** The name of what you are, from each part's result in order: "Dark fire · Seer". */
+  combine?: (ids: readonly string[]) => Words;
+  /**
    * Where its result shows on a signed-in visitor's profile elsewhere on
    * irmahs.dev: the witch quiz's on their Book of Shadows on Realms. A quiz
    * without one keeps its result in the browser only.
@@ -82,6 +91,15 @@ export interface Quiz {
     name: Words;
     url: string;
   };
+}
+
+/** A part of what a quiz says you are, with its own results to choose from. */
+export interface Part {
+  id: string;
+  /** "Element", "Élément". */
+  name: Words;
+  /** Its results, by id. */
+  results: readonly string[];
 }
 
 /** Points per result id, as the answers add them up. */
@@ -242,8 +260,30 @@ export const isBlend = (quiz: Quiz, scores: Scores): boolean => {
   );
 };
 
+/** The scores of one part: only its own results'. */
+export const partScores = (part: Part, scores: Scores): Scores =>
+  Object.fromEntries(
+    Object.entries(scores).filter(([id]) => part.results.includes(id))
+  );
+
+export interface PartOutcome {
+  part: Part;
+  id: string;
+  result: QuizResult;
+}
+
+/** Each part's result, in the quiz's order of parts; none for a quiz without parts. */
+export const partOutcomes = (quiz: Quiz, scores: Scores): PartOutcome[] =>
+  (quiz.parts ?? []).flatMap((part) => {
+    const id = winner(quiz, partScores(part, scores));
+    const result = id ? quiz.results[id] : undefined;
+
+    return id && result ? [{ id, part, result }] : [];
+  });
+
 /**
- * What the scores make you: the top result, the era's `even` result when an
+ * What the scores make you: each part's result together, for a quiz with
+ * parts; otherwise the top result, the era's `even` result when an
  * era with questions of its own was played alone and its top two tie, or the
  * quiz's `blend` result when no result is clearly ahead.
  */
@@ -252,6 +292,21 @@ export const outcome = (
   scores: Scores,
   eras?: readonly string[]
 ): QuizResult | undefined => {
+  if (quiz.parts) {
+    const parts = partOutcomes(quiz, scores);
+
+    // A quiz with parts is what its parts make together, once each has one.
+    return parts.length === quiz.parts.length && quiz.combine
+      ? {
+          about: {
+            en: parts.map(({ result }) => result.about.en).join(" "),
+            fr: parts.map(({ result }) => result.about.fr).join(" "),
+          },
+          name: quiz.combine(parts.map(({ id }) => id)),
+        }
+      : undefined;
+  }
+
   const [first, second] = ranked(quiz, scores);
   const even = aloneEra(quiz, eras)?.even;
 

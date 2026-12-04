@@ -5,6 +5,9 @@ import {
   eraScores,
   fullMarks,
   inEras,
+  outcome,
+  partOutcomes,
+  partScores,
   percent,
   pieSlices,
   ranked,
@@ -200,5 +203,37 @@ describe("eras", () => {
       d: 100,
     });
     expect(eraScores(ERAS, [1, 0], ["old"])).toEqual({ a: 100 });
+  });
+});
+
+describe("parts", () => {
+  const PARTS: Quiz = {
+    ...QUIZ,
+    combine: (ids) => words(ids.join("+")),
+    parts: [
+      { id: "first", name: words("First"), results: ["a", "b"] },
+      { id: "second", name: words("Second"), results: ["c", "d"] },
+    ],
+  };
+
+  it("keeps only a part's own scores", () => {
+    expect(
+      partScores(PARTS.parts?.[1] ?? { id: "", name: words(""), results: [] }, {
+        a: 3,
+        d: 1,
+      })
+    ).toEqual({ d: 1 });
+  });
+
+  it("gives each part its own winner, and names them together", () => {
+    const scores = { a: 1, b: 3, c: 2, d: 2 };
+
+    expect(partOutcomes(PARTS, scores).map(({ id }) => id)).toEqual(["b", "c"]);
+    expect(outcome(PARTS, scores)?.name.en).toBe("b+c");
+  });
+
+  it("is nothing for a quiz without parts", () => {
+    expect(partOutcomes(QUIZ, { a: 1 })).toEqual([]);
+    expect(outcome(QUIZ, { a: 1 })?.name.en).toBe("Apple");
   });
 });

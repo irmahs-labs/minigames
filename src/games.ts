@@ -175,6 +175,10 @@ export const GAMES: readonly Game[] = [
         name: { en: "Which Barbie?", fr: "Quelle Barbie ?" },
         slug: "which-barbie-character",
       },
+      {
+        name: { en: "What draconoid?", fr: "Quel draconoïde ?" },
+        slug: "what-draconoid-are-you",
+      },
     ],
     slug: "quizzes",
   },
