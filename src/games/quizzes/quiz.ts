@@ -79,8 +79,13 @@ export interface Quiz {
    * together.
    */
   parts?: readonly Part[];
-  /** The name of what you are, from each part's result in order: "Dark fire · Seer". */
+  /** The name of what you are, from each part's result in order: "Poison · Artificer · Dark earth". */
   combine?: (ids: readonly string[]) => Words;
+  /**
+   * Questions asked once some parts are settled, chosen by their results:
+   * the draconoid quiz's powers, by element and affinity.
+   */
+  branch?: Branch;
   /**
    * Where its result shows on a signed-in visitor's profile elsewhere on
    * irmahs.dev: the witch quiz's on their Book of Shadows on Realms. A quiz
@@ -105,6 +110,16 @@ export interface Part {
    * only the tied results' answers: each answer gives one point to one result.
    */
   tiebreak?: Question;
+}
+
+/** Questions asked once some parts are settled, chosen by their results. */
+export interface Branch {
+  /** The parts whose results choose the questions: "element", "affinity". */
+  by: readonly string[];
+  /** The questions for each combination of those results, keyed by their ids joined with a dot: "earth.light". */
+  questions: Readonly<Record<string, readonly Question[]>>;
+  /** What to say before them, from the results that chose them: "Dark earth… now, your power." */
+  heading: (ids: readonly string[]) => Words;
 }
 
 /** Points per result id, as the answers add them up. */
@@ -277,9 +292,17 @@ export interface PartOutcome {
   result: QuizResult;
 }
 
-/** The results tied at the top of a part, or none when one leads alone. */
+/**
+ * The results tied at the top of a part, or none when one leads alone. A part
+ * no answer gave a point to has every result tied, at 0.
+ */
 export const tiedIn = (quiz: Quiz, part: Part, scores: Scores): string[] => {
   const all = ranked(quiz, partScores(part, scores));
+
+  if (all.length === 0) {
+    return [...part.results];
+  }
+
   const top = all[0]?.points;
   const tied = all.filter((entry) => entry.points === top);
 
@@ -287,14 +310,23 @@ export const tiedIn = (quiz: Quiz, part: Part, scores: Scores): string[] => {
 };
 
 /**
- * The tiebreaks to ask after the other questions: one for each part whose top
- * results tie, with only those results' answers. None when nothing ties.
+ * The tiebreaks to ask: one for each part whose top results tie, with only
+ * those results' answers; only the parts `only` names, if it names any.
+ * None when nothing ties.
  */
-export const tiebreaksFor = (quiz: Quiz, scores: Scores): Question[] =>
+export const tiebreaksFor = (
+  quiz: Quiz,
+  scores: Scores,
+  only?: readonly string[]
+): Question[] =>
   (quiz.parts ?? []).flatMap((part) => {
     const tied = tiedIn(quiz, part, scores);
 
-    if (!part.tiebreak || tied.length === 0) {
+    if (
+      !part.tiebreak ||
+      tied.length === 0 ||
+      (only && !only.includes(part.id))
+    ) {
       return [];
     }
 
@@ -327,6 +359,87 @@ export const partOutcomes = (quiz: Quiz, scores: Scores): PartOutcome[] =>
 
     return id && result ? [{ id, part, result }] : [];
   });
+
+/** The top result of the part `id`, if it has one yet. */
+const resultOf = (quiz: Quiz, scores: Scores, id: string) => {
+  const part = quiz.parts?.find((one) => one.id === id);
+
+  return part ? winner(quiz, partScores(part, scores)) : null;
+};
+
+/** How the next questions are brought in: a tiebreak along the way, a branch, or the last tiebreaks. */
+export type Pause = "more" | "branch" | "last";
+
+/** The next questions, once every question so far is answered. */
+export interface Step {
+  questions: Question[];
+  pause: Pause;
+  /** The branch's heading, for a branch. */
+  heading?: Words;
+  /** Where the quiz is after them: 1 past the tiebreaks before the branch, 2 past the branch, 3 at the end. */
+  stage: number;
+}
+
+/**
+ * What comes after every question so far, `stage` being where the quiz is:
+ * for a quiz with a branch, the tiebreaks of the parts that choose it, then
+ * the branch; then the tiebreaks of any part still tied. Null when the quiz
+ * is done.
+ */
+export const nextStep = (
+  quiz: Quiz,
+  scores: Scores,
+  stage: number
+): Step | null => {
+  const { branch } = quiz;
+
+  if (branch && stage < 1) {
+    const questions = tiebreaksFor(quiz, scores, branch.by);
+
+    if (questions.length > 0) {
+      return { pause: "more", questions, stage: 1 };
+    }
+  }
+
+  if (branch && stage < 2) {
+    const ids = branch.by.map((id) => resultOf(quiz, scores, id) ?? "");
+    const questions = [...(branch.questions[ids.join(".")] ?? [])];
+
+    if (questions.length > 0) {
+      return {
+        heading: branch.heading(ids),
+        pause: "branch",
+        questions,
+        stage: 2,
+      };
+    }
+  }
+
+  if (stage < 3) {
+    const rest = (quiz.parts ?? [])
+      .map((part) => part.id)
+      .filter((id) => !branch?.by.includes(id));
+
+    const questions = tiebreaksFor(quiz, scores, rest);
+
+    if (questions.length > 0) {
+      return { pause: "last", questions, stage: 3 };
+    }
+  }
+
+  return null;
+};
+
+/** How many questions a visitor answers, tiebreaks aside: its own, then a branch's. */
+export const questionCount = (
+  quiz: Quiz,
+  questions: readonly Question[] = quiz.questions
+) =>
+  questions.length +
+  Math.max(
+    0,
+    ...Object.values(quiz.branch?.questions ?? {}).map((asked) => asked.length)
+  );
 
 /**
  * What the scores make you: each part's result together, for a quiz with

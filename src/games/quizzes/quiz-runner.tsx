@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type { RefObject } from "react";
 
 import { Icon } from "../../lib/icon";
 import { LOCALES, useCopy, useLanguage } from "../../lib/language";
@@ -10,15 +11,16 @@ import {
   aloneEra,
   counts,
   eraScores,
+  nextStep,
   outcome,
   percent,
   pieSlices,
+  questionCount,
   questionsFor,
   shuffledOrder,
   tally,
-  tiebreaksFor,
 } from "./quiz";
-import type { Question, Quiz } from "./quiz";
+import type { Question, Quiz, Step } from "./quiz";
 import { loadEras, loadSaved, saveEras, saveResult } from "./saved";
 import type { Saved } from "./saved";
 
@@ -29,6 +31,8 @@ const COPY = {
     eras: "Which eras?",
     lastQuestions: (n: number): string =>
       n === 1 ? "… one last question" : "… two last questions",
+    moreQuestions: (n: number): string =>
+      n === 1 ? "… one more question" : "… two more questions",
     noEra: "Pick at least one era.",
     of: (n: number, total: number) => `Question ${n} of ${total}`,
     questions: (n: number) => `${n} questions`,
@@ -44,6 +48,8 @@ const COPY = {
     eras: "Quelles époques ?",
     lastQuestions: (n: number): string =>
       n === 1 ? "… une dernière question" : "… deux dernières questions",
+    moreQuestions: (n: number): string =>
+      n === 1 ? "… une question de plus" : "… deux questions de plus",
     noEra: "Choisissez au moins une époque.",
     of: (n: number, total: number) => `Question ${n} sur ${total}`,
     questions: (n: number) => `${n} questions`,
@@ -60,36 +66,86 @@ const LETTERS = ["A", "B", "C", "D", "E", "F"];
 /** How long a picked answer stays lit before the next question: long enough to see it. */
 const PICKED_MS = 350;
 
-/** How long "… one last question" holds before the tiebreak: a moment of suspense. */
+/** How long a pause ("… one last question") holds before the questions it brings in. */
 const SUSPENSE_MS = 2200;
 
 /**
  * The questions being asked: the picks so far, the order each question's
- * answers are shown in, and, once the others are answered, the tiebreaks.
+ * answers are shown in, and the questions brought in once the quiz's own
+ * are answered, in batches (tiebreaks, a branch).
  */
 interface Asking {
   picks: number[];
   orders: number[][];
-  tiebreaks?: Question[];
+  batches: Step[];
 }
 
 type Phase =
   | { step: "intro" }
   | ({ step: "asking" } & Asking)
-  | ({ step: "suspense"; tiebreaks: Question[] } & Asking)
+  | { step: "suspense"; from: Asking; batch: Step }
   | { step: "result"; saved: Saved; fresh: boolean };
 
-/** One question back, to the first page from the first; going back past the tiebreaks drops them. */
-const stepBack = (from: Asking, total: number): Phase => {
+/** Every question asked: the quiz's own, then each batch brought in. */
+const askedOf = (questions: readonly Question[], from: Asking) => [
+  ...questions,
+  ...from.batches.flatMap((batch) => batch.questions),
+];
+
+/** Whether question `index` is a tiebreak: one of a batch that isn't a branch. */
+const isTiebreakAt = (
+  questions: readonly Question[],
+  from: Asking,
+  index: number
+) => {
+  let start = questions.length;
+
+  for (const batch of from.batches) {
+    if (index < start + batch.questions.length) {
+      return index >= start && batch.pause !== "branch";
+    }
+
+    start += batch.questions.length;
+  }
+
+  return false;
+};
+
+/** Question `index`'s number, tiebreaks left out of the count. */
+const numberAt = (
+  questions: readonly Question[],
+  from: Asking,
+  index: number
+) =>
+  Array.from({ length: index + 1 }, (_, i) => i).filter(
+    (i) => !isTiebreakAt(questions, from, i)
+  ).length;
+
+/** One question back, to the first page from the first; going back past a batch drops it. */
+const stepBack = (from: Asking, questions: readonly Question[]): Phase => {
   if (from.picks.length === 0) {
     return { step: "intro" };
   }
 
   const picks = from.picks.slice(0, -1);
+  let start = questions.length;
 
-  return picks.length < total
-    ? { orders: from.orders.slice(0, total), picks, step: "asking" }
-    : { ...from, picks, step: "asking" };
+  const batches = from.batches.filter((batch) => {
+    const kept = start <= picks.length;
+
+    start += batch.questions.length;
+
+    return kept;
+  });
+
+  const asked = askedOf(questions, { batches, orders: [], picks });
+
+  return {
+    batches,
+    orders: from.orders.slice(0, asked.length),
+    picks,
+    step: "asking",
+  };
 };
 
 /** A question's answers in the order they are shown, each with its place in the question. */
@@ -107,19 +163,71 @@ const inOrder = (question: Question, order: readonly number[] = []) =>
 const orderFor = (question: Question) =>
   shuffledOrder(question.answers.length, Math.random);
 
-/** Every question asked: the quiz's, then the tiebreaks once there are any. */
-const askedOf = (questions: readonly Question[], from: Asking) => [
-  ...questions,
-  ...(from.tiebreaks ?? []),
-];
-
-/** The tiebreaks due once the quiz's own questions are answered; none twice. */
-const newTiebreaks = (
+/** What comes once every question so far is answered: a batch of questions, or none at the end. */
+const batchAfter = (
   quiz: Quiz,
-  questions: readonly Question[],
   from: Asking,
-  picks: readonly number[]
-) => (from.tiebreaks ? [] : tiebreaksFor(quiz, tally(quiz, picks, questions)));
+  picks: readonly number[],
+  asked: readonly Question[]
+) =>
+  quiz.eras
+    ? null
+    : nextStep(
+        quiz,
+        tally(quiz, picks, asked),
+        from.batches.at(-1)?.stage ?? 0
+      );
+
+/** Saves the finished quiz's result, with the eras it was played with, if any. */
+const finish = (
+  quiz: Quiz,
+  picks: readonly number[],
+  asked: readonly Question[],
+  eras: readonly string[]
+): Saved =>
+  quiz.eras
+    ? saveResult(quiz, eraScores(quiz, picks, eras), new Date(), eras)
+    : saveResult(quiz, tally(quiz, picks, asked));
+
+/**
+ * The pause before a batch of questions: "… one more question" before a
+ * tiebreak along the way, the branch's heading before a branch, "… one last
+ * question" before the last tiebreaks.
+ */
+const PauseScreen = ({
+  batch,
+  at,
+  headingRef,
+}: {
+  batch: Step;
+  /** How many questions are answered. */
+  at: number;
+  headingRef: RefObject<HTMLHeadingElement | null>;
+}) => {
+  const language = useLanguage();
+  const t = useCopy(COPY);
+  const count = batch.questions.length;
+
+  const words = {
+    branch: batch.heading?.[language] ?? "",
+    last: t.lastQuestions(count),
+    more: t.moreQuestions(count),
+  };
+
+  return (
+    <section className="panel quiz">
+      <span className="legend">{`question-${at + 1}.txt`}</span>
+      <h2
+        ref={headingRef}
+        tabIndex={-1}
+        aria-live="polite"
+        className="display quiz__title quiz__suspense"
+      >
+        {words[batch.pause]}
+      </h2>
+    </section>
+  );
+};
 
 /** A quiz from its first page to its result: the last result saved, if any. */
 export const QuizRunner = ({ quiz }: { quiz: Quiz }) => {
@@ -137,7 +245,7 @@ export const QuizRunner = ({ quiz }: { quiz: Quiz }) => {
   const heading = useRef<HTMLHeadingElement>(null);
   const asked = phase.step === "asking" ? phase.picks.length : -1;
   const questions = questionsFor(quiz, eras);
-  const total = questions.length;
+  const total = questionCount(quiz, questions);
 
   // Each new question, and the result, take the focus, so a keyboard or a
   // screen reader carries on from the top of what changed.
@@ -148,7 +256,12 @@ export const QuizRunner = ({ quiz }: { quiz: Quiz }) => {
   }, [asked, phase.step]);
 
   const start = () =>
-    setPhase({ orders: questions.map(orderFor), picks: [], step: "asking" });
+    setPhase({
+      batches: [],
+      orders: questions.map(orderFor),
+      picks: [],
+      step: "asking",
+    });
 
   const pick = (from: Asking, answer: number) => {
     const next = [...from.picks, answer];
@@ -160,15 +273,18 @@ export const QuizRunner = ({ quiz }: { quiz: Quiz }) => {
       return;
     }
 
-    // A part still tied after every question gets its tiebreak, after a pause.
-    const tiebreaks = newTiebreaks(quiz, questions, from, next);
+    // What comes next, after a pause: a tiebreak, a branch, or the end.
+    const batch = batchAfter(quiz, from, next, all);
 
-    if (tiebreaks.length > 0) {
+    if (batch) {
       setPhase({
-        orders: [...from.orders, ...tiebreaks.map(orderFor)],
-        picks: next,
+        batch,
+        from: {
+          ...from,
+          orders: [...from.orders, ...batch.questions.map(orderFor)],
+          picks: next,
+        },
         step: "suspense",
-        tiebreaks,
       });
 
       return;
@@ -176,9 +292,7 @@ export const QuizRunner = ({ quiz }: { quiz: Quiz }) => {
 
     setPhase({
       fresh: true,
-      saved: quiz.eras
-        ? saveResult(quiz, eraScores(quiz, next, eras), new Date(), eras)
-        : saveResult(quiz, tally(quiz, next, all)),
+      saved: finish(quiz, next, all, eras),
       step: "result",
     });
   };
@@ -197,14 +311,19 @@ export const QuizRunner = ({ quiz }: { quiz: Quiz }) => {
     return () => window.clearTimeout(timer);
   });
 
-  // "… one last question", then the tiebreak.
+  // "… one last question", then what it brings in.
   useEffect(() => {
     if (phase.step !== "suspense") {
       return;
     }
 
     const timer = window.setTimeout(
-      () => setPhase({ ...phase, step: "asking" }),
+      () =>
+        setPhase({
+          ...phase.from,
+          batches: [...phase.from.batches, phase.batch],
+          step: "asking",
+        }),
       SUSPENSE_MS
     );
 
@@ -269,24 +388,19 @@ export const QuizRunner = ({ quiz }: { quiz: Quiz }) => {
 
   if (phase.step === "suspense") {
     return (
-      <section className="panel quiz">
-        <span className="legend">{`question-${phase.picks.length + 1}.txt`}</span>
-        <h2
-          ref={heading}
-          tabIndex={-1}
-          aria-live="polite"
-          className="display quiz__title quiz__suspense"
-        >
-          {t.lastQuestions(phase.tiebreaks.length)}
-        </h2>
-      </section>
+      <PauseScreen
+        batch={phase.batch}
+        at={phase.from.picks.length}
+        headingRef={heading}
+      />
     );
   }
 
   if (phase.step === "asking") {
     const { picks, orders } = phase;
     const question = askedOf(questions, phase)[picks.length];
-    const tiebreak = picks.length >= total;
+    const tiebreak = isTiebreakAt(questions, phase, picks.length);
+    const number = numberAt(questions, phase, picks.length);
 
     if (!question) {
       return null;
@@ -297,12 +411,12 @@ export const QuizRunner = ({ quiz }: { quiz: Quiz }) => {
         <span className="legend">{`question-${picks.length + 1}.txt`}</span>
         <div className="quiz__head">
           <p className="kicker">
-            {tiebreak ? t.tiebreak : t.of(picks.length + 1, total)}
+            {tiebreak ? t.tiebreak : t.of(number, total)}
           </p>
           <span aria-hidden="true" className="quiz__progress">
             <span
               style={{
-                width: `${(Math.min(picks.length, total) / total) * 100}%`,
+                width: `${(Math.min(number - 1, total) / total) * 100}%`,
               }}
             />
           </span>
@@ -339,7 +453,7 @@ export const QuizRunner = ({ quiz }: { quiz: Quiz }) => {
             type="button"
             className="btn btn--quiet"
             disabled={chosen !== null}
-            onClick={() => setPhase(stepBack(phase, total))}
+            onClick={() => setPhase(stepBack(phase, questions))}
           >
             <Icon name="back" size={16} />
             {t.back}

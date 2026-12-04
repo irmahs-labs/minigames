@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import { BARBIE_QUIZ } from "./barbie";
+import { DRACONOID_QUIZ } from "./draconoid";
 import {
   erasKey,
   loadEras,
@@ -54,6 +55,23 @@ describe("saved results", () => {
       JSON.stringify({ scores: { unicorn: 9 }, takenAt: "x" })
     );
     expect(loadSaved(WITCH_QUIZ)).toBeNull();
+  });
+
+  it("forgets a draconoid saved before it had a power", () => {
+    const before = { artificer: 6, dark: 8, earth: 9 };
+
+    saveResult(DRACONOID_QUIZ, before, new Date("2026-12-01T10:00:00Z"));
+    expect(loadSaved(DRACONOID_QUIZ)).toBeNull();
+
+    saveResult(
+      DRACONOID_QUIZ,
+      { ...before, poison: 3 },
+      new Date("2026-12-04T10:00:00Z")
+    );
+    expect(loadSaved(DRACONOID_QUIZ)?.scores).toEqual({
+      ...before,
+      poison: 3,
+    });
   });
 });
 

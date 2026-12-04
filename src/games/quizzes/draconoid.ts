@@ -1,19 +1,23 @@
+import { POWERS, POWER_PROMPTS } from "./draconoid-powers";
+import type { Power } from "./draconoid-powers";
 import type { Answer, Question, Quiz, QuizResult, Words } from "./quiz";
 
 /**
- * What draconoid are you? The three parts of a draconoid in the Court of
+ * What draconoid are you? The four parts of a draconoid in the Court of
  * Draconia, the dragon realm on Realms (irmahs-labs/realms,
  * src/realms/court-of-draconia/magic.ts, whose words these follow): an
- * element, an affinity and a role.
+ * element, an affinity, a role and a power.
  *
- * The questions are everyday office life, each read as one part. An element
- * question gives 2 points to the element an answer describes and 1 to
- * another, a different one each time, so every element is worth 15 points
- * over its five questions. An affinity question gives 1 point, light or dark,
- * five times: an odd number, so they never tie. A role question gives 2
- * points and 1, every role worth 18 over its six. Every result can come out
- * on top. The answers come in a new order each time, and a part still tied at
- * the end gets its tiebreak, after "… one last question".
+ * The twelve questions are everyday office life, six answers each, and any
+ * answer may speak to any part: 2 points to one result, or 1 each to two
+ * results of different parts. Over them every element is worth 14 points,
+ * light and dark 14 each and every role 10, and any element, affinity and
+ * role can come out together. Once the element and the affinity are known
+ * (after their tiebreaks, if they tie, behind "… one more question"), six
+ * more questions choose between that path's three powers (`draconoid-powers.ts`),
+ * and a role or a power still tied gets its tiebreak after "… one last
+ * question". The answers come in a new order each time. A draconoid reads as
+ * "Poison · Artificer · Dark earth".
  */
 
 const words = (en: string, fr: string): Words => ({ en, fr });
@@ -21,34 +25,32 @@ const words = (en: string, fr: string): Words => ({ en, fr });
 type Pair = readonly [en: string, fr: string];
 
 /**
- * A question about one part, its answers in the order of the part's `ids`
- * (light, dark, light, dark for the affinity). With a `shift`, each answer
- * gives 2 points to its own result and 1 to the result `shift` places on, so
- * every result takes one 2 and one 1 in every question; without, 1 point to
- * its own. The answers are shuffled when shown.
+ * A tiebreak: each answer gives 1 point to the result of `ids` in its place.
+ * The answers are shuffled when shown, and only the tied results' asked.
  */
-const ask = (
+const tiebreak = (
   ids: readonly string[],
-  shift: number,
   [en, fr]: Pair,
   answers: readonly Pair[]
 ): Question => ({
-  answers: answers.map(([answerEn, answerFr], i): Answer => {
-    const own = ids[i % ids.length] ?? "";
-    const next = ids[(i + shift) % ids.length] ?? "";
+  answers: answers.map(([answerEn, answerFr], i): Answer => ({
+    points: { [ids[i] ?? ""]: 1 },
+    text: words(answerEn, answerFr),
+  })),
+  prompt: words(en, fr),
+});
 
-    return {
-      points: Object.fromEntries(
-        shift === 0
-          ? [[own, 1]]
-          : [
-              [own, 2],
-              [next, 1],
-            ]
-      ),
-      text: { en: answerEn, fr: answerFr },
-    };
-  }),
+type Points = Readonly<Record<string, number>>;
+
+/** A main question: each answer with the points it gives, to any part. */
+const mixed = (
+  [en, fr]: Pair,
+  answers: readonly (readonly [en: string, fr: string, points: Points])[]
+): Question => ({
+  answers: answers.map(([answerEn, answerFr, points]) => ({
+    points,
+    text: words(answerEn, answerFr),
+  })),
   prompt: words(en, fr),
 });
 
@@ -66,13 +68,20 @@ export const ROLES = [
   "summoner",
 ] as const;
 
+type Element = (typeof ELEMENTS)[number];
+
+/** Every power, element by element, each light one before its dark mirror. */
+export const POWER_IDS = ELEMENTS.flatMap((element) =>
+  POWERS[element].flatMap((pair) => pair.map((one) => one.id))
+);
+
 /** "Dark fire", "Feu d’ombre": an element as its affinity bends it, as Realms says it. */
 const bent = (element: QuizResult, affinity: QuizResult): Words => ({
   en: `${affinity.name.en} ${element.name.en.toLowerCase()}`,
   fr: `${element.name.fr} ${affinity.name.fr === "Ombre" ? "d’ombre" : "de lumière"}`,
 });
 
-const RESULTS = {
+const BASE_RESULTS = {
   // Elements
   air: result(
     words("Air", "Air"),
@@ -164,63 +173,124 @@ const RESULTS = {
   ),
 } satisfies Record<string, QuizResult>;
 
+/** "de la terre", for "un pouvoir de la terre de lumière". */
+const OF_ELEMENT: Readonly<Record<Element, string>> = {
+  air: "de l’air",
+  earth: "de la terre",
+  fire: "du feu",
+  water: "de l’eau",
+};
+
+/** "Life growing: a power of light earth. Its mirror is Poison." */
+const powerResult = (
+  one: Power,
+  mirror: Power,
+  element: Element,
+  light: boolean
+): QuizResult =>
+  result(words(...one.name), {
+    en: `${one.is[0]}: a power of ${light ? "light" : "dark"} ${element}. Its mirror is ${mirror.name[0]}.`,
+    fr: `${one.is[1]} : un pouvoir ${OF_ELEMENT[element]} ${light ? "de lumière" : "d’ombre"}. Son reflet : ${mirror.name[1]}.`,
+  });
+
+const POWER_RESULTS: Record<string, QuizResult> = Object.fromEntries(
+  ELEMENTS.flatMap((element) =>
+    POWERS[element].flatMap(([light, dark]) => [
+      [light.id, powerResult(light, dark, element, true)],
+      [dark.id, powerResult(dark, light, element, false)],
+    ])
+  )
+);
+
+const RESULTS = {
+  ...BASE_RESULTS,
+  ...POWER_RESULTS,
+} satisfies Record<string, QuizResult>;
+
+const ALL_POWERS = ELEMENTS.flatMap((element) => POWERS[element].flat());
+
+/** A path's six questions: each answer 1 point to one of its three powers, two answers each. */
+const pathQuestions = (powers: readonly Power[]): Question[] =>
+  POWER_PROMPTS.map(([en, fr], i) => ({
+    answers: powers.flatMap((one) =>
+      one.answers.slice(i * 2, i * 2 + 2).map(([answerEn, answerFr]) => ({
+        points: { [one.id]: 1 },
+        text: words(answerEn, answerFr),
+      }))
+    ),
+    prompt: words(en, fr),
+  }));
+
+/** Every path's questions, keyed "earth.light": its light powers, or its dark ones. */
+const PATHS: Record<string, readonly Question[]> = Object.fromEntries(
+  ELEMENTS.flatMap((element) =>
+    AFFINITIES.map((affinity, side) => [
+      `${element}.${affinity}`,
+      pathQuestions(POWERS[element].map((pair) => pair[side] ?? pair[0])),
+    ])
+  )
+);
+
 const nameOf = (id: string): QuizResult | undefined =>
   Object.entries(RESULTS).find(([key]) => key === id)?.[1];
 
+/** "Dark earth", "Terre d’ombre", from an element's id and an affinity's. */
+const bentOf = (element: string, affinity: string): Words => {
+  const e = nameOf(element);
+  const a = nameOf(affinity);
+
+  return e && a ? bent(e, a) : words("", "");
+};
+
 export const DRACONOID_QUIZ: Quiz = {
   blurb: words(
-    "Everyday office life, read as the Court of Draconia on Realms: your element, your affinity and your role.",
-    "La vie de bureau de tous les jours, lue comme la Cour de Draconia de Realms : votre élément, votre affinité et votre rôle."
+    "Everyday office life, read as the Court of Draconia on Realms: your element, your affinity, your role and your power.",
+    "La vie de bureau de tous les jours, lue comme la Cour de Draconia de Realms : votre élément, votre affinité, votre rôle et votre pouvoir."
   ),
-  combine: ([element, affinity, role]) => {
-    const e = nameOf(element ?? "");
-    const a = nameOf(affinity ?? "");
-    const r = nameOf(role ?? "");
+  branch: {
+    by: ["element", "affinity"],
+    heading: ([element, affinity]) => {
+      const together = bentOf(element ?? "", affinity ?? "");
 
-    if (!e || !a || !r) {
+      return words(
+        `${together.en}… now, your power.`,
+        `${together.fr}… maintenant, votre pouvoir.`
+      );
+    },
+    questions: PATHS,
+  },
+  combine: ([power, role, element, affinity]) => {
+    const p = nameOf(power ?? "");
+    const r = nameOf(role ?? "");
+    const together = bentOf(element ?? "", affinity ?? "");
+
+    if (!p || !r || !together.en) {
       return words("", "");
     }
 
-    const together = bent(e, a);
-
     return words(
-      `${together.en} · ${r.name.en}`,
-      `${together.fr} · ${r.name.fr}`
+      `${p.name.en} · ${r.name.en} · ${together.en}`,
+      `${p.name.fr} · ${r.name.fr} · ${together.fr}`
     );
   },
   legend: "draconoid.txt",
   parts: [
     {
-      id: "element",
-      name: words("Element", "Élément"),
-      results: ELEMENTS,
-      tiebreak: ask(
-        ELEMENTS,
-        0,
-        ["Pick your office drink.", "Choisissez votre boisson au bureau."],
-        [
-          ["A black coffee, no fuss", "Un café noir, sans chichis"],
-          [
-            "A big glass of water, refilled all day",
-            "Un grand verre d’eau, rempli toute la journée",
-          ],
-          ["A spicy chai", "Un chaï bien épicé"],
-          ["Sparkling water", "Une eau pétillante"],
-        ]
+      id: "power",
+      name: words("Power", "Pouvoir"),
+      results: POWER_IDS,
+      tiebreak: tiebreak(
+        POWER_IDS,
+        ["Which word speaks to you?", "Quel mot vous parle ?"],
+        ALL_POWERS.map((one) => one.word)
       ),
-    },
-    {
-      id: "affinity",
-      name: words("Affinity", "Affinité"),
-      results: AFFINITIES,
     },
     {
       id: "role",
       name: words("Role", "Rôle"),
       results: ROLES,
-      tiebreak: ask(
+      tiebreak: tiebreak(
         ROLES,
-        0,
         ["Friday, 5 pm. You…", "Vendredi, 17 h. Vous…"],
         [
           [
@@ -250,11 +320,40 @@ export const DRACONOID_QUIZ: Quiz = {
         ]
       ),
     },
+    {
+      id: "element",
+      name: words("Element", "Élément"),
+      results: ELEMENTS,
+      tiebreak: tiebreak(
+        ELEMENTS,
+        ["Pick your office drink.", "Choisissez votre boisson au bureau."],
+        [
+          ["A black coffee, no fuss", "Un café noir, sans chichis"],
+          [
+            "A big glass of water, refilled all day",
+            "Un grand verre d’eau, rempli toute la journée",
+          ],
+          ["A spicy chai", "Un chaï bien épicé"],
+          ["Sparkling water", "Une eau pétillante"],
+        ]
+      ),
+    },
+    {
+      id: "affinity",
+      name: words("Affinity", "Affinité"),
+      results: AFFINITIES,
+      tiebreak: tiebreak(
+        AFFINITIES,
+        ["Pick a time of day.", "Choisissez un moment de la journée."],
+        [
+          ["Sunrise", "Le lever du soleil"],
+          ["Midnight", "Minuit"],
+        ]
+      ),
+    },
   ],
   questions: [
-    ask(
-      ELEMENTS,
-      1,
+    mixed(
       [
         "Monday morning. First thing at your desk?",
         "Lundi matin. La première chose à votre bureau ?",
@@ -263,376 +362,421 @@ export const DRACONOID_QUIZ: Quiz = {
         [
           "Go through your to-do list, top to bottom",
           "Reprendre votre liste de tâches, de haut en bas",
+          { earth: 2 },
         ],
         [
-          "Catch up with your colleagues over coffee",
-          "Prendre des nouvelles des collègues autour d’un café",
+          "You’re not at your desk: you’re on the road to a client",
+          "Vous n’y êtes pas : vous êtes en route chez un client",
+          { wayfarer: 2 },
         ],
         [
-          "Tackle the hardest task while you’re fresh",
-          "Attaquer la tâche la plus dure tant que vous êtes en forme",
+          "Read the room: how is everyone after the weekend?",
+          "Sentir l’ambiance : comment va tout le monde après le week-end ?",
+          { seer: 1, water: 1 },
         ],
         [
-          "Skim the news and jot down new ideas",
-          "Parcourir l’actualité et noter de nouvelles idées",
+          "Get the group chat buzzing with a new idea",
+          "Lancer une nouvelle idée dans la discussion de groupe",
+          { air: 1, summoner: 1 },
+        ],
+        [
+          "Set up a handy new tool and share it with the team",
+          "Installer un nouvel outil pratique et le partager avec l’équipe",
+          { artificer: 1, light: 1 },
+        ],
+        [
+          "Greet everyone and rally them for the week",
+          "Saluer tout le monde et motiver les troupes pour la semaine",
+          { fire: 1, light: 1 },
         ],
       ]
     ),
-    ask(
-      AFFINITIES,
-      0,
-      ["You finish a big project. You…", "Vous terminez un gros projet. Vous…"],
+    mixed(
       [
-        [
-          "Send a thank-you email to the whole team",
-          "Envoyez un mail de remerciement à toute l’équipe",
-        ],
-        ["Quietly start on the next one", "Attaquez discrètement le suivant"],
-        [
-          "Present it at the all-hands meeting",
-          "Le présentez à la réunion générale",
-        ],
-        [
-          "Write down what you learned, for yourself",
-          "Notez ce que vous avez appris, pour vous",
-        ],
-      ]
-    ),
-    ask(
-      ROLES,
-      1,
-      ["Your dream role at work?", "Votre rôle rêvé au travail ?"],
-      [
-        [
-          "The one sent to every office around the world",
-          "Celui ou celle qu’on envoie dans tous les bureaux du monde",
-        ],
-        ["Head of health and safety", "Responsable santé et sécurité"],
-        [
-          "The engineer who builds the tools everyone uses",
-          "L’ingénieur·e qui fabrique les outils de tout le monde",
-        ],
-        [
-          "The analyst who sees the trends coming",
-          "L’analyste qui voit venir les tendances",
-        ],
-        [
-          "The marketer who could sell anything",
-          "Le ou la pro du marketing qui pourrait tout vendre",
-        ],
-        [
-          "The recruiter who always finds the right person",
-          "Le ou la pro du recrutement qui trouve toujours la perle rare",
-        ],
-      ]
-    ),
-    ask(
-      ELEMENTS,
-      2,
-      ["Your desk looks like…", "Votre bureau ressemble à…"],
-      [
-        [
-          "A tidy desk, everything in its place",
-          "Un bureau rangé, chaque chose à sa place",
-        ],
-        [
-          "Plants, photos and a mug someone gave you",
-          "Des plantes, des photos et une tasse offerte par quelqu’un",
-        ],
-        [
-          "Sticky notes everywhere, deadlines in red",
-          "Des post-it partout, les échéances en rouge",
-        ],
-        [
-          "Nothing at all: you work from anywhere",
-          "Rien du tout : vous travaillez de n’importe où",
-        ],
-      ]
-    ),
-    ask(
-      AFFINITIES,
-      0,
-      ["Your camera in video calls?", "Votre caméra en visio ?"],
-      [
-        ["Always on, with a smile", "Toujours allumée, avec le sourire"],
-        ["Off, unless someone asks", "Éteinte, sauf si on vous le demande"],
-        [
-          "On, and you wave goodbye at the end",
-          "Allumée, et vous faites coucou à la fin",
-        ],
-        ["On, with the background blurred", "Allumée, l’arrière-plan flouté"],
-      ]
-    ),
-    ask(
-      ROLES,
-      2,
-      ["Your superpower at work?", "Votre super-pouvoir au travail ?"],
-      [
-        [
-          "Being in three meetings in three buildings, on time",
-          "Être à trois réunions dans trois bâtiments, à l’heure",
-        ],
-        [
-          "Taking the heat so your team doesn’t",
-          "Prendre les coups à la place de votre équipe",
-        ],
-        [
-          "Fixing the printer when no one else can",
-          "Réparer l’imprimante quand personne d’autre n’y arrive",
-        ],
-        [
-          "Knowing what the boss will ask before they do",
-          "Savoir ce que la direction va demander avant elle",
-        ],
-        [
-          "Looking calm and busy, whatever happens",
-          "Avoir l’air calme et occupé·e, quoi qu’il arrive",
-        ],
-        [
-          "Getting a whole team together within the hour",
-          "Réunir toute une équipe dans l’heure",
-        ],
-      ]
-    ),
-    ask(
-      ELEMENTS,
-      3,
-      [
-        "In a meeting, you’re the one who…",
-        "En réunion, vous êtes celui ou celle qui…",
+        "A colleague is upset in the kitchen. You…",
+        "Quelqu’un est contrarié dans la cuisine du bureau. Vous…",
       ],
       [
         [
-          "Brings the figures and keeps it on track",
-          "Apporte les chiffres et garde le cap",
+          "Listen, and let them talk as long as they need",
+          "Écoutez, et laissez parler aussi longtemps qu’il le faut",
+          { water: 2 },
         ],
-        ["Notices who hasn’t spoken yet", "Remarque qui n’a pas encore parlé"],
         [
-          "Pushes for a decision before the end",
-          "Pousse pour qu’on décide avant la fin",
+          "Make them a tea and check they’re really all right",
+          "Préparez un thé et vérifiez que tout va vraiment bien",
+          { guardian: 2 },
         ],
+        [
+          "Calmly bring in someone who can help",
+          "Faites venir calmement quelqu’un qui peut aider",
+          { earth: 1, summoner: 1 },
+        ],
+        [
+          "Guess what happened before they say it, and get angry for them",
+          "Devinez ce qui s’est passé avant qu’on vous le dise, et vous fâchez pour cette personne",
+          { fire: 1, seer: 1 },
+        ],
+        [
+          "Take them out for a walk in the sunshine",
+          "Emmenez cette personne marcher au soleil",
+          { light: 1, wayfarer: 1 },
+        ],
+        [
+          "Give them space: some things are private",
+          "Laissez de l’espace : certaines choses sont privées",
+          { dark: 2 },
+        ],
+      ]
+    ),
+    mixed(
+      [
+        "Your team has a deadline tomorrow. You…",
+        "Votre équipe a une échéance demain. Vous…",
+      ],
+      [
+        [
+          "Stay late, fired up, until it’s done",
+          "Restez tard, à fond, jusqu’à ce que ce soit fini",
+          { fire: 2 },
+        ],
+        [
+          "Build a script that does half the work",
+          "Écrivez un script qui fait la moitié du travail",
+          { artificer: 2 },
+        ],
+        [
+          "Stay steady, and no one sees you’re worried",
+          "Gardez le cap, et personne ne voit votre inquiétude",
+          { earth: 1, illusionist: 1 },
+        ],
+        [
+          "Work from café to café, wherever the wifi takes you",
+          "Travaillez de café en café, au gré du wifi",
+          { air: 1, wayfarer: 1 },
+        ],
+        [
+          "Quietly take on someone’s share so they can rest",
+          "Prenez discrètement la part de quelqu’un pour qu’il ou elle se repose",
+          { dark: 1, guardian: 1 },
+        ],
+        [
+          "Keep the mood up with music and snacks for everyone",
+          "Gardez le moral de l’équipe avec de la musique et des en-cas",
+          { light: 1, water: 1 },
+        ],
+      ]
+    ),
+    mixed(
+      ["In a meeting, you’re the one who…", "En réunion, c’est vous qui…"],
+      [
         [
           "Throws out ten ideas in five minutes",
-          "Lance dix idées en cinq minutes",
+          "Lancez dix idées en cinq minutes",
+          { air: 2 },
+        ],
+        [
+          "Sees where it’s going before anyone else",
+          "Voyez où ça mène avant tout le monde",
+          { seer: 2 },
+        ],
+        [
+          "Draws the plan on the whiteboard, step by step",
+          "Dessinez le plan au tableau, étape par étape",
+          { artificer: 1, earth: 1 },
+        ],
+        [
+          "Says “let’s go” and is first out the door to make it happen",
+          "Dites « on y va » et partez en tête pour le faire",
+          { fire: 1, wayfarer: 1 },
+        ],
+        [
+          "Wins everyone over with a good story",
+          "Mettez tout le monde dans votre poche avec une belle histoire",
+          { illusionist: 1, light: 1 },
+        ],
+        [
+          "Says out loud what everyone is thinking",
+          "Dites tout haut ce que tout le monde pense",
+          { light: 2 },
         ],
       ]
     ),
-    ask(
-      AFFINITIES,
-      0,
+    mixed(
+      ["Your lunch break?", "Votre pause déjeuner ?"],
       [
-        "You overhear some office gossip. You…",
-        "Vous surprenez un potin au bureau. Vous…",
+        [
+          "The same sandwich on the same bench, every day",
+          "Le même sandwich sur le même banc, tous les jours",
+          { earth: 2 },
+        ],
+        [
+          "No one knows where you go",
+          "Personne ne sait où vous allez",
+          { illusionist: 2 },
+        ],
+        [
+          "Tinkering with a side project",
+          "Bricoler un projet perso",
+          { air: 1, artificer: 1 },
+        ],
+        [
+          "A big team lunch at the new spicy place, your idea",
+          "Un grand repas d’équipe au nouveau resto épicé, votre idée",
+          { fire: 1, summoner: 1 },
+        ],
+        [
+          "A long walk alone, somewhere new each time",
+          "Une longue balade en solo, un endroit nouveau chaque fois",
+          { dark: 1, wayfarer: 1 },
+        ],
+        [
+          "A quiet lunch by the river, phone off",
+          "Un déjeuner au calme au bord de l’eau, téléphone éteint",
+          { dark: 1, water: 1 },
+        ],
+      ]
+    ),
+    mixed(
+      [
+        "Someone asks for help with something you know nothing about. You…",
+        "On vous demande de l’aide sur un sujet que vous ne connaissez pas. Vous…",
       ],
       [
         [
-          "Clear the air by asking the person directly",
-          "Crevez l’abcès en demandant directement à la personne",
+          "Go with the flow and work it out together",
+          "Suivez le courant et trouvez ensemble",
+          { water: 2 },
         ],
         [
-          "Keep it to yourself: it may come in handy",
-          "Le gardez pour vous : ça peut servir",
+          "Know exactly who to call",
+          "Savez exactement qui appeler",
+          { summoner: 2 },
         ],
         [
-          "Steer the talk to something kinder",
-          "Orientez la conversation vers quelque chose de plus gentil",
+          "Step back and spot what’s really wrong",
+          "Prenez du recul et repérez ce qui cloche vraiment",
+          { air: 1, seer: 1 },
         ],
         [
-          "Listen closely and say nothing",
-          "Écoutez attentivement sans rien dire",
+          "Look sure of yourself and work it out as you go",
+          "Prenez un air assuré et trouvez en chemin",
+          { fire: 1, illusionist: 1 },
+        ],
+        [
+          "Say yes at once, so they’re not alone with it",
+          "Dites oui tout de suite, pour ne pas laisser cette personne seule face au problème",
+          { guardian: 1, light: 1 },
+        ],
+        [
+          "Dig into it alone, deep, until you understand",
+          "Creusez dans votre coin, en profondeur, jusqu’à comprendre",
+          { dark: 2 },
         ],
       ]
     ),
-    ask(
-      ROLES,
-      3,
+    mixed(
+      ["Your favourite part of the job?", "Ce que vous préférez au travail ?"],
       [
-        "Someone new joins the team. You…",
-        "Une nouvelle recrue arrive dans l’équipe. Vous…",
-      ],
-      [
-        ["Show them round every floor", "Lui faites visiter tous les étages"],
         [
-          "Make sure they have everything they need",
-          "Vous assurez qu’il ne lui manque rien",
+          "The rush of a launch day",
+          "L’adrénaline d’un jour de lancement",
+          { fire: 2 },
+        ],
+        ["The business trips", "Les déplacements", { wayfarer: 2 }],
+        [
+          "Bringing together people who’d never have met",
+          "Réunir des gens qui ne se seraient jamais rencontrés",
+          { summoner: 1, water: 1 },
         ],
         [
-          "Set up their laptop and their accounts",
-          "Installez son ordinateur et ses comptes",
+          "Changing how people see things",
+          "Changer le regard des gens",
+          { air: 1, illusionist: 1 },
         ],
         [
-          "Read them like a book within five minutes",
-          "Cernez sa personnalité en cinq minutes",
+          "Telling the team what you see coming",
+          "Partager avec l’équipe ce que vous voyez venir",
+          { light: 1, seer: 1 },
         ],
         [
-          "Tell them which smile works on which manager",
-          "Lui apprenez quel sourire marche sur quel manager",
-        ],
-        [
-          "Introduce them to everyone you know",
-          "Lui présentez tous les gens que vous connaissez",
+          "Watching a project grow from the ground up",
+          "Voir un projet grandir depuis ses racines",
+          { earth: 1, light: 1 },
         ],
       ]
     ),
-    ask(
-      ELEMENTS,
-      1,
+    mixed(
+      ["The fire alarm goes off. You…", "L’alarme incendie sonne. Vous…"],
       [
-        "The project changes course at the last minute. You…",
-        "Le projet change de cap à la dernière minute. Vous…",
-      ],
-      [
-        ["Redo the plan, step by step", "Refaites le plan, étape par étape"],
         [
-          "Adapt, and help the team adapt",
-          "Vous adaptez, et aidez l’équipe à s’adapter",
+          "Are already outside, breathing the fresh air",
+          "Êtes déjà dehors, à respirer l’air frais",
+          { air: 2 },
         ],
         [
-          "Roll up your sleeves and go even faster",
-          "Retroussez vos manches et accélérez encore",
+          "Make sure everyone gets out",
+          "Veillez à ce que tout le monde sorte",
+          { guardian: 2 },
         ],
         [
-          "See a chance to try something new",
-          "Y voyez l’occasion d’essayer du neuf",
+          "Slip calmly through the crowd, unnoticed",
+          "Traversez calmement la foule, sans vous faire remarquer",
+          { illusionist: 1, water: 1 },
+        ],
+        [
+          "Go and see what set it off, and how to fix it",
+          "Allez voir ce qui l’a déclenchée, et comment réparer",
+          { artificer: 1, fire: 1 },
+        ],
+        [
+          "Quietly gather your team at the meeting point",
+          "Rassemblez discrètement votre équipe au point de ralliement",
+          { dark: 1, summoner: 1 },
+        ],
+        [
+          "Stay calm, and keep your thoughts to yourself",
+          "Restez calme, et gardez vos pensées pour vous",
+          { dark: 1, earth: 1 },
         ],
       ]
     ),
-    ask(
-      AFFINITIES,
-      0,
-      ["You work best…", "Vous travaillez le mieux…"],
+    mixed(
       [
-        ["Early, as the sun comes up", "Tôt, au lever du soleil"],
-        ["Late, when the office is empty", "Tard, quand le bureau est vide"],
-        [
-          "Surrounded by people, ideas flying",
-          "Entouré·e de monde, quand les idées fusent",
-        ],
-        ["Headphones on, door closed", "Casque sur les oreilles, porte fermée"],
-      ]
-    ),
-    ask(
-      ROLES,
-      4,
-      [
-        "Your favourite part of the job?",
-        "Ce que vous préférez dans votre travail ?",
-      ],
-      [
-        ["Business trips", "Les déplacements"],
-        [
-          "Looking after the people on your team",
-          "Prendre soin des gens de votre équipe",
-        ],
-        [
-          "Building something from scratch",
-          "Construire quelque chose à partir de rien",
-        ],
-        ["Digging into the data", "Fouiller dans les données"],
-        [
-          "Pitching: the slides, the story, the show",
-          "Les présentations : les slides, l’histoire, le spectacle",
-        ],
-        ["Networking events", "Les soirées de networking"],
-      ]
-    ),
-    ask(
-      ELEMENTS,
-      2,
-      ["Your ideal office?", "Votre bureau idéal ?"],
-      [
-        [
-          "A corner office with solid oak shelves",
-          "Un bureau d’angle aux étagères en chêne massif",
-        ],
-        [
-          "A quiet room looking out to sea",
-          "Une pièce calme avec vue sur la mer",
-        ],
-        [
-          "The buzzing open space where it all happens",
-          "L’open space bourdonnant où tout se passe",
-        ],
-        [
-          "A roof terrace, laptop in the breeze",
-          "Un toit-terrasse, l’ordinateur dans la brise",
-        ],
-      ]
-    ),
-    ask(
-      AFFINITIES,
-      0,
-      [
-        "The best thing you could hear at your yearly review?",
-        "Le plus beau compliment à votre entretien annuel ?",
+        "Your laptop dies just before a presentation. You…",
+        "Votre ordinateur lâche juste avant une présentation. Vous…",
       ],
       [
         [
-          "“You lift the whole team up”",
-          "« Vous tirez toute l’équipe vers le haut »",
+          "Calmly give it from your paper notes",
+          "La faites calmement avec vos notes papier",
+          { earth: 2 },
         ],
         [
-          "“You see what others miss”",
-          "« Vous voyez ce qui échappe aux autres »",
+          "Open it up and fix it in ten minutes",
+          "L’ouvrez et le réparez en dix minutes",
+          { artificer: 2 },
         ],
         [
-          "“Everyone feels welcome around you”",
-          "« Avec vous, tout le monde se sent bienvenu »",
+          "Run to another floor, borrow one, and adapt",
+          "Courez à un autre étage en emprunter un, et vous adaptez",
+          { water: 1, wayfarer: 1 },
         ],
-        ["“You always have a plan B”", "« Vous avez toujours un plan B »"],
+        [
+          "Improvise, and make sure the team doesn’t panic",
+          "Improvisez, et veillez à ce que l’équipe ne panique pas",
+          { air: 1, guardian: 1 },
+        ],
+        [
+          "Smile as if it were planned all along",
+          "Souriez comme si c’était prévu depuis le début",
+          { dark: 1, illusionist: 1 },
+        ],
+        [
+          "Fume inside, then nail it anyway",
+          "Bouillez intérieurement, puis assurez quand même",
+          { dark: 1, fire: 1 },
+        ],
       ]
     ),
-    ask(
-      ROLES,
-      5,
+    mixed(
+      ["Someone new joins the team. You…", "Quelqu’un rejoint l’équipe. Vous…"],
       [
-        "The server goes down an hour before the deadline. You…",
-        "Le serveur tombe une heure avant l’échéance. Vous…",
+        [
+          "Help them settle in at their own pace",
+          "L’aidez à s’installer à son rythme",
+          { water: 2 },
+        ],
+        [
+          "Know within a minute what they’ll be like",
+          "Savez en une minute comment cette personne sera",
+          { seer: 2 },
+        ],
+        [
+          "Stand up for them if anyone gives them a hard time",
+          "Prenez sa défense si quelqu’un lui mène la vie dure",
+          { fire: 1, guardian: 1 },
+        ],
+        [
+          "Give them the full tour, floor by floor",
+          "Lui faites visiter tout le bâtiment, étage par étage",
+          { earth: 1, wayfarer: 1 },
+        ],
+        [
+          "Introduce them to everyone at a welcome drink",
+          "Lui présentez tout le monde autour d’un pot d’accueil",
+          { light: 1, summoner: 1 },
+        ],
+        [
+          "Keep your distance: curious, but quiet",
+          "Gardez vos distances : de la curiosité, mais en silence",
+          { air: 1, dark: 1 },
+        ],
+      ]
+    ),
+    mixed(
+      ["Your idea of a team day out?", "Votre journée d’équipe idéale ?"],
+      [
+        [
+          "A cooking contest, flames and all",
+          "Un concours de cuisine, flambage compris",
+          { fire: 2 },
+        ],
+        ["A murder mystery game", "Une murder party", { illusionist: 2 }],
+        [
+          "A wine tasting where you guess every vineyard",
+          "Une dégustation où vous devinez chaque vignoble",
+          { earth: 1, seer: 1 },
+        ],
+        [
+          "Sailing, with you in charge of the life jackets",
+          "De la voile, et c’est vous qui gérez les gilets de sauvetage",
+          { guardian: 1, water: 1 },
+        ],
+        [
+          "An escape room, picking every lock",
+          "Un escape game, à crocheter chaque serrure",
+          { artificer: 1, dark: 1 },
+        ],
+        [
+          "Paragliding, all together in the open sky",
+          "Du parapente, toute l’équipe en plein ciel",
+          { air: 1, light: 1 },
+        ],
+      ]
+    ),
+    mixed(
+      [
+        "Your end-of-year review says you…",
+        "Votre entretien annuel dit que vous…",
       ],
       [
         [
-          "Run to the other building, where it still works",
-          "Courez à l’autre bâtiment, où ça marche encore",
+          "Always have a new idea",
+          "Avez toujours une nouvelle idée",
+          { air: 2 },
         ],
         [
-          "Keep everyone calm and save what can be saved",
-          "Gardez tout le monde calme et sauvez ce qui peut l’être",
+          "Can get anyone to turn up to anything",
+          "Arrivez à faire venir n’importe qui à n’importe quoi",
+          { summoner: 2 },
         ],
         [
-          "Open the machine up and fix it yourself",
-          "Ouvrez la machine et la réparez vous-même",
+          "Rework every process until it flows",
+          "Retravaillez chaque process jusqu’à ce qu’il coule de source",
+          { artificer: 1, water: 1 },
         ],
         [
-          "Saw it coming and kept a backup",
-          "L’aviez vu venir et gardé une sauvegarde",
+          "Are the team’s rock",
+          "Êtes le roc de l’équipe",
+          { earth: 1, guardian: 1 },
         ],
         [
-          "Run the demo as if nothing had happened",
-          "Faites la démo comme si de rien n’était",
+          "See right through people, which is a bit unsettling",
+          "Lisez dans les gens, ce qui est un peu troublant",
+          { dark: 1, seer: 1 },
         ],
-        [
-          "Call the one person who can fix it",
-          "Appelez la seule personne capable de réparer",
-        ],
-      ]
-    ),
-    ask(
-      ROLES,
-      1,
-      ["Which perk would you pick?", "Quel avantage choisiriez-vous ?"],
-      [
-        ["An unlimited travel budget", "Un budget voyage illimité"],
-        ["The best health cover there is", "La meilleure mutuelle qui soit"],
-        ["A fully equipped workshop", "Un atelier tout équipé"],
-        [
-          "Access to every report in the company",
-          "L’accès à tous les rapports de l’entreprise",
-        ],
-        ["A wardrobe allowance", "Un budget garde-robe"],
-        [
-          "Bringing your pet to the office",
-          "Venir au bureau avec votre animal",
-        ],
+        ["Light up every room", "Illuminez chaque pièce", { light: 2 }],
       ]
     ),
   ],
