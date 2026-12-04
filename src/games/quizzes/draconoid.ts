@@ -73,17 +73,132 @@ const weigh = (digits: string) =>
     ])
   );
 
-/** A main question: each answer with its weights, as `weigh` reads them. */
-const mixed = (
-  [en, fr]: Pair,
-  answers: readonly (readonly [en: string, fr: string, weights: string])[]
-): Question => ({
-  answers: answers.map(([answerEn, answerFr, weights]) => ({
-    points: weigh(weights),
-    text: words(answerEn, answerFr),
-  })),
-  prompt: words(en, fr),
-});
+/**
+ * The main questions, from a block of lines split by " | ": a question's
+ * prompt in English then French, then each of its answers, its weights (as
+ * `weigh` reads them), then its words in English then French; a blank line
+ * between questions.
+ */
+const questionsOf = (text: string): Question[] =>
+  text
+    .trim()
+    .split(/\n\s*\n/u)
+    .map((block) => {
+      const [prompt = "", ...answers] = block.trim().split("\n");
+      const [en = "", fr = ""] = prompt.split(" | ");
+
+      return {
+        answers: answers.map((line) => {
+          const [weights = "", answerEn = "", answerFr = ""] =
+            line.split(" | ");
+
+          return {
+            points: weigh(weights),
+            text: words(answerEn, answerFr),
+          };
+        }),
+        prompt: words(en, fr),
+      };
+    });
+
+/** The twelve main questions, everyday office life. */
+const MAIN = `
+Monday morning. First thing at your desk? | Lundi matin. La première chose à votre bureau ?
+3110 02 012000 | Go through your to-do list, top to bottom | Reprendre votre liste de tâches, de haut en bas
+0111 20 300011 | You’re not at your desk: you’re on the road to a client | Vous n’y êtes pas : vous êtes en route chez un client
+2301 02 010311 | Read the room: how is everyone after the weekend? | Sentir l’ambiance : comment va tout le monde après le week-end ?
+0013 20 001013 | Get the group chat buzzing with a new idea | Lancer une nouvelle idée dans la discussion de groupe
+2111 30 013001 | Set up a handy new tool and share it with the team | Installer un nouvel outil pratique et le partager avec l’équipe
+0031 30 200012 | Greet everyone and rally them for the week | Saluer tout le monde et motiver les troupes pour la semaine
+
+A colleague is upset in the kitchen. You… | Quelqu’un est contrarié dans la cuisine du bureau. Vous…
+1300 12 020100 | Listen, and let them talk as long as they need | Écoutez, et laissez parler aussi longtemps qu’il le faut
+2200 12 031100 | Make them a tea and check they’re really all right | Préparez un thé et vérifiez que tout va vraiment bien
+3101 11 110003 | Calmly bring in someone who can help | Faites venir calmement quelqu’un qui peut aider
+0131 12 010300 | Guess what happened before they say it, and get angry for them | Devinez ce qui s’est passé avant qu’on vous le dise, et vous fâchez pour cette personne
+1112 30 320000 | Take them out for a walk in the sunshine | Emmenez cette personne marcher au soleil
+2101 03 000120 | Give them space: some things are private | Laissez de l’espace : certaines choses sont privées
+
+Your team has a deadline tomorrow. You… | Votre équipe a une échéance demain. Vous…
+1030 12 012000 | Stay late, fired up, until it’s done | Restez tard, à fond, jusqu’à ce que ce soit fini
+2021 12 003000 | Build a script that does half the work | Écrivez un script qui fait la moitié du travail
+3100 02 010030 | Stay steady, and no one sees you’re worried | Gardez le cap, et personne ne voit votre inquiétude
+0113 20 300010 | Work from café to café, wherever the wifi takes you | Travaillez de café en café, au gré du wifi
+2200 03 030120 | Quietly take on someone’s share so they can rest | Prenez discrètement la part de quelqu’un pour qu’il ou elle se repose
+0321 30 020003 | Keep the mood up with music and snacks for everyone | Gardez le moral de l’équipe avec de la musique et des en-cas
+
+In a meeting, you’re the one who… | En réunion, c’est vous qui…
+0023 20 102001 | Throws out ten ideas in five minutes | Lancez dix idées en cinq minutes
+1102 02 000310 | Sees where it’s going before anyone else | Voyez où ça mène avant tout le monde
+3010 12 003100 | Draws the plan on the whiteboard, step by step | Dessinez le plan au tableau, étape par étape
+0031 20 300001 | Says “let’s go” and is first out the door to make it happen | Dites « on y va » et partez en tête pour le faire
+0111 30 000131 | Wins everyone over with a good story | Mettez tout le monde dans votre poche avec une belle histoire
+1121 30 010101 | Says out loud what everyone is thinking | Dites tout haut ce que tout le monde pense
+
+Your lunch break? | Votre pause déjeuner ?
+3100 02 010000 | The same sandwich on the same bench, every day | Le même sandwich sur le même banc, tous les jours
+0101 03 200030 | No one knows where you go | Personne ne sait où vous allez
+1013 12 003100 | Tinkering with a side project | Bricoler un projet perso
+0130 30 210003 | A big team lunch at the new spicy place, your idea | Un grand repas d’équipe au nouveau resto épicé, votre idée
+1102 03 300110 | A long walk alone, somewhere new each time | Une longue balade en solo, un endroit nouveau chaque fois
+2300 03 010100 | A quiet lunch by the river, phone off | Un déjeuner au calme au bord de l’eau, téléphone éteint
+
+Someone asks for help with something you know nothing about. You… | On vous demande de l’aide sur un sujet que vous ne connaissez pas. Vous…
+0302 20 210001 | Go with the flow and work it out together | Suivez le courant et trouvez ensemble
+1101 12 000103 | Know exactly who to call | Savez exactement qui appeler
+1003 02 002300 | Step back and spot what’s really wrong | Prenez du recul et repérez ce qui cloche vraiment
+0031 12 202030 | Look sure of yourself and work it out as you go | Prenez un air assuré et trouvez en chemin
+1220 30 030001 | Say yes at once, so they’re not alone with it | Dites oui tout de suite, pour ne pas laisser cette personne seule face au problème
+3100 03 002200 | Dig into it alone, deep, until you understand | Creusez dans votre coin, en profondeur, jusqu’à comprendre
+
+Your favourite part of the job? | Ce que vous préférez au travail ?
+0032 30 102011 | The rush of a launch day | L’adrénaline d’un jour de lancement
+0013 20 300011 | The business trips | Les déplacements
+1301 21 210003 | Bringing together people who’d never have met | Réunir des gens qui ne se seraient jamais rencontrés
+0113 12 000130 | Changing how people see things | Changer le regard des gens
+1111 30 010301 | Telling the team what you see coming | Partager avec l’équipe ce que vous voyez venir
+3110 30 012000 | Watching a project grow from the ground up | Voir un projet grandir depuis ses racines
+
+The fire alarm goes off. You… | L’alarme incendie sonne. Vous…
+0113 20 200010 | Are already outside, breathing the fresh air | Êtes déjà dehors, à respirer l’air frais
+2120 21 130102 | Make sure everyone gets out | Veillez à ce que tout le monde sorte
+1301 02 200030 | Slip calmly through the crowd, unnoticed | Traversez calmement la foule, sans vous faire remarquer
+1030 02 113200 | Go and see what set it off, and how to fix it | Allez voir ce qui l’a déclenchée, et comment réparer
+2100 03 020023 | Quietly gather your team at the meeting point | Rassemblez discrètement votre équipe au point de ralliement
+3200 03 000120 | Stay calm, and keep your thoughts to yourself | Restez calme, et gardez vos pensées pour vous
+
+Your laptop dies just before a presentation. You… | Votre ordinateur lâche juste avant une présentation. Vous…
+3100 11 002100 | Calmly give it from your paper notes | La faites calmement avec vos notes papier
+2020 12 003000 | Open it up and fix it in ten minutes | L’ouvrez et le réparez en dix minutes
+0311 20 301001 | Run to another floor, borrow one, and adapt | Courez à un autre étage en emprunter un, et vous adaptez
+0123 20 030111 | Improvise, and make sure the team doesn’t panic | Improvisez, et veillez à ce que l’équipe ne panique pas
+1201 03 000130 | Smile as if it were planned all along | Souriez comme si c’était prévu depuis le début
+1030 03 012010 | Fume inside, then nail it anyway | Bouillez intérieurement, puis assurez quand même
+
+Someone new joins the team. You… | Quelqu’un rejoint l’équipe. Vous…
+2300 12 020100 | Help them settle in at their own pace | L’aidez à s’installer à son rythme
+0112 02 000310 | Know within a minute what they’ll be like | Savez en une minute comment cette personne sera
+1030 20 030001 | Stand up for them if anyone gives them a hard time | Prenez sa défense si quelqu’un lui mène la vie dure
+3001 20 301001 | Give them the full tour, floor by floor | Lui faites visiter tout le bâtiment, étage par étage
+0121 30 010013 | Introduce them to everyone at a welcome drink | Lui présentez tout le monde autour d’un pot d’accueil
+0103 03 100220 | Keep your distance: curious, but quiet | Gardez vos distances : de la curiosité, mais en silence
+
+Your idea of a team day out? | Votre journée d’équipe idéale ?
+1030 20 002001 | A cooking contest, flames and all | Un concours de cuisine, flambage compris
+0121 02 000231 | A murder mystery game | Une murder party
+3101 02 200300 | A wine tasting where you guess every vineyard | Une dégustation où vous devinez chaque vignoble
+0302 20 231000 | Sailing, with you in charge of the life jackets | De la voile, et c’est vous qui gérez les gilets de sauvetage
+1021 03 003110 | An escape room, picking every lock | Un escape game, à crocheter chaque serrure
+0023 30 200001 | Paragliding, all together in the open sky | Du parapente, toute l’équipe en plein ciel
+
+Your end-of-year review says you… | Votre entretien annuel dit que vous…
+0123 20 002100 | Always have a new idea | Avez toujours une nouvelle idée
+0121 20 100013 | Can get anyone to turn up to anything | Arrivez à faire venir n’importe qui à n’importe quoi
+2300 02 003100 | Rework every process until it flows | Retravaillez chaque process jusqu’à ce qu’il coule de source
+3100 12 030001 | Are the team’s rock | Êtes le roc de l’équipe
+0101 03 000320 | See right through people, which is a bit unsettling | Lisez dans les gens, ce qui est un peu troublant
+0122 30 010012 | Light up every room | Illuminez chaque pièce
+`;
 
 const result = (name: Words, about: Words): QuizResult => ({ about, name });
 
@@ -383,430 +498,7 @@ export const DRACONOID_QUIZ: Quiz = {
       ),
     },
   ],
-  questions: [
-    mixed(
-      [
-        "Monday morning. First thing at your desk?",
-        "Lundi matin. La première chose à votre bureau ?",
-      ],
-      [
-        [
-          "Go through your to-do list, top to bottom",
-          "Reprendre votre liste de tâches, de haut en bas",
-          "3110 02 012000",
-        ],
-        [
-          "You’re not at your desk: you’re on the road to a client",
-          "Vous n’y êtes pas : vous êtes en route chez un client",
-          "0111 20 300011",
-        ],
-        [
-          "Read the room: how is everyone after the weekend?",
-          "Sentir l’ambiance : comment va tout le monde après le week-end ?",
-          "2301 02 010311",
-        ],
-        [
-          "Get the group chat buzzing with a new idea",
-          "Lancer une nouvelle idée dans la discussion de groupe",
-          "0013 20 001013",
-        ],
-        [
-          "Set up a handy new tool and share it with the team",
-          "Installer un nouvel outil pratique et le partager avec l’équipe",
-          "2111 30 013001",
-        ],
-        [
-          "Greet everyone and rally them for the week",
-          "Saluer tout le monde et motiver les troupes pour la semaine",
-          "0031 30 200012",
-        ],
-      ]
-    ),
-    mixed(
-      [
-        "A colleague is upset in the kitchen. You…",
-        "Quelqu’un est contrarié dans la cuisine du bureau. Vous…",
-      ],
-      [
-        [
-          "Listen, and let them talk as long as they need",
-          "Écoutez, et laissez parler aussi longtemps qu’il le faut",
-          "1300 12 020100",
-        ],
-        [
-          "Make them a tea and check they’re really all right",
-          "Préparez un thé et vérifiez que tout va vraiment bien",
-          "2200 12 031100",
-        ],
-        [
-          "Calmly bring in someone who can help",
-          "Faites venir calmement quelqu’un qui peut aider",
-          "3101 11 110003",
-        ],
-        [
-          "Guess what happened before they say it, and get angry for them",
-          "Devinez ce qui s’est passé avant qu’on vous le dise, et vous fâchez pour cette personne",
-          "0131 12 010300",
-        ],
-        [
-          "Take them out for a walk in the sunshine",
-          "Emmenez cette personne marcher au soleil",
-          "1112 30 320000",
-        ],
-        [
-          "Give them space: some things are private",
-          "Laissez de l’espace : certaines choses sont privées",
-          "2101 03 000120",
-        ],
-      ]
-    ),
-    mixed(
-      [
-        "Your team has a deadline tomorrow. You…",
-        "Votre équipe a une échéance demain. Vous…",
-      ],
-      [
-        [
-          "Stay late, fired up, until it’s done",
-          "Restez tard, à fond, jusqu’à ce que ce soit fini",
-          "1030 12 012000",
-        ],
-        [
-          "Build a script that does half the work",
-          "Écrivez un script qui fait la moitié du travail",
-          "2021 12 003000",
-        ],
-        [
-          "Stay steady, and no one sees you’re worried",
-          "Gardez le cap, et personne ne voit votre inquiétude",
-          "3100 02 010030",
-        ],
-        [
-          "Work from café to café, wherever the wifi takes you",
-          "Travaillez de café en café, au gré du wifi",
-          "0113 20 300010",
-        ],
-        [
-          "Quietly take on someone’s share so they can rest",
-          "Prenez discrètement la part de quelqu’un pour qu’il ou elle se repose",
-          "2200 03 030120",
-        ],
-        [
-          "Keep the mood up with music and snacks for everyone",
-          "Gardez le moral de l’équipe avec de la musique et des en-cas",
-          "0321 30 020003",
-        ],
-      ]
-    ),
-    mixed(
-      ["In a meeting, you’re the one who…", "En réunion, c’est vous qui…"],
-      [
-        [
-          "Throws out ten ideas in five minutes",
-          "Lancez dix idées en cinq minutes",
-          "0023 20 102001",
-        ],
-        [
-          "Sees where it’s going before anyone else",
-          "Voyez où ça mène avant tout le monde",
-          "1102 02 000310",
-        ],
-        [
-          "Draws the plan on the whiteboard, step by step",
-          "Dessinez le plan au tableau, étape par étape",
-          "3010 12 003100",
-        ],
-        [
-          "Says “let’s go” and is first out the door to make it happen",
-          "Dites « on y va » et partez en tête pour le faire",
-          "0031 20 300001",
-        ],
-        [
-          "Wins everyone over with a good story",
-          "Mettez tout le monde dans votre poche avec une belle histoire",
-          "0111 30 000131",
-        ],
-        [
-          "Says out loud what everyone is thinking",
-          "Dites tout haut ce que tout le monde pense",
-          "1121 30 010101",
-        ],
-      ]
-    ),
-    mixed(
-      ["Your lunch break?", "Votre pause déjeuner ?"],
-      [
-        [
-          "The same sandwich on the same bench, every day",
-          "Le même sandwich sur le même banc, tous les jours",
-          "3100 02 010000",
-        ],
-        [
-          "No one knows where you go",
-          "Personne ne sait où vous allez",
-          "0101 03 200030",
-        ],
-        [
-          "Tinkering with a side project",
-          "Bricoler un projet perso",
-          "1013 12 003100",
-        ],
-        [
-          "A big team lunch at the new spicy place, your idea",
-          "Un grand repas d’équipe au nouveau resto épicé, votre idée",
-          "0130 30 210003",
-        ],
-        [
-          "A long walk alone, somewhere new each time",
-          "Une longue balade en solo, un endroit nouveau chaque fois",
-          "1102 03 300110",
-        ],
-        [
-          "A quiet lunch by the river, phone off",
-          "Un déjeuner au calme au bord de l’eau, téléphone éteint",
-          "2300 03 010100",
-        ],
-      ]
-    ),
-    mixed(
-      [
-        "Someone asks for help with something you know nothing about. You…",
-        "On vous demande de l’aide sur un sujet que vous ne connaissez pas. Vous…",
-      ],
-      [
-        [
-          "Go with the flow and work it out together",
-          "Suivez le courant et trouvez ensemble",
-          "0302 20 210001",
-        ],
-        [
-          "Know exactly who to call",
-          "Savez exactement qui appeler",
-          "1101 12 000103",
-        ],
-        [
-          "Step back and spot what’s really wrong",
-          "Prenez du recul et repérez ce qui cloche vraiment",
-          "1003 02 002300",
-        ],
-        [
-          "Look sure of yourself and work it out as you go",
-          "Prenez un air assuré et trouvez en chemin",
-          "0031 12 202030",
-        ],
-        [
-          "Say yes at once, so they’re not alone with it",
-          "Dites oui tout de suite, pour ne pas laisser cette personne seule face au problème",
-          "1220 30 030001",
-        ],
-        [
-          "Dig into it alone, deep, until you understand",
-          "Creusez dans votre coin, en profondeur, jusqu’à comprendre",
-          "3100 03 002200",
-        ],
-      ]
-    ),
-    mixed(
-      ["Your favourite part of the job?", "Ce que vous préférez au travail ?"],
-      [
-        [
-          "The rush of a launch day",
-          "L’adrénaline d’un jour de lancement",
-          "0032 30 102011",
-        ],
-        ["The business trips", "Les déplacements", "0013 20 300011"],
-        [
-          "Bringing together people who’d never have met",
-          "Réunir des gens qui ne se seraient jamais rencontrés",
-          "1301 21 210003",
-        ],
-        [
-          "Changing how people see things",
-          "Changer le regard des gens",
-          "0113 12 000130",
-        ],
-        [
-          "Telling the team what you see coming",
-          "Partager avec l’équipe ce que vous voyez venir",
-          "1111 30 010301",
-        ],
-        [
-          "Watching a project grow from the ground up",
-          "Voir un projet grandir depuis ses racines",
-          "3110 30 012000",
-        ],
-      ]
-    ),
-    mixed(
-      ["The fire alarm goes off. You…", "L’alarme incendie sonne. Vous…"],
-      [
-        [
-          "Are already outside, breathing the fresh air",
-          "Êtes déjà dehors, à respirer l’air frais",
-          "0113 20 200010",
-        ],
-        [
-          "Make sure everyone gets out",
-          "Veillez à ce que tout le monde sorte",
-          "2120 21 130102",
-        ],
-        [
-          "Slip calmly through the crowd, unnoticed",
-          "Traversez calmement la foule, sans vous faire remarquer",
-          "1301 02 200030",
-        ],
-        [
-          "Go and see what set it off, and how to fix it",
-          "Allez voir ce qui l’a déclenchée, et comment réparer",
-          "1030 02 113200",
-        ],
-        [
-          "Quietly gather your team at the meeting point",
-          "Rassemblez discrètement votre équipe au point de ralliement",
-          "2100 03 020023",
-        ],
-        [
-          "Stay calm, and keep your thoughts to yourself",
-          "Restez calme, et gardez vos pensées pour vous",
-          "3200 03 000120",
-        ],
-      ]
-    ),
-    mixed(
-      [
-        "Your laptop dies just before a presentation. You…",
-        "Votre ordinateur lâche juste avant une présentation. Vous…",
-      ],
-      [
-        [
-          "Calmly give it from your paper notes",
-          "La faites calmement avec vos notes papier",
-          "3100 11 002100",
-        ],
-        [
-          "Open it up and fix it in ten minutes",
-          "L’ouvrez et le réparez en dix minutes",
-          "2020 12 003000",
-        ],
-        [
-          "Run to another floor, borrow one, and adapt",
-          "Courez à un autre étage en emprunter un, et vous adaptez",
-          "0311 20 301001",
-        ],
-        [
-          "Improvise, and make sure the team doesn’t panic",
-          "Improvisez, et veillez à ce que l’équipe ne panique pas",
-          "0123 20 030111",
-        ],
-        [
-          "Smile as if it were planned all along",
-          "Souriez comme si c’était prévu depuis le début",
-          "1201 03 000130",
-        ],
-        [
-          "Fume inside, then nail it anyway",
-          "Bouillez intérieurement, puis assurez quand même",
-          "1030 03 012010",
-        ],
-      ]
-    ),
-    mixed(
-      ["Someone new joins the team. You…", "Quelqu’un rejoint l’équipe. Vous…"],
-      [
-        [
-          "Help them settle in at their own pace",
-          "L’aidez à s’installer à son rythme",
-          "2300 12 020100",
-        ],
-        [
-          "Know within a minute what they’ll be like",
-          "Savez en une minute comment cette personne sera",
-          "0112 02 000310",
-        ],
-        [
-          "Stand up for them if anyone gives them a hard time",
-          "Prenez sa défense si quelqu’un lui mène la vie dure",
-          "1030 20 030001",
-        ],
-        [
-          "Give them the full tour, floor by floor",
-          "Lui faites visiter tout le bâtiment, étage par étage",
-          "3001 20 301001",
-        ],
-        [
-          "Introduce them to everyone at a welcome drink",
-          "Lui présentez tout le monde autour d’un pot d’accueil",
-          "0121 30 010013",
-        ],
-        [
-          "Keep your distance: curious, but quiet",
-          "Gardez vos distances : de la curiosité, mais en silence",
-          "0103 03 100220",
-        ],
-      ]
-    ),
-    mixed(
-      ["Your idea of a team day out?", "Votre journée d’équipe idéale ?"],
-      [
-        [
-          "A cooking contest, flames and all",
-          "Un concours de cuisine, flambage compris",
-          "1030 20 002001",
-        ],
-        ["A murder mystery game", "Une murder party", "0121 02 000231"],
-        [
-          "A wine tasting where you guess every vineyard",
-          "Une dégustation où vous devinez chaque vignoble",
-          "3101 02 200300",
-        ],
-        [
-          "Sailing, with you in charge of the life jackets",
-          "De la voile, et c’est vous qui gérez les gilets de sauvetage",
-          "0302 20 231000",
-        ],
-        [
-          "An escape room, picking every lock",
-          "Un escape game, à crocheter chaque serrure",
-          "1021 03 003110",
-        ],
-        [
-          "Paragliding, all together in the open sky",
-          "Du parapente, toute l’équipe en plein ciel",
-          "0023 30 200001",
-        ],
-      ]
-    ),
-    mixed(
-      [
-        "Your end-of-year review says you…",
-        "Votre entretien annuel dit que vous…",
-      ],
-      [
-        [
-          "Always have a new idea",
-          "Avez toujours une nouvelle idée",
-          "0123 20 002100",
-        ],
-        [
-          "Can get anyone to turn up to anything",
-          "Arrivez à faire venir n’importe qui à n’importe quoi",
-          "0121 20 100013",
-        ],
-        [
-          "Rework every process until it flows",
-          "Retravaillez chaque process jusqu’à ce qu’il coule de source",
-          "2300 02 003100",
-        ],
-        ["Are the team’s rock", "Êtes le roc de l’équipe", "3100 12 030001"],
-        [
-          "See right through people, which is a bit unsettling",
-          "Lisez dans les gens, ce qui est un peu troublant",
-          "0101 03 000320",
-        ],
-        ["Light up every room", "Illuminez chaque pièce", "0122 30 010012"],
-      ]
-    ),
-  ],
+  questions: questionsOf(MAIN),
   results: RESULTS,
   slug: "what-draconoid-are-you",
   title: words("What draconoid are you?", "Quel draconoïde êtes-vous ?"),
