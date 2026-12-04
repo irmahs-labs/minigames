@@ -100,11 +100,12 @@ const inOrder = (question: Question, order: readonly number[] = []) =>
     return answer ? [{ answer, i }] : [];
   });
 
-/** The order a question's answers are shown in: shuffled, if the quiz is. */
-const orderFor = (quiz: Quiz, question: Question) =>
-  quiz.shuffle
-    ? shuffledOrder(question.answers.length, Math.random)
-    : question.answers.map((_, i) => i);
+/**
+ * The order a question's answers are shown in: a new one every play, so no
+ * answer always sits in the same spot and no one can steer a result by letter.
+ */
+const orderFor = (question: Question) =>
+  shuffledOrder(question.answers.length, Math.random);
 
 /** Every question asked: the quiz's, then the tiebreaks once there are any. */
 const askedOf = (questions: readonly Question[], from: Asking) => [
@@ -146,10 +147,8 @@ export const QuizRunner = ({ quiz }: { quiz: Quiz }) => {
     }
   }, [asked, phase.step]);
 
-  const orderOf = (question: Question) => orderFor(quiz, question);
-
   const start = () =>
-    setPhase({ orders: questions.map(orderOf), picks: [], step: "asking" });
+    setPhase({ orders: questions.map(orderFor), picks: [], step: "asking" });
 
   const pick = (from: Asking, answer: number) => {
     const next = [...from.picks, answer];
@@ -166,7 +165,7 @@ export const QuizRunner = ({ quiz }: { quiz: Quiz }) => {
 
     if (tiebreaks.length > 0) {
       setPhase({
-        orders: [...from.orders, ...tiebreaks.map(orderOf)],
+        orders: [...from.orders, ...tiebreaks.map(orderFor)],
         picks: next,
         step: "suspense",
         tiebreaks,

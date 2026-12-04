@@ -121,10 +121,6 @@ describe("what draconoid are you?", () => {
     expect(partOutcomes(quiz, { fire: 2, light: 1 })).toHaveLength(2);
   });
 
-  it("shuffles its answers", () => {
-    expect(quiz.shuffle).toBe(true);
-  });
-
   it("has a tiebreak for the element and the role, one point an answer", () => {
     for (const part of parts) {
       const answers = part.tiebreak?.answers ?? [];

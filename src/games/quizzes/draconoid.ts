@@ -637,7 +637,6 @@ export const DRACONOID_QUIZ: Quiz = {
     ),
   ],
   results: RESULTS,
-  shuffle: true,
   slug: "what-draconoid-are-you",
   title: words("What draconoid are you?", "Quel draconoïde êtes-vous ?"),
   verdict: words("Your draconoid:", "Votre draconoïde :"),

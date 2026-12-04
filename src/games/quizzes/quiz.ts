@@ -82,11 +82,6 @@ export interface Quiz {
   /** The name of what you are, from each part's result in order: "Dark fire · Seer". */
   combine?: (ids: readonly string[]) => Words;
   /**
-   * Whether its answers come in a new order every time it is played, so no
-   * one can steer their result by always picking the same letter.
-   */
-  shuffle?: boolean;
-  /**
    * Where its result shows on a signed-in visitor's profile elsewhere on
    * irmahs.dev: the witch quiz's on their Book of Shadows on Realms. A quiz
    * without one keeps its result in the browser only.
