@@ -77,29 +77,29 @@ const RESULTS = {
   air: result(
     words("Air", "Air"),
     words(
-      "Air, wielded in autumn by Ehecatl, Tlatoani of the Court: Wind at its base, and Gravity or Void, Smoke or Cyclone, Sound or Thunder as your affinity bends it.",
-      "L’air, manié en automne par Ehecatl, Tlatoani de la Cour : le Vent à sa base, et Gravité ou Vide, Fumée ou Cyclone, Son ou Tonnerre selon votre affinité."
+      "Air, wielded in autumn by Ehecatl, Tlatoani of the Court: Wind.",
+      "L’air, manié en automne par Ehecatl, Tlatoani de la Cour : le Vent."
     )
   ),
   earth: result(
     words("Earth", "Terre"),
     words(
-      "Earth, wielded in spring by Chunlin, Gongzhu of the Court: Ground at its base, and Plant or Poison, Crystal or Metal, Sand or Fossil as your affinity bends it.",
-      "La terre, maniée au printemps par Chunlin, Gongzhu de la Cour : le Sol à sa base, et Plante ou Poison, Cristal ou Métal, Sable ou Fossile selon votre affinité."
+      "Earth, wielded in spring by Chunlin, Gongzhu of the Court: Ground.",
+      "La terre, maniée au printemps par Chunlin, Gongzhu de la Cour : le Sol."
     )
   ),
   fire: result(
     words("Fire", "Feu"),
     words(
-      "Fire, wielded in summer by Žarko, Voivode of the Court: Flame at its base, and Plasma or Magma, Heat or Combustion, Lightning or Laser as your affinity bends it.",
-      "Le feu, manié en été par Žarko, Voïvode de la Cour : la Flamme à sa base, et Plasma ou Magma, Chaleur ou Combustion, Foudre ou Laser selon votre affinité."
+      "Fire, wielded in summer by Žarko, Voivode of the Court: Flame.",
+      "Le feu, manié en été par Žarko, Voïvode de la Cour : la Flamme."
     )
   ),
   water: result(
     words("Water", "Eau"),
     words(
-      "Water, wielded in winter by Himani, Rajkumari of the Court: Wave at its base, and Snow or Ice, Bubbles or Blood, Mist or Mire as your affinity bends it.",
-      "L’eau, maniée en hiver par Himani, Rajkumari de la Cour : la Vague à sa base, et Neige ou Glace, Bulles ou Sang, Brume ou Fange selon votre affinité."
+      "Water, wielded in winter by Himani, Rajkumari of the Court: Wave.",
+      "L’eau, maniée en hiver par Himani, Rajkumari de la Cour : la Vague."
     )
   ),
 
@@ -107,15 +107,15 @@ const RESULTS = {
   dark: result(
     words("Dark", "Ombre"),
     words(
-      "Dark, as King Tenebrus wields it, moves inward: depth, density, what is hidden. Not evil, just an affinity.",
-      "L’ombre, telle que la manie le roi Tenebrus, va vers l’intérieur : la profondeur, la densité, ce qui est caché. Pas le mal, juste une affinité."
+      "Dark, as King Tenebrus wields it, moves inward: depth, density, what is hidden.",
+      "L’ombre, telle que la manie le roi Tenebrus, va vers l’intérieur : la profondeur, la densité, ce qui est caché."
     )
   ),
   light: result(
     words("Light", "Lumière"),
     words(
-      "Light, as Queen Ljósa wields it, moves outward: growth, release, radiance. Not good, just an affinity.",
-      "La lumière, telle que la manie la reine Ljósa, va vers l’extérieur : la croissance, la libération, le rayonnement. Pas le bien, juste une affinité."
+      "Light, as Queen Ljósa wields it, moves outward: growth, release, radiance.",
+      "La lumière, telle que la manie la reine Ljósa, va vers l’extérieur : la croissance, la libération, le rayonnement."
     )
   ),
 
