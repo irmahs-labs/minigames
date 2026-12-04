@@ -1,7 +1,7 @@
 import * as z from "zod/mini";
 
 import { readStored, writeStored } from "../../lib/storage";
-import { allEras } from "./quiz";
+import { allEras, partOutcomes } from "./quiz";
 import type { Quiz, Scores } from "./quiz";
 
 /**
@@ -40,6 +40,12 @@ export const loadSaved = (quiz: Quiz): Saved | null => {
       ([id, points]) => quiz.results[id] && points > 0
     )
   );
+
+  // A quiz with parts gives a result only once every part has one: an older
+  // result, saved before a part was added, counts as not taken.
+  if (quiz.parts && partOutcomes(quiz, scores).length < quiz.parts.length) {
+    return null;
+  }
 
   return Object.keys(scores).length > 0 ? { ...saved, scores } : null;
 };
