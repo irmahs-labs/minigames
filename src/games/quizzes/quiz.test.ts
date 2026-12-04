@@ -8,6 +8,9 @@ import {
   outcome,
   partOutcomes,
   partScores,
+  shuffledOrder,
+  tiebreaksFor,
+  tiedIn,
   percent,
   pieSlices,
   ranked,
@@ -235,5 +238,55 @@ describe("parts", () => {
   it("is nothing for a quiz without parts", () => {
     expect(partOutcomes(QUIZ, { a: 1 })).toEqual([]);
     expect(outcome(QUIZ, { a: 1 })?.name.en).toBe("Apple");
+  });
+});
+
+describe("tiebreaks", () => {
+  const tiebreak = {
+    answers: ["a", "b", "c"].map((id) => ({
+      points: { [id]: 1 },
+      text: words(id),
+    })),
+    prompt: words("tiebreak"),
+  };
+
+  const TIED: Quiz = {
+    ...QUIZ,
+    parts: [
+      { id: "only", name: words("Only"), results: ["a", "b", "c"], tiebreak },
+    ],
+  };
+
+  const only = TIED.parts?.[0] ?? { id: "", name: words(""), results: [] };
+
+  it("finds the results tied at the top of a part", () => {
+    expect(tiedIn(TIED, only, { a: 2, b: 2, c: 1 })).toEqual(["a", "b"]);
+    expect(tiedIn(TIED, only, { a: 3, b: 2 })).toEqual([]);
+  });
+
+  it("asks a tied part's tiebreak with only the tied results' answers", () => {
+    const [asked] = tiebreaksFor(TIED, { a: 2, b: 2, c: 1 });
+
+    expect(asked?.answers.map((answer) => answer.text.en)).toEqual(["a", "b"]);
+  });
+
+  it("asks nothing when no part ties", () => {
+    expect(tiebreaksFor(TIED, { a: 3, b: 2 })).toEqual([]);
+    expect(tiebreaksFor(QUIZ, { a: 2, b: 2 })).toEqual([]);
+  });
+});
+
+describe("shuffledOrder", () => {
+  it("puts every answer in once", () => {
+    for (let i = 0; i < 20; i += 1) {
+      expect(shuffledOrder(6, Math.random).toSorted()).toEqual([
+        0, 1, 2, 3, 4, 5,
+      ]);
+    }
+  });
+
+  it("moves the answers around", () => {
+    expect(shuffledOrder(4, () => 0)).toEqual([1, 2, 3, 0]);
+    expect(shuffledOrder(4, () => 0.99)).toEqual([0, 1, 2, 3]);
   });
 });

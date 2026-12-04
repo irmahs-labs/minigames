@@ -82,6 +82,11 @@ export interface Quiz {
   /** The name of what you are, from each part's result in order: "Dark fire · Seer". */
   combine?: (ids: readonly string[]) => Words;
   /**
+   * Whether its answers come in a new order every time it is played, so no
+   * one can steer their result by always picking the same letter.
+   */
+  shuffle?: boolean;
+  /**
    * Where its result shows on a signed-in visitor's profile elsewhere on
    * irmahs.dev: the witch quiz's on their Book of Shadows on Realms. A quiz
    * without one keeps its result in the browser only.
@@ -100,6 +105,11 @@ export interface Part {
   name: Words;
   /** Its results, by id. */
   results: readonly string[];
+  /**
+   * Asked after the other questions when the part's top results tie, with
+   * only the tied results' answers: each answer gives one point to one result.
+   */
+  tiebreak?: Question;
 }
 
 /** Points per result id, as the answers add them up. */
@@ -271,6 +281,48 @@ export interface PartOutcome {
   id: string;
   result: QuizResult;
 }
+
+/** The results tied at the top of a part, or none when one leads alone. */
+export const tiedIn = (quiz: Quiz, part: Part, scores: Scores): string[] => {
+  const all = ranked(quiz, partScores(part, scores));
+  const top = all[0]?.points;
+  const tied = all.filter((entry) => entry.points === top);
+
+  return tied.length > 1 ? tied.map((entry) => entry.id) : [];
+};
+
+/**
+ * The tiebreaks to ask after the other questions: one for each part whose top
+ * results tie, with only those results' answers. None when nothing ties.
+ */
+export const tiebreaksFor = (quiz: Quiz, scores: Scores): Question[] =>
+  (quiz.parts ?? []).flatMap((part) => {
+    const tied = tiedIn(quiz, part, scores);
+
+    if (!part.tiebreak || tied.length === 0) {
+      return [];
+    }
+
+    const answers = part.tiebreak.answers.filter((answer) =>
+      Object.keys(answer.points).some((id) => tied.includes(id))
+    );
+
+    return [{ ...part.tiebreak, answers }];
+  });
+
+/** The numbers from 0 to `length`, `length` left out, in a random order. */
+export const shuffledOrder = (length: number, random: () => number) => {
+  const order = Array.from({ length }, (_, i) => i);
+
+  // Fisher–Yates: each place takes one of those not yet placed.
+  for (let i = order.length - 1; i > 0; i -= 1) {
+    const j = Math.min(i, Math.floor(random() * (i + 1)));
+
+    [order[i], order[j]] = [order[j] ?? i, order[i] ?? j];
+  }
+
+  return order;
+};
 
 /** Each part's result, in the quiz's order of parts; none for a quiz without parts. */
 export const partOutcomes = (quiz: Quiz, scores: Scores): PartOutcome[] =>

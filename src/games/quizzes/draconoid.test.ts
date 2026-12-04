@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { AFFINITIES, DRACONOID_QUIZ, ELEMENTS, ROLES } from "./draconoid";
-import { outcome, partOutcomes, tally } from "./quiz";
+import { outcome, partOutcomes, tally, tiebreaksFor } from "./quiz";
+import type { Scores } from "./quiz";
 
 const quiz = DRACONOID_QUIZ;
 const parts = quiz.parts ?? [];
@@ -118,5 +119,60 @@ describe("what draconoid are you?", () => {
   it("has no draconoid before every part has a result", () => {
     expect(outcome(quiz, { fire: 2, light: 1 })).toBeUndefined();
     expect(partOutcomes(quiz, { fire: 2, light: 1 })).toHaveLength(2);
+  });
+
+  it("shuffles its answers", () => {
+    expect(quiz.shuffle).toBe(true);
+  });
+
+  it("has a tiebreak for the element and the role, one point an answer", () => {
+    for (const part of parts) {
+      const answers = part.tiebreak?.answers ?? [];
+
+      expect(
+        answers.flatMap((answer) => Object.entries(answer.points))
+      ).toEqual(
+        part.id === "affinity" ? [] : part.results.map((id) => [id, 1])
+      );
+    }
+  });
+
+  it("breaks every tie it can meet", () => {
+    for (const part of parts.filter((one) => one.tiebreak)) {
+      for (const [i, first] of part.results.entries()) {
+        for (const second of part.results.slice(i + 1)) {
+          const scores = { [first]: 5, [second]: 5, dark: 3, light: 2 };
+
+          const asked = tiebreaksFor(quiz, scores).find(
+            (question) => question.prompt.en === part.tiebreak?.prompt.en
+          );
+
+          // Only the two tied results can be picked, and either one wins.
+          expect(
+            asked?.answers.flatMap((answer) => Object.keys(answer.points))
+          ).toEqual([first, second]);
+
+          for (const pick of [0, 1]) {
+            const after = tally(quiz, [pick], asked ? [asked] : []);
+            const final: Scores = { ...scores };
+
+            for (const [id, points] of Object.entries(after)) {
+              final[id] = (final[id] ?? 0) + points;
+            }
+
+            const won = partOutcomes(quiz, final).find(
+              (one) => one.part.id === part.id
+            );
+
+            expect(won?.id).toBe(pick === 0 ? first : second);
+          }
+        }
+      }
+    }
+  });
+
+  it("is about office life, in English and French", () => {
+    expect(quiz.blurb.en).toMatch(/office/u);
+    expect(quiz.blurb.fr).toMatch(/bureau/u);
   });
 });
