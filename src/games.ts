@@ -7,6 +7,7 @@ import {
   OukChaktrangIcon,
   QuizzesIcon,
   SuperTicTacToeIcon,
+  UiComponentsIcon,
   WheelIcon,
 } from "./components/app-icons";
 import type { Language } from "./lib/language";
@@ -149,6 +150,24 @@ export const GAMES: readonly Game[] = [
     legend: "magic-8-ball.exe",
     name: { en: "Magic 8 Ball", fr: "Boule magique" },
     slug: "magic-8-ball",
+  },
+  {
+    Icon: UiComponentsIcon,
+    ...screenOf(() => import("./games/ui-components/ui-components")),
+    blurb: {
+      en: "Burger menu, bottom sheet, toast: pick the right one from three previews. As many questions as you like.",
+      fr: "Menu hamburger, panneau inférieur, toast : choisissez le bon parmi trois aperçus. Autant de questions que vous voulez.",
+    },
+    genres: [
+      { en: "Trivia", fr: "Culture générale" },
+      { en: "Design", fr: "Design" },
+    ],
+    legend: "ui-components.exe",
+    name: {
+      en: "Do You Know Your UI Components?",
+      fr: "Connaissez-vous vos composants d’interface ?",
+    },
+    slug: "ui-components",
   },
   {
     Icon: QuizzesIcon,

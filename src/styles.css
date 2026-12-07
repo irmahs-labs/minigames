@@ -2410,3 +2410,230 @@ a:hover {
     padding: 32px 6px 8px;
   }
 }
+
+/* ── Do You Know Your UI Components? ── */
+.ui-components,
+.ui-components__how {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px 12px 12px;
+}
+.ui-components__title {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.15;
+}
+.ui-quiz,
+.ui-count {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+/* The number of questions: the wheel turns it while the pointer is over the
+   box, a finger taps − and +. */
+.ui-count__box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 320px;
+  padding: 10px;
+  border: var(--line);
+  border-radius: var(--radius-field);
+  background: var(--raised);
+  overscroll-behavior: contain;
+}
+@media (hover: hover) {
+  .ui-count__box:hover {
+    background: var(--raised-hover);
+  }
+}
+.ui-count__value {
+  flex: 1;
+  text-align: center;
+  font-size: 44px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.ui-count__step {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border: var(--line);
+  border-radius: var(--radius-field);
+  background: var(--panel);
+  font: 600 26px/1 var(--display);
+  color: var(--text);
+  touch-action: manipulation;
+}
+.ui-count__step:disabled {
+  opacity: 0.45;
+}
+.ui-count__presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ui-count__preset {
+  min-height: 36px;
+  padding: 4px 14px;
+  border: var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--raised);
+  font: 600 14px/1 var(--body);
+  color: var(--text);
+}
+.ui-count__preset[aria-pressed="true"] {
+  background: var(--selected);
+  color: var(--on-selected);
+}
+.ui-quiz__question {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.2;
+}
+.ui-quiz__question:focus {
+  outline: none;
+}
+.ui-quiz__options {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+}
+.ui-quiz__option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  padding: 10px;
+  border: var(--line);
+  border-radius: var(--radius-field);
+  background: var(--raised);
+  color: var(--text);
+  text-align: center;
+  /* The marks show the pick; the browser's tap flash would tint it. */
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 0.12s,
+    box-shadow 0.12s,
+    background 0.12s;
+}
+@media (hover: hover) {
+  .ui-quiz__option:not(:disabled):hover {
+    background: var(--raised-hover);
+    transform: translate(-1px, -1px);
+    box-shadow: var(--shadow-soft);
+  }
+}
+.ui-quiz__option .quiz__letter {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 28px;
+  height: 28px;
+}
+/* Answered: the right one lit, a wrong pick ringed, the others faded. */
+.ui-quiz__option:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.ui-quiz__option[data-mark="right"] {
+  background: var(--selected);
+  color: var(--on-selected);
+  box-shadow: var(--shadow-soft);
+}
+.ui-quiz__option[data-mark="wrong"] {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 2px var(--danger);
+}
+.ui-quiz__option[data-mark="other"] {
+  opacity: 0.55;
+}
+.ui-mock {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: var(--line);
+  border-radius: var(--radius-field);
+  background: var(--raised);
+  font: 700 9px/1 var(--body);
+}
+.ui-quiz__name {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.25;
+}
+.ui-quiz__feedback {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ui-quiz__feedback:empty {
+  display: none;
+}
+.ui-quiz__verdict {
+  margin: 0;
+  font-size: 18px;
+}
+.ui-quiz__verdict[data-mark="wrong"] {
+  color: var(--danger);
+}
+.ui-quiz__about {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.ui-quiz__score {
+  margin: 0;
+  font-size: 48px;
+  line-height: 1;
+}
+.ui-quiz__subtitle {
+  margin: 4px 0 0;
+  font-size: 18px;
+}
+.ui-quiz__missed {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ui-quiz__miss {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  align-items: start;
+  gap: 12px;
+  padding: 10px;
+  border: var(--line);
+  border-radius: var(--radius-field);
+  background: var(--raised);
+}
+.ui-quiz__miss .ui-mock {
+  background: var(--panel);
+}
+@media (max-width: 600px) {
+  .ui-quiz__options {
+    grid-template-columns: 1fr;
+  }
+  .ui-quiz__option .ui-mock {
+    align-self: center;
+    max-width: 240px;
+  }
+  .ui-quiz__miss {
+    grid-template-columns: 90px 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-quiz__option {
+    transition: none;
+  }
+}
