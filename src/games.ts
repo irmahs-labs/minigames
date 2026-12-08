@@ -12,6 +12,32 @@ import {
 } from "./components/app-icons";
 import type { Language } from "./lib/language";
 
+type Label = Record<Language, string>;
+
+/** The kinds of game, so every card names its kind the same way. */
+const KIND = {
+  party: { en: "Party", fr: "Ambiance" },
+  quiz: { en: "Quiz", fr: "Quiz" },
+  simulation: { en: "Simulation", fr: "Simulation" },
+  strategy: { en: "Strategy", fr: "Stratégie" },
+  toy: { en: "Toy", fr: "Jouet" },
+} satisfies Record<string, Label>;
+
+/** Who plays, so every card counts its players the same way. */
+const PLAYERS = {
+  group: { en: "Group", fr: "En groupe" },
+  oneOrTwo: { en: "1–2 players", fr: "1 ou 2 joueurs" },
+  solo: { en: "Solo", fr: "Solo" },
+  two: { en: "2 players", fr: "2 joueurs" },
+} satisfies Record<string, Label>;
+
+/** A game's categories: its kind, its theme and who plays. */
+export interface Categories {
+  kind: Label;
+  players: Label;
+  theme: Label;
+}
+
 /** What every game screen is given: its own entry's name, for its heading. */
 export interface GameProps {
   name: string;
@@ -31,8 +57,11 @@ export interface Game {
   legend: string;
   /** Its 40-grid icon, on its hub card and in its header. */
   Icon: ComponentType;
-  /** Its genres, as pills under the hub card's line. */
-  genres: readonly Record<Language, string>[];
+  /**
+   * Its categories, as three pills under the hub card's line: the kind of
+   * game, its theme, and who plays.
+   */
+  categories: Categories;
   /** Whether the pages under /<slug>/ are its own too, as each quiz is. */
   nested?: boolean;
   /**
@@ -82,10 +111,11 @@ export const GAMES: readonly Game[] = [
       en: "Spin a wheel of names, a wheel of doom, or a wheel of your own.",
       fr: "Faites tourner une roue de prénoms, une roue du destin, ou la vôtre.",
     },
-    genres: [
-      { en: "Party", fr: "Jeu d’ambiance" },
-      { en: "Chance", fr: "Hasard" },
-    ],
+    categories: {
+      kind: KIND.party,
+      players: PLAYERS.group,
+      theme: { en: "Luck", fr: "Hasard" },
+    },
     legend: "wheel-of-fortune.exe",
     name: { en: "Wheel of Fortune", fr: "Roue de la fortune" },
     slug: "wheel-of-fortune",
@@ -97,10 +127,11 @@ export const GAMES: readonly Game[] = [
       en: "Nine games of tic-tac-toe, one on each planet. Conquer three planets in a row to win.",
       fr: "Neuf parties de morpion, une sur chaque planète. Conquérez trois planètes alignées pour gagner.",
     },
-    genres: [
-      { en: "Abstract strategy", fr: "Stratégie abstraite" },
-      { en: "Multiplayer", fr: "Multijoueur" },
-    ],
+    categories: {
+      kind: KIND.strategy,
+      players: PLAYERS.two,
+      theme: { en: "Tic-tac-toe", fr: "Morpion" },
+    },
     legend: "super-tic-tac-toe.exe",
     name: { en: "Super Tic-Tac-Toe", fr: "Super Morpion" },
     slug: "super-tic-tac-toe",
@@ -112,11 +143,11 @@ export const GAMES: readonly Game[] = [
       en: "Cambodian chess: the Khun, the Neang, boats, horses and fish. Play the bot, a friend on this screen, or someone online.",
       fr: "Les échecs cambodgiens : le Khun, la Neang, des bateaux, des chevaux et des poissons. Jouez contre le bot, un ami sur cet écran, ou quelqu’un en ligne.",
     },
-    genres: [
-      { en: "Board game", fr: "Jeu de plateau" },
-      { en: "Chess variant", fr: "Variante d’échecs" },
-      { en: "Multiplayer", fr: "Multijoueur" },
-    ],
+    categories: {
+      kind: KIND.strategy,
+      players: PLAYERS.oneOrTwo,
+      theme: { en: "Chess", fr: "Échecs" },
+    },
     legend: "ouk-chaktrang.exe",
     name: { en: "Ouk Chaktrang", fr: "Ouk Chaktrang" },
     slug: "ouk-chaktrang",
@@ -128,10 +159,11 @@ export const GAMES: readonly Game[] = [
       en: "Put your friends in districts, send them into the arena, and follow them day by day until one is left standing.",
       fr: "Répartissez vos amis en districts, envoyez-les dans l’arène, et suivez-les jour après jour jusqu’au dernier debout.",
     },
-    genres: [
-      { en: "Simulation", fr: "Simulation" },
-      { en: "Battle royale", fr: "Battle royale" },
-    ],
+    categories: {
+      kind: KIND.simulation,
+      players: PLAYERS.group,
+      theme: { en: "Battle royale", fr: "Battle royale" },
+    },
     legend: "the-arena.exe",
     name: { en: "The Arena", fr: "L’Arène" },
     slug: "the-arena",
@@ -143,10 +175,11 @@ export const GAMES: readonly Game[] = [
       en: "Ask a yes-or-no question and shake: shake your phone, flick the ball, or press the button.",
       fr: "Posez une question fermée et secouez : votre téléphone, la boule d’un coup de doigt, ou le bouton.",
     },
-    genres: [
-      { en: "Fortune-telling", fr: "Divination" },
-      { en: "Toy", fr: "Jouet" },
-    ],
+    categories: {
+      kind: KIND.toy,
+      players: PLAYERS.solo,
+      theme: { en: "Fortune-telling", fr: "Divination" },
+    },
     legend: "magic-8-ball.exe",
     name: { en: "Magic 8 Ball", fr: "Boule magique" },
     slug: "magic-8-ball",
@@ -158,10 +191,11 @@ export const GAMES: readonly Game[] = [
       en: "Burger menu, bottom sheet, toast: pick the right one from three previews. As many questions as you like.",
       fr: "Menu hamburger, panneau inférieur, toast : choisissez le bon parmi trois aperçus. Autant de questions que vous voulez.",
     },
-    genres: [
-      { en: "Trivia", fr: "Culture générale" },
-      { en: "Design", fr: "Design" },
-    ],
+    categories: {
+      kind: KIND.quiz,
+      players: PLAYERS.solo,
+      theme: { en: "Design", fr: "Design" },
+    },
     legend: "ui-components.exe",
     name: {
       en: "Do You Know Your UI Components?",
@@ -176,7 +210,11 @@ export const GAMES: readonly Game[] = [
       en: "Personality quizzes, starting with the big one: what type of witch are you?",
       fr: "Des quiz de personnalité, à commencer par le grand : quel type de sorcière êtes-vous ?",
     },
-    genres: [{ en: "Personality quiz", fr: "Quiz de personnalité" }],
+    categories: {
+      kind: KIND.quiz,
+      players: PLAYERS.solo,
+      theme: { en: "Personality", fr: "Personnalité" },
+    },
     legend: "quizzes.exe",
     name: { en: "Quizzes", fr: "Quiz" },
     nested: true,

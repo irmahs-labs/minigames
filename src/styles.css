@@ -653,25 +653,31 @@ a:hover {
   color: var(--text-muted);
   text-wrap: pretty;
 }
-/* A game's genres, as pills at the foot of its card. */
-.game-card__genres {
+/*
+ * A game's categories, as pills at the foot of its card: its kind first, on
+ * `accent-soft`, then its theme, then who plays, behind a little two-person glyph.
+ */
+.game-card__categories {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   margin: 8px 0 0;
 }
-.game-card__genres-label {
-  font-size: 13px;
-  color: var(--text-muted);
-}
 .game-card__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   padding: 2px 10px;
   border: 1.5px solid var(--outline);
   border-radius: 999px;
   background: var(--raised);
   font-size: 13px;
   font-weight: 700;
+}
+.game-card__pill--kind {
+  background: var(--accent-soft);
+  color: var(--on-accent);
 }
 /* A button that reads as a link, inside a line of text. */
 .link-btn {
