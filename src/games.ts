@@ -107,8 +107,8 @@ export const GAMES: readonly Game[] = [
     Icon: WheelIcon,
     ...screenOf(() => import("./games/wheel-of-fortune/wheel-of-fortune")),
     blurb: {
-      en: "Spin a wheel of names, a wheel of doom, or a wheel of your own.",
-      fr: "Faites tourner une roue de prénoms, une roue du destin, ou la vôtre.",
+      en: "Spin the wheel and find out how you’ll die. Or put your friends’ names on it and let fate pick.",
+      fr: "Faites tourner la roue et découvrez comment vous allez mourir. Ou mettez-y les prénoms de vos amis et laissez le destin choisir.",
     },
     categories: {
       kind: KIND.party,
@@ -122,8 +122,8 @@ export const GAMES: readonly Game[] = [
     Icon: SuperTicTacToeIcon,
     ...screenOf(() => import("./games/super-tic-tac-toe/super-tic-tac-toe")),
     blurb: {
-      en: "Nine games of tic-tac-toe, one on each planet. Conquer three planets in a row to win.",
-      fr: "Neuf parties de morpion, une sur chaque planète. Conquérez trois planètes alignées pour gagner.",
+      en: "The classic tic-tac-toe, but not the classic tic-tac-toe: nine games on nine planets, and every move sends your rival to another one.",
+      fr: "Le morpion classique, mais pas le morpion classique : neuf parties sur neuf planètes, et chaque coup envoie l’adversaire sur une autre.",
     },
     categories: {
       kind: KIND.strategy,
@@ -137,8 +137,8 @@ export const GAMES: readonly Game[] = [
     Icon: OukChaktrangIcon,
     ...screenOf(() => import("./games/ouk-chaktrang/ouk-chaktrang")),
     blurb: {
-      en: "Cambodian chess: the Khun, the Neang, boats, horses and fish. Play the bot, a friend on this screen, or someone online.",
-      fr: "Les échecs cambodgiens : le Khun, la Neang, des bateaux, des chevaux et des poissons. Jouez contre le bot, un ami sur cet écran, ou quelqu’un en ligne.",
+      en: "You know chess. But do you know Cambodian chess? Boats, fish and the Khun: play the bot, a friend, or someone online.",
+      fr: "Vous connaissez les échecs. Mais connaissez-vous les échecs cambodgiens ? Bateaux, poissons et le Khun : jouez contre le bot, un ami, ou quelqu’un en ligne.",
     },
     categories: {
       kind: KIND.strategy,
@@ -152,8 +152,8 @@ export const GAMES: readonly Game[] = [
     Icon: ArenaIcon,
     ...screenOf(() => import("./games/the-arena/the-arena")),
     blurb: {
-      en: "Put your friends in districts, send them into the arena, and follow them day by day until one is left standing.",
-      fr: "Répartissez vos amis en districts, envoyez-les dans l’arène, et suivez-les jour après jour jusqu’au dernier debout.",
+      en: "Ever wondered what would happen if your friends played the Hunger Games? Put them in districts and watch who’s left standing.",
+      fr: "Vous vous êtes déjà demandé ce que donneraient vos amis dans Hunger Games ? Répartissez-les en districts et regardez qui reste debout.",
     },
     categories: {
       kind: KIND.simulation,
