@@ -107,8 +107,8 @@ export const GAMES: readonly Game[] = [
     Icon: WheelIcon,
     ...screenOf(() => import("./games/wheel-of-fortune/wheel-of-fortune")),
     blurb: {
-      en: "Find out how you’ll die, who gets the promotion, and other things. Or just spin a classic wheel of fortune.",
-      fr: "Découvrez comment vous allez mourir, qui aura la promotion, et bien d’autres choses. Ou faites tourner une roue de la fortune, tout simplement.",
+      en: "Find out how you’ll die, and other things.",
+      fr: "Découvrez comment vous allez mourir, entre autres.",
     },
     categories: {
       kind: KIND.party,
@@ -122,8 +122,8 @@ export const GAMES: readonly Game[] = [
     Icon: SuperTicTacToeIcon,
     ...screenOf(() => import("./games/super-tic-tac-toe/super-tic-tac-toe")),
     blurb: {
-      en: "The classic tic-tac-toe, but not the classic tic-tac-toe: nine games on nine planets, and every move sends your rival to another one.",
-      fr: "Le morpion classique, mais pas le morpion classique : neuf parties sur neuf planètes, et chaque coup envoie l’adversaire sur une autre.",
+      en: "The classic tic-tac-toe, but not the classic tic-tac-toe.",
+      fr: "Le morpion classique, mais pas le morpion classique.",
     },
     categories: {
       kind: KIND.strategy,
@@ -137,8 +137,8 @@ export const GAMES: readonly Game[] = [
     Icon: OukChaktrangIcon,
     ...screenOf(() => import("./games/ouk-chaktrang/ouk-chaktrang")),
     blurb: {
-      en: "You know chess. But do you know Cambodian chess? Boats, fish and the Khun: play the bot, a friend, or someone online.",
-      fr: "Vous connaissez les échecs. Mais connaissez-vous les échecs cambodgiens ? Bateaux, poissons et le Khun : jouez contre le bot, un ami, ou quelqu’un en ligne.",
+      en: "You know chess. But do you know Cambodian chess?",
+      fr: "Vous connaissez les échecs. Mais connaissez-vous les échecs cambodgiens ?",
     },
     categories: {
       kind: KIND.strategy,
@@ -152,8 +152,8 @@ export const GAMES: readonly Game[] = [
     Icon: ArenaIcon,
     ...screenOf(() => import("./games/the-arena/the-arena")),
     blurb: {
-      en: "Ever wondered what would happen if your friends played the Hunger Games? Put them in districts and watch who’s left standing.",
-      fr: "Vous vous êtes déjà demandé ce que donneraient vos amis dans Hunger Games ? Répartissez-les en districts et regardez qui reste debout.",
+      en: "Ever wondered what would happen if your friends played the Hunger Games?",
+      fr: "Vous vous êtes déjà demandé ce que donneraient vos amis dans Hunger Games ?",
     },
     categories: {
       kind: KIND.simulation,
