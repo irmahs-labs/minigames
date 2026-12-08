@@ -7,7 +7,6 @@ import {
   OukChaktrangIcon,
   QuizzesIcon,
   SuperTicTacToeIcon,
-  UiComponentsIcon,
   WheelIcon,
 } from "./components/app-icons";
 import type { Language } from "./lib/language";
@@ -177,24 +176,6 @@ export const GAMES: readonly Game[] = [
     legend: "magic-8-ball.exe",
     name: { en: "Magic 8 Ball", fr: "Boule magique" },
     slug: "magic-8-ball",
-  },
-  {
-    Icon: UiComponentsIcon,
-    ...screenOf(() => import("./games/ui-components/ui-components")),
-    blurb: {
-      en: "Test your knowledge of UI components.",
-      fr: "Testez vos connaissances sur les composants d’interface.",
-    },
-    categories: {
-      kind: KIND.quiz,
-      players: PLAYERS.solo,
-    },
-    legend: "ui-components.exe",
-    name: {
-      en: "Do You Know Your UI Components?",
-      fr: "Connaissez-vous vos composants d’interface ?",
-    },
-    slug: "ui-components",
   },
   {
     Icon: QuizzesIcon,

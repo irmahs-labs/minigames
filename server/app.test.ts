@@ -10,7 +10,7 @@ import type { Note, NoteRequest } from "../src/board/api";
 import { NOTES_PER_DAY } from "../src/board/rules";
 import type { Vote } from "../src/board/rules";
 import type { ServerMessage } from "../src/games/super-tic-tac-toe/online/protocol";
-import { createApp } from "./app";
+import { UI_COMPONENTS_HOME, createApp } from "./app";
 import { oukChaktrang, superTicTacToe } from "./games";
 import { createLobby } from "./lobby";
 import type { KeptResult } from "./quiz-results";
@@ -383,6 +383,19 @@ const notesUp = async (): Promise<Note[]> => {
 
   return board.notes;
 };
+
+describe("/ui-components", () => {
+  it("sends an old link to the quiz's new home in Tools", async () => {
+    const responses = await Promise.all(
+      ["/ui-components", "/ui-components/"].map((path) => app.request(path))
+    );
+
+    for (const response of responses) {
+      expect(response.status).toBe(301);
+      expect(response.headers.get("location")).toBe(UI_COMPONENTS_HOME);
+    }
+  });
+});
 
 describe("/api/board", () => {
   it("shows everyone the board, and a signed-out reader no notes to stick", async () => {

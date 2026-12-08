@@ -30,6 +30,9 @@ import { shortName } from "./session";
 import type { IsAdmin, SessionAccount, WhoIs } from "./session";
 
 /** Pings an open socket this often, so idle connections are not dropped. */
+
+/** Where Do You Know Your UI Components? lives now, in Tools. */
+export const UI_COMPONENTS_HOME = "https://tools.irmahs.dev/ui-components";
 const HEARTBEAT_MS = 30_000;
 
 /**
@@ -191,6 +194,12 @@ export const createApp = ({
   const openSockets = new Map<string, number>();
 
   app.get("/healthz", (c) => c.text("ok"));
+
+  // Do You Know Your UI Components? moved to Tools in December 2026: an old
+  // link follows it there, for good.
+  for (const path of ["/ui-components", "/ui-components/"]) {
+    app.get(path, (c) => c.redirect(UI_COMPONENTS_HOME, 301));
+  }
 
   // Every /api request and socket asks the account service and often the
   // database, so one address may only ask so often. Keyed on the visitor's
