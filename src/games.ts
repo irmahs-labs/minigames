@@ -107,8 +107,8 @@ export const GAMES: readonly Game[] = [
     Icon: WheelIcon,
     ...screenOf(() => import("./games/wheel-of-fortune/wheel-of-fortune")),
     blurb: {
-      en: "Spin the wheel and find out how you’ll die. Or put your friends’ names on it and let fate pick.",
-      fr: "Faites tourner la roue et découvrez comment vous allez mourir. Ou mettez-y les prénoms de vos amis et laissez le destin choisir.",
+      en: "Find out how you’ll die, who gets the promotion, and other things. Or just spin a classic wheel of fortune.",
+      fr: "Découvrez comment vous allez mourir, qui aura la promotion, et bien d’autres choses. Ou faites tourner une roue de la fortune, tout simplement.",
     },
     categories: {
       kind: KIND.party,
