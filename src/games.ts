@@ -107,8 +107,8 @@ export const GAMES: readonly Game[] = [
     Icon: WheelIcon,
     ...screenOf(() => import("./games/wheel-of-fortune/wheel-of-fortune")),
     blurb: {
-      en: "Find out how you’ll die, and other things.",
-      fr: "Découvrez comment vous allez mourir, entre autres.",
+      en: "Can’t decide? Use the Wheel of Fortune.",
+      fr: "Vous n’arrivez pas à choisir ? Faites tourner la roue de la fortune.",
     },
     categories: {
       kind: KIND.party,
@@ -122,8 +122,8 @@ export const GAMES: readonly Game[] = [
     Icon: SuperTicTacToeIcon,
     ...screenOf(() => import("./games/super-tic-tac-toe/super-tic-tac-toe")),
     blurb: {
-      en: "The classic tic-tac-toe, but not the classic tic-tac-toe.",
-      fr: "Le morpion classique, mais pas le morpion classique.",
+      en: "The classic tic-tac-toe, with a planetary twist.",
+      fr: "Le morpion classique, avec une touche planétaire.",
     },
     categories: {
       kind: KIND.strategy,
