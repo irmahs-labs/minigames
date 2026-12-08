@@ -3,6 +3,7 @@ import { useRef } from "react";
 import { GAMES } from "../games";
 import type { Game } from "../games";
 import { APP_NAME } from "../lib/brand";
+import { useEdgeMask } from "../lib/edge-mask";
 import { Icon } from "../lib/icon";
 import { useCopy, useLanguage } from "../lib/language";
 import { Link } from "../lib/router";
@@ -139,6 +140,7 @@ export const GameHeader = ({
 }) => {
   const t = useCopy(COPY);
   const language = useLanguage();
+  const tabs = useEdgeMask<HTMLElement>();
   const game = GAMES.find((entry) => entry.slug === slug);
 
   if (!game) {
@@ -157,7 +159,11 @@ export const GameHeader = ({
         home={t.home}
         lead={<GameMenu slug={slug} here={here} />}
       />
-      <nav className="game-tabs" aria-label={t.pages(name)}>
+      <nav
+        className="game-tabs edge-mask"
+        aria-label={t.pages(name)}
+        ref={tabs}
+      >
         <Link href="/" className="game-tabs__back">
           <Icon name="back" size={16} />
           {t.all}
