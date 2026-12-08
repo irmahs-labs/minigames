@@ -31,11 +31,10 @@ const PLAYERS = {
   two: { en: "2 players", fr: "2 joueurs" },
 } satisfies Record<string, Label>;
 
-/** A game's categories: its kind, its theme and who plays. */
+/** A game's categories: its kind and who plays. */
 export interface Categories {
   kind: Label;
   players: Label;
-  theme: Label;
 }
 
 /** What every game screen is given: its own entry's name, for its heading. */
@@ -58,8 +57,8 @@ export interface Game {
   /** Its 40-grid icon, on its hub card and in its header. */
   Icon: ComponentType;
   /**
-   * Its categories, as three pills under the hub card's line: the kind of
-   * game, its theme, and who plays.
+   * Its categories, as two pills under the hub card's line: the kind of
+   * game and who plays.
    */
   categories: Categories;
   /** Whether the pages under /<slug>/ are its own too, as each quiz is. */
@@ -114,7 +113,6 @@ export const GAMES: readonly Game[] = [
     categories: {
       kind: KIND.party,
       players: PLAYERS.group,
-      theme: { en: "Luck", fr: "Hasard" },
     },
     legend: "wheel-of-fortune.exe",
     name: { en: "Wheel of Fortune", fr: "Roue de la fortune" },
@@ -130,7 +128,6 @@ export const GAMES: readonly Game[] = [
     categories: {
       kind: KIND.strategy,
       players: PLAYERS.two,
-      theme: { en: "Tic-tac-toe", fr: "Morpion" },
     },
     legend: "super-tic-tac-toe.exe",
     name: { en: "Super Tic-Tac-Toe", fr: "Super Morpion" },
@@ -146,7 +143,6 @@ export const GAMES: readonly Game[] = [
     categories: {
       kind: KIND.strategy,
       players: PLAYERS.oneOrTwo,
-      theme: { en: "Chess", fr: "Échecs" },
     },
     legend: "ouk-chaktrang.exe",
     name: { en: "Ouk Chaktrang", fr: "Ouk Chaktrang" },
@@ -162,7 +158,6 @@ export const GAMES: readonly Game[] = [
     categories: {
       kind: KIND.simulation,
       players: PLAYERS.group,
-      theme: { en: "Battle royale", fr: "Battle royale" },
     },
     legend: "the-arena.exe",
     name: { en: "The Arena", fr: "L’Arène" },
@@ -178,7 +173,6 @@ export const GAMES: readonly Game[] = [
     categories: {
       kind: KIND.toy,
       players: PLAYERS.solo,
-      theme: { en: "Fortune-telling", fr: "Divination" },
     },
     legend: "magic-8-ball.exe",
     name: { en: "Magic 8 Ball", fr: "Boule magique" },
@@ -194,7 +188,6 @@ export const GAMES: readonly Game[] = [
     categories: {
       kind: KIND.quiz,
       players: PLAYERS.solo,
-      theme: { en: "Design", fr: "Design" },
     },
     legend: "ui-components.exe",
     name: {
@@ -213,7 +206,6 @@ export const GAMES: readonly Game[] = [
     categories: {
       kind: KIND.quiz,
       players: PLAYERS.solo,
-      theme: { en: "Personality", fr: "Personnalité" },
     },
     legend: "quizzes.exe",
     name: { en: "Quizzes", fr: "Quiz" },

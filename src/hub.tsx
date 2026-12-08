@@ -15,7 +15,7 @@ const COPY = {
 };
 
 /**
- * The front page: one card per game, with its icon and its categories (its kind, theme and players),
+ * The front page: one card per game, with its icon and its categories (its kind and players),
  * and the sticky board under them. On a
  * wide screen the notes hang in the margins either side, on a layer as wide
  * as the page.
@@ -49,9 +49,6 @@ export const Hub = () => {
                   >
                     <span className="game-card__pill game-card__pill--kind">
                       {game.categories.kind[language]}
-                    </span>
-                    <span className="game-card__pill">
-                      {game.categories.theme[language]}
                     </span>
                     <span className="game-card__pill">
                       <Icon name="players" size={14} weight={2.5} />

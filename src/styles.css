@@ -655,7 +655,7 @@ a:hover {
 }
 /*
  * A game's categories, as pills at the foot of its card: its kind first, on
- * `accent-soft`, then its theme, then who plays, behind a little two-person glyph.
+ * `accent-soft`, then who plays, behind a little two-person glyph.
  */
 .game-card__categories {
   display: flex;
