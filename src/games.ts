@@ -182,8 +182,8 @@ export const GAMES: readonly Game[] = [
     Icon: UiComponentsIcon,
     ...screenOf(() => import("./games/ui-components/ui-components")),
     blurb: {
-      en: "Burger menu, bottom sheet, toast: pick the right one from three previews. As many questions as you like.",
-      fr: "Menu hamburger, panneau inférieur, toast : choisissez le bon parmi trois aperçus. Autant de questions que vous voulez.",
+      en: "Test your knowledge of UI components.",
+      fr: "Testez vos connaissances sur les composants d’interface.",
     },
     categories: {
       kind: KIND.quiz,
@@ -200,8 +200,8 @@ export const GAMES: readonly Game[] = [
     Icon: QuizzesIcon,
     ...screenOf(() => import("./games/quizzes/quizzes")),
     blurb: {
-      en: "Personality quizzes, starting with the big one: what type of witch are you?",
-      fr: "Des quiz de personnalité, à commencer par le grand : quel type de sorcière êtes-vous ?",
+      en: "Better than BuzzFeed.",
+      fr: "Mieux que BuzzFeed.",
     },
     categories: {
       kind: KIND.quiz,
