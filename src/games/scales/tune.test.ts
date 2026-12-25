@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 
+import { NOTES, scaleOf } from "./scales";
 import {
   MAX_GAP,
   MAX_TUNE,
-  SCALE_UP,
   TWINKLE,
   addNote,
   cuesFor,
   cuesForBoth,
+  scaleUp,
 } from "./tune";
 import type { Tune } from "./tune";
 
@@ -49,14 +50,24 @@ describe("the cues", () => {
   });
 
   it("play the first scale, then the second, never over each other", () => {
-    const cues = cuesForBoth(SCALE_UP);
+    const cues = cuesForBoth(
+      scaleUp(scaleOf("major")),
+      scaleUp(scaleOf("chinese"))
+    );
+
     const second = cues.filter(({ row }) => row === "second");
 
-    expect(cues).toHaveLength(16);
-    expect(second.map(({ degree }) => degree)).toEqual([
-      0, 1, 2, 3, 4, 5, 6, 7,
-    ]);
+    expect(cues).toHaveLength(14);
+    expect(second.map(({ degree }) => degree)).toEqual([0, 1, 2, 4, 5, 7]);
     expect(second[0]?.at).toBeGreaterThan(cues[7]?.at ?? 0);
+  });
+
+  it("climb a scale evenly, skipping what it leaves out", () => {
+    const at = cuesFor(scaleUp(scaleOf("korean")), "first").map(
+      (cue) => cue.at
+    );
+
+    expect(at).toEqual([0, 380, 760, 1140, 1520, 1900]);
   });
 
   it("have nothing to play for an empty tune", () => {
@@ -68,7 +79,7 @@ describe("Twinkle, Twinkle", () => {
   it("fits in a tune, on the eight keys", () => {
     expect(TWINKLE.length).toBeLessThanOrEqual(MAX_TUNE);
     expect(
-      TWINKLE.every(({ degree, gap }) => degree in SCALE_UP && gap <= MAX_GAP)
+      TWINKLE.every(({ degree, gap }) => degree < NOTES && gap <= MAX_GAP)
     ).toBe(true);
   });
 });

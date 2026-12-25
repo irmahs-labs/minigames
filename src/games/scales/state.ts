@@ -15,7 +15,7 @@ export const STORAGE_KEY = "minigames:scales:v1";
 
 const savedSchema = z.object({
   first: withFallback(z.enum(SCALE_IDS), "major"),
-  second: withFallback(z.enum(SCALE_IDS), "natural-minor"),
+  second: withFallback(z.enum(SCALE_IDS), "arabic"),
   tune: withFallback(
     z
       .array(
@@ -34,7 +34,7 @@ export type Saved = Readonly<z.infer<typeof savedSchema>>;
 export const loadScales = (): Saved =>
   readStored(STORAGE_KEY, savedSchema, () => ({
     first: "major",
-    second: "natural-minor",
+    second: "arabic",
     tune: [],
   }));
 

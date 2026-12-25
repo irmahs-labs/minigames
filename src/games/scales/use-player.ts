@@ -40,10 +40,12 @@ export const usePlayer = <T extends string>(scales: Record<Row, Scale>) => {
     setPlaying(null);
   };
 
-  const soundOf = ({ at, degree, row }: Cue) => ({
-    at,
-    frequency: frequencyOf(scales[row], degree),
-  });
+  /** The cue's sound, or none when its scale leaves the note out. */
+  const soundOf = ({ at, degree, row }: Cue) => {
+    const frequency = frequencyOf(scales[row], degree);
+
+    return frequency === null ? [] : [{ at, frequency }];
+  };
 
   /** The key goes dark, unless another note has lit one since. */
   const dim = (cue: Cue) =>
@@ -57,7 +59,7 @@ export const usePlayer = <T extends string>(scales: Record<Row, Scale>) => {
 
     const cue: Cue = { at: 0, degree, row };
 
-    playSounds([soundOf(cue)]);
+    playSounds(soundOf(cue));
     setLit(cue);
     window.setTimeout(() => dim(cue), LIT_MS);
   };
@@ -71,7 +73,7 @@ export const usePlayer = <T extends string>(scales: Record<Row, Scale>) => {
     }
 
     setPlaying(name);
-    silence.current = playSounds(cues.map(soundOf));
+    silence.current = playSounds(cues.flatMap(soundOf));
 
     for (const cue of cues) {
       timers.current.push(

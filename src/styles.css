@@ -2470,7 +2470,7 @@ a:hover {
   flex: none;
 }
 .scales__pick {
-  flex: 0 1 260px;
+  flex: 0 1 300px;
   min-width: 0;
   color: inherit;
   font-family: inherit;
@@ -2487,45 +2487,90 @@ a:hover {
   padding: 0;
   border: 0;
   min-width: 0;
-  display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 6px;
 }
-/* The bars of a xylophone: each a little shorter than the one before it
-   (its height comes from scales-screen.tsx) */
-.scales-key {
+/* Sheet music: a clef, then eight notes, over five lines that run the whole
+   way across. Each note's key or name sits right under it. */
+.staff {
+  --staff: 120px;
   position: relative;
-  align-self: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: 48px repeat(8, minmax(0, 1fr));
+  gap: 0 4px;
+}
+.staff__lines {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: var(--staff);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+.staff__clef,
+.staff__note {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: var(--staff);
+  overflow: visible;
+}
+.staff__halo {
+  fill: var(--selected);
+  opacity: 0;
+}
+.scales-key {
+  min-width: 0;
   padding: 0;
-  border: var(--line);
+  border: 0;
   border-radius: var(--radius-field);
-  background: var(--raised);
-  font: 600 18px/1.1 var(--display);
+  background: none;
+  color: var(--text);
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
+}
+/* The key itself, like a piano's: square at the top, rounded at the end */
+.scales-key__bar {
+  position: relative;
+  height: 104px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 22px;
+  border: var(--line);
+  border-radius: 3px 3px var(--radius-field) var(--radius-field);
+  background: var(--raised);
+  font: 600 18px/1.1 var(--display);
   transition: background 0.12s;
 }
 @media (hover: hover) {
-  .scales-key:hover {
+  .scales-key:not(:disabled):hover .scales-key__bar {
     background: var(--raised-hover);
   }
 }
 /* The note sounding now */
-.scales-key[data-lit] {
+.scales-key[data-lit]:not(:disabled) .scales-key__bar {
   background: var(--selected);
   color: var(--on-selected);
   transform: translateY(2px);
+}
+.scales-key[data-lit] .staff__halo {
+  opacity: 1;
+}
+/* A note the scale leaves out: its place is kept, so the two rows line up */
+.scales-key:disabled {
+  opacity: 1;
+}
+.scales-key:disabled .scales-key__bar {
+  gap: 4px;
+  border: var(--stroke-panel) dashed var(--outline-soft);
+  background: none;
+  color: var(--text-muted);
 }
 .scales-key__accidental {
   height: 1.1em;
 }
 /* The dot on a note the two scales don't share, and in the line that says so */
-.scales-key[data-differs]::after,
+.scales-key[data-differs] .scales-key__bar::after,
 .scales__dot {
   content: "";
   width: 9px;
@@ -2533,40 +2578,42 @@ a:hover {
   border-radius: 50%;
   background: currentColor;
 }
-.scales-key[data-differs]::after {
+.scales-key[data-differs] .scales-key__bar::after {
   position: absolute;
-  bottom: 9px;
+  bottom: 12px;
 }
 .scales__dot {
   display: inline-block;
   margin-right: 8px;
 }
-.scales__notes {
-  min-height: 34px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.scales__sheet {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  flex-direction: column;
+  gap: 8px;
 }
-.scales__notes li {
-  padding: 4px 10px;
-  border: 1.5px solid var(--outline-soft);
-  border-radius: var(--radius-field);
-  background: var(--raised);
-  font: 600 14px/1.4 var(--display);
+.scales__sheet .staff {
+  --staff: 88px;
+  grid-template-columns: 30px repeat(8, minmax(0, 1fr));
+  gap: 0 2px;
+}
+.scales__noted {
+  text-align: center;
+  font: 600 13px/1.3 var(--display);
 }
 @media (max-width: 600px) {
-  .scales__keys {
-    gap: 3px;
+  .staff {
+    --staff: 96px;
+    grid-template-columns: 30px repeat(8, minmax(0, 1fr));
+    gap: 0 3px;
   }
-  .scales-key {
+  .scales-key__bar {
+    height: 92px;
+    padding-top: 16px;
     font-size: 15px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .scales-key {
+  .scales-key__bar {
     transition: none;
   }
 }

@@ -1,4 +1,5 @@
-import { NOTES } from "./scales";
+import { hasNote } from "./scales";
+import type { Scale } from "./scales";
 
 /**
  * A tune as the keys played and the time between them, never as pitches: so
@@ -42,11 +43,11 @@ export const TWINKLE: Tune = [0, 0, 4, 4, 5, 5, 4, 3, 3, 2, 2, 1, 1, 0].map(
   })
 );
 
-/** The eight notes, going up. */
-export const SCALE_UP: Tune = Array.from({ length: NOTES }, (_, degree) => ({
-  degree,
-  gap: SCALE_GAP,
-}));
+/** A scale's own notes, going up, with no gap for the ones it leaves out. */
+export const scaleUp = (scale: Scale): Tune =>
+  scale.steps.flatMap((_, degree) =>
+    hasNote(scale, degree) ? [{ degree, gap: SCALE_GAP }] : []
+  );
 
 /** The two keyboards: the first scale's, and the second's under it. */
 export type Row = "first" | "second";
@@ -69,10 +70,10 @@ export const cuesFor = (tune: Tune, row: Row, from = 0): Cue[] => {
   });
 };
 
-/** `tune` on the first keyboard, a rest, then on the second. */
-export const cuesForBoth = (tune: Tune): Cue[] => {
-  const first = cuesFor(tune, "first");
-  const end = first.at(-1)?.at ?? 0;
+/** One tune on the first keyboard, a rest, then the other on the second. */
+export const cuesForBoth = (first: Tune, second: Tune = first): Cue[] => {
+  const cues = cuesFor(first, "first");
+  const end = cues.at(-1)?.at ?? 0;
 
-  return [...first, ...cuesFor(tune, "second", end + SCALE_GAP + REST)];
+  return [...cues, ...cuesFor(second, "second", end + SCALE_GAP + REST)];
 };
