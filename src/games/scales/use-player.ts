@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import type { Scale } from "./catalogue";
 import { frequencyOf } from "./scales";
-import type { Scale } from "./scales";
+import type { Note } from "./scales";
 import { playSounds } from "./sound";
 import type { Cue, Row } from "./tune";
 
@@ -41,10 +42,10 @@ export const usePlayer = <T extends string>(scales: Record<Row, Scale>) => {
   };
 
   /** The cue's sound, or none when its scale leaves the note out. */
-  const soundOf = ({ at, degree, row }: Cue) => {
-    const frequency = frequencyOf(scales[row], degree);
+  const soundOf = (cue: Cue) => {
+    const frequency = frequencyOf(scales[cue.row], cue);
 
-    return frequency === null ? [] : [{ at, frequency }];
+    return frequency === null ? [] : [{ at: cue.at, frequency }];
   };
 
   /** The key goes dark, unless another note has lit one since. */
@@ -52,12 +53,12 @@ export const usePlayer = <T extends string>(scales: Record<Row, Scale>) => {
     setLit((current) => (current === cue ? null : current));
 
   /** One note now, over whatever tapped notes still ring. */
-  const strike = (row: Row, degree: number) => {
+  const strike = (row: Row, { degree, twin }: Note) => {
     if (playing) {
       stop();
     }
 
-    const cue: Cue = { at: 0, degree, row };
+    const cue: Cue = { at: 0, degree, row, twin };
 
     playSounds(soundOf(cue));
     setLit(cue);

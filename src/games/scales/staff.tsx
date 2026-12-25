@@ -29,6 +29,8 @@ const SIGN_PATHS = {
   flat: FLAT,
   // A flat with a bar through its stem: half as low, as Arabic music writes it
   halfFlat: `${FLAT}M-18 -6.5L-11 -10.5`,
+  halfSharp: "M-12 -8V8M-16 -1L-8 -4M-16 4L-8 1",
+  natural: "M-15 -9V4L-9.5 2M-9.5 9V-4L-15 -2",
   sharp: "M-14 -8V8M-10.5 -9V7M-16.5 -2L-8 -4.5M-16.5 4.5L-8 2",
 } as const;
 
@@ -79,8 +81,14 @@ export const StaffNote = ({
 };
 
 /** The five lines and the clef, with `children` as the notes after it. */
-export const Staff = ({ children }: { children: ReactNode }) => (
-  <div className="staff">
+export const Staff = ({
+  children,
+  columns = 8,
+}: {
+  children: ReactNode;
+  columns?: number;
+}) => (
+  <div className="staff" data-columns={columns}>
     <svg
       aria-hidden="true"
       className="staff__lines"

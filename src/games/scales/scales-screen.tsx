@@ -2,17 +2,25 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { Icon } from "../../lib/icon";
 import { LOCALES, useCopy, useLanguage } from "../../lib/language";
+import { COUNTRIES } from "./catalogue";
+import type { CountryId, Scale, ScaleId } from "./catalogue";
 import {
   NOTES,
   NOTE_NAMES,
-  SCALES,
+  SIZES,
   accidentalOf,
+  centsOff,
   differences,
-  hasNote,
+  isWritten,
   namesOf,
+  notesOf,
+  rowOf,
   scaleOf,
+  scalesOf,
+  sizeOf,
+  stepOf,
 } from "./scales";
-import type { Group, Scale, ScaleId } from "./scales";
+import type { Note, Place, Size } from "./scales";
 import { isAwake } from "./sound";
 import { Staff, StaffNote } from "./staff";
 import { loadScales, saveScales } from "./state";
@@ -23,7 +31,7 @@ import {
   addNote,
   cuesFor,
   cuesForBoth,
-  scaleUp,
+  evenly,
 } from "./tune";
 import type { Row, Tune } from "./tune";
 import { usePlayer } from "./use-player";
@@ -31,9 +39,14 @@ import { usePlayer } from "./use-player";
 /** The page's words, in each of the site's languages. */
 const COPY = {
   en: {
+    all: "all",
     both: "Both",
+    cents:
+      "A number on a key is how far it is from the reference’s note, in cents: a hundred to a semitone, the step between two piano keys.",
+    centsOff: (cents: string) => `${cents} cents`,
     clear: "Clear",
     compare: "Play both scales",
+    country: { first: "First country", second: "Second country" },
     differ: (notes: string, count: number) =>
       count === 1
         ? `One note differs: ${notes}.`
@@ -43,19 +56,27 @@ const COPY = {
       "Play a few notes on either row and they land here. Then hear the same tune on each scale.",
     first: "First scale",
     flat: "flat",
-    groups: { western: "More Western scales", world: "Around the world" },
     halfFlat: "half flat",
+    halfSharp: "half sharp",
     hearOn: "Hear it on",
     high: "high",
     keyboard:
-      "On a keyboard, 1 to 8 play the first scale and the row of letters under them plays the second. No sound on an iPhone? Turn silent mode off.",
+      "On a keyboard, the numbers play the first scale and the row of letters under them plays the second. No sound on an iPhone? Turn silent mode off.",
     listen: "Listen",
     listenTo: (scale: string) => `Listen to ${scale}`,
     missing: "not in this scale",
-    otherNames: "The same notes, under other names.",
+    natural: "natural",
+    otherNames: "The same notes, under another name.",
     same: "The same scale twice. Pick another one to compare.",
     second: "Second scale",
     sharp: "sharp",
+    size: "How many notes",
+    sizes: {
+      5: { adjective: "Pentatonic", short: "penta" },
+      6: { adjective: "Hexatonic", short: "hexa" },
+      7: { adjective: "Heptatonic", short: "hepta" },
+      8: { adjective: "Octatonic", short: "octa" },
+    },
     sub: "do re mi around the world: listen, play and compare",
     title: "Compare two scales",
     tune: "Your tune",
@@ -63,9 +84,14 @@ const COPY = {
     twinkle: "Try Twinkle, Twinkle",
   },
   fr: {
+    all: "toutes",
     both: "Les deux",
+    cents:
+      "Le nombre sur une touche dit de combien elle s’écarte de la note de référence, en cents : cent par demi-ton, le pas entre deux touches de piano.",
+    centsOff: (cents: string) => `${cents} cents`,
     clear: "Effacer",
     compare: "Jouer les deux gammes",
+    country: { first: "Premier pays", second: "Second pays" },
     differ: (notes: string, count: number) =>
       count === 1
         ? `Une note diffère : ${notes}.`
@@ -75,22 +101,27 @@ const COPY = {
       "Jouez quelques notes sur l’une ou l’autre rangée, elles s’affichent ici. Écoutez ensuite le même air sur chaque gamme.",
     first: "Première gamme",
     flat: "bémol",
-    groups: {
-      western: "Autres gammes occidentales",
-      world: "Autour du monde",
-    },
     halfFlat: "demi-bémol",
+    halfSharp: "demi-dièse",
     hearOn: "L’écouter sur",
     high: "aigu",
     keyboard:
-      "Au clavier, les touches 1 à 8 jouent la première gamme et la rangée de lettres en dessous joue la seconde. Pas de son sur un iPhone ? Désactivez le mode silencieux.",
+      "Au clavier, les chiffres jouent la première gamme et la rangée de lettres en dessous joue la seconde. Pas de son sur un iPhone ? Désactivez le mode silencieux.",
     listen: "Écouter",
     listenTo: (scale: string) => `Écouter : ${scale}`,
     missing: "absente de cette gamme",
-    otherNames: "Les mêmes notes, sous d’autres noms.",
+    natural: "bécarre",
+    otherNames: "Les mêmes notes, sous un autre nom.",
     same: "Deux fois la même gamme. Choisissez-en une autre pour comparer.",
     second: "Seconde gamme",
     sharp: "dièse",
+    size: "Combien de notes",
+    sizes: {
+      5: { adjective: "Pentatonique", short: "penta" },
+      6: { adjective: "Hexatonique", short: "hexa" },
+      7: { adjective: "Heptatonique", short: "hepta" },
+      8: { adjective: "Octatonique", short: "octa" },
+    },
     sub: "do ré mi autour du monde : écoutez, jouez et comparez",
     title: "Comparez deux gammes",
     tune: "Votre air",
@@ -99,7 +130,17 @@ const COPY = {
   },
 };
 
-const SIGNS = { flat: "♭", halfFlat: "½♭", sharp: "♯" } as const;
+const SIGNS = {
+  flat: "♭",
+  halfFlat: "½♭",
+  halfSharp: "½♯",
+  natural: "♮",
+  sharp: "♯",
+} as const;
+
+/** "+31", or "−80" with a true minus sign. */
+const signed = (cents: number) =>
+  cents < 0 ? `−${Math.abs(cents)}` : `+${cents}`;
 
 /**
  * The computer keys that play each row, by where they sit rather than what
@@ -115,15 +156,24 @@ const KEY_CODES: Record<Row, readonly string[]> = {
     "Digit6",
     "Digit7",
     "Digit8",
+    "Digit9",
+    "Digit0",
   ],
-  second: ["KeyQ", "KeyW", "KeyE", "KeyR", "KeyT", "KeyY", "KeyU", "KeyI"],
+  second: [
+    "KeyQ",
+    "KeyW",
+    "KeyE",
+    "KeyR",
+    "KeyT",
+    "KeyY",
+    "KeyU",
+    "KeyI",
+    "KeyO",
+    "KeyP",
+  ],
 };
 
-const GROUPS: readonly Group[] = ["world", "western"];
-
 const ROWS: readonly Row[] = ["first", "second"];
-
-const DEGREES = Array.from({ length: NOTES }, (_, degree) => degree);
 
 /** What a play button can be playing: a scale or the tune, on which row. */
 type Run = `${"scale" | "tune"}-${Row | "both"}`;
@@ -140,55 +190,64 @@ const PlayIcon = ({ playing }: { playing: boolean }) => (
   </span>
 );
 
+/** A place with no key: crossed out for a note the scale leaves out. */
+const NoKey = ({ name, spare }: { name: string; spare: boolean }) => {
+  const t = useCopy(COPY);
+
+  return spare ? (
+    <span />
+  ) : (
+    <button
+      type="button"
+      className="scales-key"
+      aria-label={`${name}, ${t.missing}`}
+      disabled
+    >
+      <span className="staff__note" />
+      <span className="scales-key__bar">
+        {name}
+        <Icon name="close" size={16} weight={3} />
+      </span>
+    </button>
+  );
+};
+
 /**
- * One of the eight notes: on the staff, and its key right under it. Pressing
- * either plays it, as it is pressed and not as it is let go. A note the
- * scale leaves out keeps its place, crossed out.
+ * One of a scale's notes: on the staff, and its key right under it. Pressing
+ * either plays it, as it is pressed and not as it is let go.
  */
 const Key = ({
-  degree,
   differs,
   lit,
-  scale,
+  name,
+  note,
+  step,
   onPlay,
 }: {
-  degree: number;
   differs: boolean;
   lit: boolean;
-  scale: Scale;
-  onPlay: () => void;
+  name: string;
+  note: Note;
+  step: number;
+  /** Called with when it was pressed. */
+  onPlay: (time: number) => void;
 }) => {
   const t = useCopy(COPY);
-  const name = namesOf(scale, useLanguage())[degree];
-  const accidental = accidentalOf(scale, degree);
-  const missing = !hasNote(scale, degree);
+  const accidental = accidentalOf(step, note);
   // Whether this press already played, so its click doesn't play again
   const played = useRef(false);
+  const cents = signed(centsOff(step, note.degree));
+  const written = isWritten(step, note.degree);
+  const sign = accidental ? SIGNS[accidental] : null;
+  const spoken = accidental ? t[accidental] : null;
 
   const label = [
     name,
-    accidental && t[accidental],
-    degree === NOTES - 1 && t.high,
+    written ? spoken : t.centsOff(cents),
+    note.degree === NOTES - 1 && t.high,
   ]
     .filter(Boolean)
     .join(" ");
-
-  if (missing) {
-    return (
-      <button
-        type="button"
-        className="scales-key"
-        aria-label={`${label}, ${t.missing}`}
-        disabled
-      >
-        <span className="staff__note" />
-        <span className="scales-key__bar">
-          {name}
-          <Icon name="close" size={16} weight={3} />
-        </span>
-      </button>
-    );
-  }
 
   return (
     <button
@@ -201,22 +260,24 @@ const Key = ({
         played.current = event.button === 0 && isAwake();
 
         if (played.current) {
-          onPlay();
+          onPlay(event.timeStamp);
         }
       }}
       onClick={(event) => {
         // detail is 0 when Enter, Space or a screen reader pressed it
         if (event.detail === 0 || !played.current) {
-          onPlay();
+          onPlay(event.timeStamp);
         }
       }}
     >
-      <StaffNote degree={degree} accidental={accidental} />
+      <StaffNote degree={note.degree} accidental={accidental} />
       <span className="scales-key__bar">
         {name}
-        <span className="scales-key__accidental">
-          {accidental ? SIGNS[accidental] : null}
-        </span>
+        {written ? (
+          <span className="scales-key__accidental">{sign}</span>
+        ) : (
+          <span className="scales-key__cents">{cents}</span>
+        )}
       </span>
     </button>
   );
@@ -253,13 +314,126 @@ const TuneSheet = ({
   );
 };
 
+/** How many notes: penta, hexa, hepta, octa, or all of them. */
+const SizePicker = ({
+  size,
+  onPick,
+}: {
+  size: Size | null;
+  onPick: (size: Size | null) => void;
+}) => {
+  const t = useCopy(COPY);
+
+  return (
+    <fieldset className="picker scales__sizes">
+      <legend className="sr-only">{t.size}</legend>
+      <button
+        type="button"
+        className="picker__option"
+        aria-pressed={size === null}
+        onClick={() => onPick(null)}
+      >
+        <strong>5–8</strong> {t.all}
+      </button>
+      {SIZES.map((option) => (
+        <button
+          key={option}
+          type="button"
+          className="picker__option"
+          aria-pressed={size === option}
+          onClick={() => onPick(option)}
+        >
+          <strong>{option}</strong> {t.sizes[option].short}
+        </button>
+      ))}
+    </fieldset>
+  );
+};
+
+/**
+ * A row's two lists: the country, then its scales. Both keep to the size
+ * picked, and to what the row plays now even when it is of another size.
+ */
+const ScalePicker = ({
+  row,
+  scale,
+  size,
+  onPick,
+}: {
+  row: Row;
+  scale: Scale;
+  size: Size | null;
+  onPick: (id: ScaleId) => void;
+}) => {
+  const t = useCopy(COPY);
+  const language = useLanguage();
+  const fitting = scalesOf(size);
+  const all = scalesOf(null);
+
+  const countries = COUNTRIES.filter(
+    ({ id }) =>
+      id === scale.country || fitting.some(({ country }) => country === id)
+  );
+
+  const variations = all.filter(
+    (entry) =>
+      entry.country === scale.country &&
+      (entry.id === scale.id || fitting.includes(entry))
+  );
+
+  const goTo = (country: CountryId | undefined) => {
+    const next = fitting.find((entry) => entry.country === country);
+
+    if (next) {
+      onPick(next.id);
+    }
+  };
+
+  return (
+    <>
+      <select
+        className="field scales__pick scales__pick--country"
+        aria-label={t.country[row]}
+        value={scale.country}
+        onChange={(event) =>
+          goTo(COUNTRIES.find(({ id }) => id === event.target.value)?.id)
+        }
+      >
+        {countries.map(({ id, name }) => (
+          <option key={id} value={id}>
+            {name[language]}
+          </option>
+        ))}
+      </select>
+      <select
+        className="field scales__pick"
+        aria-label={t[row]}
+        value={scale.id}
+        onChange={(event) => {
+          const next = all.find(({ id }) => id === event.target.value);
+
+          if (next) {
+            onPick(next.id);
+          }
+        }}
+      >
+        {variations.map(({ id, name }) => (
+          <option key={id} value={id}>
+            {name[language]}
+          </option>
+        ))}
+      </select>
+    </>
+  );
+};
+
 /** Scales: two rows of do re mi, each on a scale of its own, to compare. */
 const Scales = () => {
   const t = useCopy(COPY);
   const language = useLanguage();
   const names = NOTE_NAMES[language];
   const [picked, setPicked] = useState(loadScales);
-  const { first, second } = picked;
+  const { first, second, size } = picked;
   const tune: Tune = picked.tune;
 
   const scales: Record<Row, Scale> = {
@@ -269,22 +443,42 @@ const Scales = () => {
 
   const { lit, playing, stop, strike, toggle } = usePlayer<Run>(scales);
   const lastTap = useRef(-MAX_GAP);
-  const different = differences(scales.first, scales.second);
+
+  /** Each row's keys, and which of them the other row doesn't share. */
+  const rows: Record<Row, { differ: boolean[]; places: Place[] }> = {
+    first: {
+      differ: differences(scales.first, scales.second),
+      places: rowOf(scales.first, scales.second),
+    },
+    second: {
+      differ: differences(scales.second, scales.first),
+      places: rowOf(scales.second, scales.first),
+    },
+  };
+
+  // By name: mi♭ and mi are one name, told once
+  const different = NOTE_NAMES.en.flatMap((_, degree) =>
+    rows.first.places.some(
+      (place, i) => place.degree === degree && rows.first.differ[i]
+    )
+      ? [degree]
+      : []
+  );
 
   useEffect(() => saveScales(picked), [picked]);
 
   const setTune = (next: Tune) =>
     setPicked((before) => ({ ...before, tune: [...next] }));
 
-  const tap = (row: Row, degree: number) => {
-    const now = performance.now();
-    const gap = now - lastTap.current;
+  /** Plays a key pressed at `time`, by the page's clock, and notes it down. */
+  const tap = (row: Row, note: Note, time: number) => {
+    const gap = time - lastTap.current;
 
-    lastTap.current = now;
-    strike(row, degree);
+    lastTap.current = time;
+    strike(row, note);
     setPicked((before) => ({
       ...before,
-      tune: [...addNote(before.tune, degree, gap)],
+      tune: [...addNote(before.tune, note, gap)],
     }));
   };
 
@@ -302,10 +496,10 @@ const Scales = () => {
     }
 
     for (const row of ROWS) {
-      const degree = KEY_CODES[row].indexOf(event.code);
+      const place = rows[row].places[KEY_CODES[row].indexOf(event.code)];
 
-      if (degree !== -1 && hasNote(scales[row], degree)) {
-        tap(row, degree);
+      if (place && place.step !== null) {
+        tap(row, place, event.timeStamp);
       }
     }
   });
@@ -323,6 +517,19 @@ const Scales = () => {
     setPicked((before) => ({ ...before, [row]: id }));
   };
 
+  /** Narrows the lists, and moves the second scale to one that fits. */
+  const narrow = (next: Size | null) => {
+    const [fit] = scalesOf(next);
+    const stays = next === null || sizeOf(scales.second) === next;
+
+    stop();
+    setPicked((before) => ({
+      ...before,
+      second: stays || !fit ? before.second : fit.id,
+      size: next,
+    }));
+  };
+
   const list = new Intl.ListFormat(LOCALES[language]);
 
   const alike = first === second ? t.same : t.otherNames;
@@ -334,6 +541,10 @@ const Scales = () => {
           list.format(different.map((degree) => names[degree] ?? "")),
           different.length
         );
+
+  const inCents = [...rows.first.places, ...rows.second.places].some(
+    ({ degree, step }) => step !== null && !isWritten(step, degree)
+  );
 
   /** The tune's buttons: on one scale, on the other, or on both in turn. */
   const hearOn = [
@@ -355,66 +566,69 @@ const Scales = () => {
             {t.title}
           </h2>
 
+          <SizePicker size={size} onPick={narrow} />
+
           {ROWS.map((row) => {
             const scale = scales[row];
             const run: Run = `scale-${row}`;
+            const { differ, places } = rows[row];
+            const scaleNames = namesOf(scale, language);
+            const its = SIZES.find((option) => option === sizeOf(scale));
+            const kind = its ? t.sizes[its] : null;
 
             return (
               <div key={row} className="scales__row">
                 <div className="scales__head">
-                  <select
-                    className="field scales__pick"
-                    aria-label={t[row]}
-                    value={scale.id}
-                    onChange={(event) => {
-                      const next = SCALES.find(
-                        ({ id }) => id === event.target.value
-                      );
-
-                      if (next) {
-                        pick(row, next.id);
-                      }
-                    }}
-                  >
-                    {GROUPS.map((group) => (
-                      <optgroup key={group} label={t.groups[group]}>
-                        {SCALES.filter((entry) => entry.group === group).map(
-                          ({ id, name }) => (
-                            <option key={id} value={id}>
-                              {name[language]}
-                            </option>
-                          )
-                        )}
-                      </optgroup>
-                    ))}
-                  </select>
+                  <ScalePicker
+                    row={row}
+                    scale={scale}
+                    size={size}
+                    onPick={(id) => pick(row, id)}
+                  />
                   <button
                     type="button"
                     className="btn"
                     aria-label={t.listenTo(scale.name[language])}
                     aria-pressed={playing === run}
-                    onClick={() => toggle(run, cuesFor(scaleUp(scale), row))}
+                    onClick={() =>
+                      toggle(run, cuesFor(evenly(notesOf(scale)), row))
+                    }
                   >
                     <PlayIcon playing={playing === run} />
                     {t.listen}
                   </button>
                 </div>
-                <p className="scales__about">{scale.about[language]}</p>
+                <p className="scales__about">
+                  {kind ? <strong>{`${kind.adjective}. `}</strong> : null}
+                  {scale.about[language]}
+                </p>
                 <fieldset className="scales__keys">
                   <legend className="sr-only">
                     {`${t[row]} · ${scale.name[language]}`}
                   </legend>
-                  <Staff>
-                    {DEGREES.map((degree) => (
-                      <Key
-                        key={degree}
-                        degree={degree}
-                        differs={different.includes(degree)}
-                        lit={lit?.row === row && lit.degree === degree}
-                        scale={scale}
-                        onPlay={() => tap(row, degree)}
-                      />
-                    ))}
+                  <Staff columns={places.length}>
+                    {places.map((place, i) => {
+                      const name = scaleNames[place.degree] ?? "";
+                      const key = `${place.degree}-${i}`;
+
+                      return place.step === null ? (
+                        <NoKey key={key} name={name} spare={place.spare} />
+                      ) : (
+                        <Key
+                          key={key}
+                          differs={differ[i] ?? false}
+                          lit={
+                            lit?.row === row &&
+                            lit.degree === place.degree &&
+                            stepOf(scale, lit) === place.step
+                          }
+                          name={name}
+                          note={place}
+                          step={place.step}
+                          onPlay={(time) => tap(row, place, time)}
+                        />
+                      );
+                    })}
                   </Staff>
                 </fieldset>
               </div>
@@ -433,7 +647,10 @@ const Scales = () => {
               onClick={() =>
                 toggle(
                   "scale-both",
-                  cuesForBoth(scaleUp(scales.first), scaleUp(scales.second))
+                  cuesForBoth(
+                    evenly(notesOf(scales.first)),
+                    evenly(notesOf(scales.second))
+                  )
                 )
               }
             >
@@ -441,6 +658,7 @@ const Scales = () => {
               {t.compare}
             </button>
           </div>
+          {inCents ? <p className="hint">{t.cents}</p> : null}
           <p className="hint">{t.keyboard}</p>
         </section>
 

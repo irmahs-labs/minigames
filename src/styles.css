@@ -2463,19 +2463,30 @@ a:hover {
   align-items: center;
   gap: 10px;
 }
-.scales__head {
-  flex-wrap: nowrap;
-}
-.scales__head .btn {
-  flex: none;
-}
 .scales__pick {
-  flex: 0 1 300px;
+  flex: 1 1 200px;
+  width: auto;
+  max-width: 280px;
   min-width: 0;
   color: inherit;
   font-family: inherit;
   font-weight: 700;
   cursor: pointer;
+}
+.scales__pick--country {
+  flex: 0 1 150px;
+}
+/* The number over its name, so all five fit across a phone */
+.scales__sizes {
+  margin: 0;
+  padding: 0;
+}
+.scales__sizes .picker__option {
+  min-height: 52px;
+}
+.scales__sizes strong {
+  display: block;
+  font: 600 18px/1.1 var(--display);
 }
 .scales__about {
   margin: 0;
@@ -2496,6 +2507,14 @@ a:hover {
   display: grid;
   grid-template-columns: 48px repeat(8, minmax(0, 1fr));
   gap: 0 4px;
+}
+/* A name used twice, mi♭ and mi, takes a ninth key, and one more when the
+   other scale uses another name twice */
+.staff[data-columns="9"] {
+  grid-template-columns: 48px repeat(9, minmax(0, 1fr));
+}
+.staff[data-columns="10"] {
+  grid-template-columns: 48px repeat(10, minmax(0, 1fr));
 }
 .staff__lines {
   position: absolute;
@@ -2566,8 +2585,14 @@ a:hover {
   background: none;
   color: var(--text-muted);
 }
-.scales-key__accidental {
+.scales-key__accidental,
+.scales-key__cents {
   height: 1.1em;
+}
+.scales-key__cents {
+  margin-top: 4px;
+  font: 700 13px/1.1 var(--body);
+  font-variant-numeric: tabular-nums;
 }
 /* The dot on a note the two scales don't share, and in the line that says so */
 .scales-key[data-differs] .scales-key__bar::after,
@@ -2606,10 +2631,38 @@ a:hover {
     grid-template-columns: 30px repeat(8, minmax(0, 1fr));
     gap: 0 3px;
   }
+  .staff[data-columns="9"] {
+    grid-template-columns: 26px repeat(9, minmax(0, 1fr));
+    gap: 0 2px;
+  }
+  .staff[data-columns="10"] {
+    grid-template-columns: 26px repeat(10, minmax(0, 1fr));
+    gap: 0 2px;
+  }
+  /* The two lists share a line, wide enough to read, and Listen has its own */
+  .scales__pick {
+    flex: 1 1 50%;
+    max-width: none;
+  }
+  .field.scales__pick {
+    padding-inline: 12px 4px;
+  }
+  .scales__pick--country {
+    flex: 0 1 38%;
+  }
+  .scales__sizes .picker__option {
+    padding: 0 4px;
+  }
+  .scales-key__cents {
+    font-size: 11px;
+  }
   .scales-key__bar {
     height: 92px;
     padding-top: 16px;
     font-size: 15px;
+  }
+  .staff[data-columns="10"] .scales-key__bar {
+    font-size: 13px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
