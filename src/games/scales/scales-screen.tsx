@@ -36,7 +36,6 @@ const COPY = {
     all: "all",
     cents:
       "A number is how far a note is from the piano’s, in cents: a hundred to a semitone, the step between two piano keys.",
-    centsOff: (cents: string) => `${cents} cents`,
     clear: "Clear",
     country: { first: "Country", second: "Second country" },
     differ: (notes: string, count: number) =>
@@ -45,14 +44,10 @@ const COPY = {
         : `${count} notes differ: ${notes}.`,
     empty: "Play a few notes on the piano and they land here.",
     first: "Scale",
-    flat: "flat",
-    halfFlat: "half flat",
-    halfSharp: "half sharp",
     high: "high",
     keyboard:
       "On a computer, the number keys play the piano too. No sound on an iPhone? Turn silent mode off.",
     missing: "not in this scale",
-    natural: "natural",
     otherNames: "The same notes, under another name.",
     piano: "Piano",
     play: "Play the scale",
@@ -61,16 +56,10 @@ const COPY = {
     remove: (scale: string) => `Remove ${scale}`,
     same: "The same scale twice. Pick another one to compare.",
     second: "Second scale",
-    sharp: "sharp",
     size: "How many notes",
-    sizes: {
-      5: { adjective: "Pentatonic", short: "penta" },
-      6: { adjective: "Hexatonic", short: "hexa" },
-      7: { adjective: "Heptatonic", short: "hepta" },
-      8: { adjective: "Octatonic", short: "octa" },
-    },
     sub: "do re mi around the world: listen, play and compare",
     title: "Pick a scale",
+    tonic: "tonic",
     tune: "Your tune",
     tuneKept: `Change the scale and hear it again. The last ${MAX_TUNE} notes are kept, in this browser only.`,
     twinkle: "Try Twinkle, Twinkle",
@@ -80,7 +69,6 @@ const COPY = {
     all: "toutes",
     cents:
       "Un nombre dit de combien une note s’écarte de celle du piano, en cents : cent par demi-ton, le pas entre deux touches de piano.",
-    centsOff: (cents: string) => `${cents} cents`,
     clear: "Effacer",
     country: { first: "Pays", second: "Second pays" },
     differ: (notes: string, count: number) =>
@@ -89,14 +77,10 @@ const COPY = {
         : `${count} notes diffèrent : ${notes}.`,
     empty: "Jouez quelques notes au piano, elles s’affichent ici.",
     first: "Gamme",
-    flat: "bémol",
-    halfFlat: "demi-bémol",
-    halfSharp: "demi-dièse",
     high: "aigu",
     keyboard:
       "Sur un ordinateur, les touches des chiffres jouent aussi du piano. Pas de son sur un iPhone ? Désactivez le mode silencieux.",
     missing: "absente de cette gamme",
-    natural: "bécarre",
     otherNames: "Les mêmes notes, sous un autre nom.",
     piano: "Piano",
     play: "Jouer la gamme",
@@ -105,28 +89,26 @@ const COPY = {
     remove: (scale: string) => `Retirer ${scale}`,
     same: "Deux fois la même gamme. Choisissez-en une autre pour comparer.",
     second: "Seconde gamme",
-    sharp: "dièse",
     size: "Combien de notes",
-    sizes: {
-      5: { adjective: "Pentatonique", short: "penta" },
-      6: { adjective: "Hexatonique", short: "hexa" },
-      7: { adjective: "Heptatonique", short: "hepta" },
-      8: { adjective: "Octatonique", short: "octa" },
-    },
     sub: "do ré mi autour du monde : écoutez, jouez et comparez",
     title: "Choisissez une gamme",
+    tonic: "tonique",
     tune: "Votre air",
     tuneKept: `Changez de gamme et réécoutez-le. Les ${MAX_TUNE} dernières notes sont gardées, dans ce navigateur uniquement.`,
     twinkle: "Essayer « Ah ! vous dirai-je, maman »",
   },
 };
 
+/** Each size's name, short of "tonic". */
+const SIZE_NAMES = { 5: "Penta", 6: "Hexa", 7: "Hepta", 8: "Octa" } as const;
+
+/** Each sign, and what a screen reader calls it. */
 const SIGNS = {
-  flat: "♭",
-  halfFlat: "½♭",
-  halfSharp: "½♯",
-  natural: "♮",
-  sharp: "♯",
+  flat: { en: "flat", fr: "bémol", symbol: "♭" },
+  halfFlat: { en: "half flat", fr: "demi-bémol", symbol: "½♭" },
+  halfSharp: { en: "half sharp", fr: "demi-dièse", symbol: "½♯" },
+  natural: { en: "natural", fr: "bécarre", symbol: "♮" },
+  sharp: { en: "sharp", fr: "dièse", symbol: "♯" },
 } as const;
 
 /** "+31", or "−80" with a true minus sign. */
@@ -186,7 +168,7 @@ const Mark = ({ place }: { place: Place }) => {
 
   const accidental = accidentalOf(step, place);
 
-  return <span>{SIGNS[accidental ?? "natural"]}</span>;
+  return <span>{SIGNS[accidental ?? "natural"].symbol}</span>;
 };
 
 /** Whether a key says anything under its name: plain notes don't. */
@@ -220,6 +202,7 @@ const PianoKey = ({
   onPlay: (time: number) => void;
 }) => {
   const t = useCopy(COPY);
+  const language = useLanguage();
   // Whether this press already played, so its click doesn't play again
   const played = useRef(false);
   const silent = chordOf(note).length === 0;
@@ -236,12 +219,12 @@ const PianoKey = ({
     }
 
     if (!isWritten(place.step, place.degree)) {
-      return t.centsOff(signed(centsOff(place.step, place.degree)));
+      return `${signed(centsOff(place.step, place.degree))} cents`;
     }
 
     const accidental = accidentalOf(place.step, place);
 
-    return accidental ? t[accidental] : null;
+    return accidental ? SIGNS[accidental][language] : null;
   };
 
   // A spare place says nothing: the other scale just uses the name twice
@@ -250,7 +233,7 @@ const PianoKey = ({
   const details = parted
     ? marks.map(
         (place) =>
-          `${scales[note.places.indexOf(place)] ?? ""}: ${spoken(place) ?? t.natural}`
+          `${scales[note.places.indexOf(place)] ?? ""}: ${spoken(place) ?? SIGNS.natural[language]}`
       )
     : marks.slice(0, 1).map(spoken);
 
@@ -411,7 +394,7 @@ const SizePicker = ({
           aria-pressed={size === option}
           onClick={() => onPick(option)}
         >
-          <strong>{option}</strong> {t.sizes[option].short}
+          <strong>{option}</strong> {SIZE_NAMES[option].toLowerCase()}
         </button>
       ))}
     </fieldset>
@@ -505,7 +488,7 @@ const About = ({ scale }: { scale: Scale }) => {
 
   return (
     <p className="scales__about">
-      {size ? <strong>{`${t.sizes[size].adjective}. `}</strong> : null}
+      {size ? <strong>{`${SIZE_NAMES[size]}${t.tonic}. `}</strong> : null}
       {scale.about[language]}
     </p>
   );
