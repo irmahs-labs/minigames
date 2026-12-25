@@ -34,13 +34,18 @@ const SIGN_PATHS = {
   sharp: "M-14 -8V8M-10.5 -9V7M-16.5 -2L-8 -4.5M-16.5 4.5L-8 2",
 } as const;
 
+/** A note resting on its line, still to be played, or floating up to it. */
+export type Motion = "float" | "hidden" | "still";
+
 /** One note on the staff, with its sign before it. */
 export const StaffNote = ({
   accidental,
   degree,
+  motion = "still",
 }: {
   accidental: Accidental;
   degree: number;
+  motion?: Motion;
 }) => {
   const y = LOW_DO_Y - degree * NOTE_STEP;
   const hangs = y <= MIDDLE_Y;
@@ -49,6 +54,7 @@ export const StaffNote = ({
     <svg
       aria-hidden="true"
       className="staff__note"
+      data-motion={motion}
       viewBox={`-22 0 44 ${HEIGHT}`}
       fill="none"
       stroke="currentColor"
@@ -80,17 +86,11 @@ export const StaffNote = ({
   );
 };
 
-/** The five lines and the clef, with `children` as the notes after it. */
-export const Staff = ({
-  children,
-  columns = 8,
-}: {
-  children: ReactNode;
-  columns?: number;
-}) => (
-  <div className="staff" data-columns={columns}>
+/** Five lines and a clef, named when there are two sets of them. */
+const Lines = ({ name }: { name: string }) => (
+  <div className="staff__stave" aria-hidden="true">
+    {name ? <span className="staff__name">{name}</span> : null}
     <svg
-      aria-hidden="true"
       className="staff__lines"
       viewBox={`0 0 100 ${HEIGHT}`}
       preserveAspectRatio="none"
@@ -101,7 +101,6 @@ export const Staff = ({
       ))}
     </svg>
     <svg
-      aria-hidden="true"
       className="staff__clef"
       viewBox={`-14 0 28 ${HEIGHT}`}
       fill="none"
@@ -113,6 +112,32 @@ export const Staff = ({
       <path d="M0 56C-6 54 -5 45 2 45C10 45 11 54 8 58C4 64 -7 64 -10 56C-13 47 -5 40 0 34C7 27 8 19 5 13C3 9 -2 13 -2 20C-2 27 2 46 4 70C5 79 -5 81 -7 75" />
       <circle cx="-5" cy="75" r="2.6" fill="currentColor" stroke="none" />
     </svg>
+  </div>
+);
+
+/** One staff, with no name over it. */
+const UNNAMED = [""];
+
+/**
+ * Sheet music, with `children` as the columns of notes after the clef: one
+ * staff, or one over the other for `names`, whose notes sound together.
+ */
+export const Staff = ({
+  children,
+  columns = 8,
+  names = UNNAMED,
+}: {
+  children: ReactNode;
+  columns?: number;
+  names?: readonly string[];
+}) => (
+  <div className="staff" data-columns={columns} data-staves={names.length}>
+    <div className="staff__staves">
+      {names.map((name, i) => (
+        // oxlint-disable-next-line react/no-array-index-key -- a staff is its place, and both can have one name
+        <Lines key={i} name={name} />
+      ))}
+    </div>
     {children}
   </div>
 );

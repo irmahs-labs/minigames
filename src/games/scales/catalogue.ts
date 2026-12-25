@@ -8,12 +8,24 @@ export const COUNTRIES = [
   { id: "china", name: { en: "China", fr: "Chine" } },
   { id: "japan", name: { en: "Japan", fr: "Japon" } },
   { id: "korea", name: { en: "Korea", fr: "Corée" } },
+  { id: "cambodia", name: { en: "Cambodia", fr: "Cambodge" } },
+  { id: "thailand", name: { en: "Thailand", fr: "Thaïlande" } },
+  { id: "laos", name: { en: "Laos", fr: "Laos" } },
+  { id: "vietnam", name: { en: "Vietnam", fr: "Viêt Nam" } },
+  { id: "myanmar", name: { en: "Myanmar", fr: "Birmanie" } },
   { id: "indonesia", name: { en: "Indonesia", fr: "Indonésie" } },
   { id: "india", name: { en: "India", fr: "Inde" } },
+  { id: "iran", name: { en: "Iran", fr: "Iran" } },
+  { id: "turkey", name: { en: "Turkey", fr: "Turquie" } },
   { id: "arab", name: { en: "Arab world", fr: "Monde arabe" } },
   { id: "egypt", name: { en: "Egypt", fr: "Égypte" } },
   { id: "ethiopia", name: { en: "Ethiopia", fr: "Éthiopie" } },
+  { id: "uganda", name: { en: "Uganda", fr: "Ouganda" } },
+  { id: "greece", name: { en: "Greece", fr: "Grèce" } },
+  { id: "ukraine", name: { en: "Ukraine", fr: "Ukraine" } },
+  { id: "hungary", name: { en: "Hungary", fr: "Hongrie" } },
   { id: "spain", name: { en: "Spain", fr: "Espagne" } },
+  { id: "scotland", name: { en: "Scotland", fr: "Écosse" } },
 ] as const satisfies readonly { id: string; name: Label }[];
 
 export type CountryId = (typeof COUNTRIES)[number]["id"];
@@ -40,18 +52,39 @@ export interface Scale {
 /** India's names for the eight notes. */
 const SARGAM = ["sa", "re", "ga", "ma", "pa", "dha", "ni", "sa"] as const;
 
+/** Seven steps of the same size to the octave, 171 cents each. */
+const SEVEN_EQUAL = [
+  0,
+  12 / 7,
+  24 / 7,
+  36 / 7,
+  48 / 7,
+  60 / 7,
+  72 / 7,
+  12,
+] as const;
+
 /**
  * Every scale, by country, the first of each the one it opens on.
  *
  * Scales played in piano tuning are checked against Tonal's dictionary in
- * the tests. The rest, which no piano can play, are:
+ * the tests. The rest, by where their numbers come from:
+ * - Cambodia, the two scales Sam-Ang Sam gives in "Musical Instruments of
+ *   Cambodia" (National Museum of Ethnology, Osaka, 2002, pp. 6-11), who
+ *   doubts the seven equal steps of the UNESCO recordings' notes;
+ * - Thailand, Ellis's and Morton's seven equal steps, as doubted (Garzoli,
+ *   2015); most pieces on 1 2 3 5 6 (seasite.niu.edu);
+ * - Laos, the khaen's modes (Terry Miller), A C D E G and G A C D E;
  * - the maqamat, in quarter tones, as maqamworld.com builds them;
- * - slendro, the average of 30 measured gamelans (Surjodiningrat, 1993);
- * - pelog, the average of 39 (Kunst, 1949), bem and barang being its notes
- *   1 2 3 5 6 and 2 3 5 6 7;
- * - degung, "Surupan degung"; all three from the Scala archive
- *   (huygens-fokker.org/scala: slendro_av, pelog_av, sur_degung).
- * Limo salabuan is the c d e f a that Adam (1986) gives as an approximation.
+ * - the makamlar, in commas, 53 to the octave: Rast 9 8 5 9 9 8 5, Uşşak
+ *   8 5 9 9 4 9 9, Hicaz 5 12 5 9 8 5 9 (Arel, Ezgi and Uzdilek);
+ * - limo salabuan, the c d e f a that Adam (1986) gives as an approximation;
+ * - and measured or notated tunings from the Scala archive
+ *   (huygens-fokker.org/scala), by their names there: slendro_av, the average
+ *   of 30 gamelans (Surjodiningrat, 1993), pelog_av, the average of 39
+ *   (Kunst, 1949), bem and barang being its notes 1 2 3 5 6 and 2 3 5 6 7,
+ *   sur_degung, selisir3, tranh, ho_mai_nhi, vong, burma3, chahargah2,
+ *   segah2, xylophone3, savas_diat, savas_chrom and scotbag4.
  */
 export const SCALES = [
   {
@@ -186,6 +219,36 @@ export const SCALES = [
   },
   {
     about: {
+      en: "Five notes and a sixth, the blue note, squeezed in just before sol.",
+      fr: "Cinq notes et une sixième, la blue note, glissée juste avant le sol.",
+    },
+    country: "western",
+    id: "blues",
+    name: { en: "Blues", fr: "Blues" },
+    steps: [0, null, 3, 5, [6, 7], null, 10, 12],
+  },
+  {
+    about: {
+      en: "The sunnier blues: its blue note slides up into mi.",
+      fr: "Le blues côté soleil : sa blue note glisse vers le mi.",
+    },
+    country: "western",
+    id: "major-blues",
+    name: { en: "Major blues", fr: "Blues majeure" },
+    steps: [0, 2, [3, 4], null, 7, 9, null, 12],
+  },
+  {
+    about: {
+      en: "Six equal steps, with nowhere to land: the sound of a dream in films.",
+      fr: "Six pas égaux, sans point d’arrivée : le son du rêve au cinéma.",
+    },
+    country: "western",
+    id: "whole-tone",
+    name: { en: "Whole tone", fr: "Par tons" },
+    steps: [0, 2, 4, 6, null, 8, 10, 12],
+  },
+  {
+    about: {
       en: "Do re mi sol la: open, with nothing that clashes. The first of China’s five modes.",
       fr: "Do ré mi sol la : ouvert, sans rien qui frotte. Le premier des cinq modes chinois.",
     },
@@ -286,6 +349,16 @@ export const SCALES = [
   },
   {
     about: {
+      en: "The darkest of the koto’s tunings: even its sol is lowered.",
+      fr: "Le plus sombre des accords du koto : même son sol est abaissé.",
+    },
+    country: "japan",
+    id: "iwato",
+    name: { en: "Iwato", fr: "Iwato" },
+    steps: [0, 1, null, 5, 6, null, 10, 12],
+  },
+  {
+    about: {
       en: "The sorrowful mode, for laments. Singers bend its notes as much as they sing them.",
       fr: "Le mode triste, celui des lamentations. On y plie les notes autant qu’on les chante.",
     },
@@ -303,6 +376,116 @@ export const SCALES = [
     id: "ujo",
     name: { en: "Ujo", fr: "Ujo" },
     steps: [0, 2, null, 5, 7, 9, null, 12],
+  },
+  {
+    about: {
+      en: "The five notes of the pinpeat, the orchestra of the royal ballet and the temples, and of mohori. Every orchestra has a tuning of its own.",
+      fr: "Les cinq notes du pinpeat, l’orchestre du ballet royal et des temples, et du mohori. Chaque orchestre a son propre accord.",
+    },
+    country: "cambodia",
+    id: "pinpeat",
+    name: { en: "Pinpeat", fr: "Pinpeat" },
+    steps: [0, 2, 4, null, 7, 9, null, 12],
+  },
+  {
+    about: {
+      en: "The seven notes of arakk, music for the spirits, and of kar, for weddings. Sung more freely than a piano can play.",
+      fr: "Les sept notes de l’arakk, la musique des esprits, et du kar, celle des mariages. Chantées plus librement qu’un piano ne peut les jouer.",
+    },
+    country: "cambodia",
+    id: "arakk-kar",
+    name: { en: "Arakk and kar", fr: "Arakk et kar" },
+    steps: [0, 2, 4, 5, 7, 9, 11, 12],
+  },
+  {
+    about: {
+      en: "How books often describe Khmer tuning. A fretted instrument measured there matches it, but the Khmer musician Sam-Ang Sam says nobody sings this way.",
+      fr: "Ce que les livres disent souvent de l’accord khmer. Un instrument à frettes mesuré là-bas le confirme, mais le musicien khmer Sam-Ang Sam assure que personne ne chante ainsi.",
+    },
+    country: "cambodia",
+    id: "khmer-equal",
+    name: { en: "Seven equal steps", fr: "Sept pas égaux" },
+    steps: SEVEN_EQUAL,
+  },
+  {
+    about: {
+      en: "The theory of Thai classical tuning: seven steps, all the same size. Real instruments only come near it.",
+      fr: "La théorie de l’accord classique thaï : sept pas, tous de la même taille. Les vrais instruments ne font que s’en approcher.",
+    },
+    country: "thailand",
+    id: "thai-equal",
+    name: { en: "Seven equal steps", fr: "Sept pas égaux" },
+    steps: SEVEN_EQUAL,
+  },
+  {
+    about: {
+      en: "Notes 1 2 3 5 6 of the seven, which most Thai pieces are built on.",
+      fr: "Les notes 1 2 3 5 6 parmi les sept, la base de la plupart des morceaux thaïs.",
+    },
+    country: "thailand",
+    id: "thai-pentatonic",
+    name: { en: "Thai pentatonic", fr: "Pentatonique thaïe" },
+    steps: [0, 12 / 7, 24 / 7, null, 48 / 7, 60 / 7, null, 12],
+  },
+  {
+    about: {
+      en: "A mode of the khaen, the bamboo mouth organ that is the sound of Laos.",
+      fr: "Un mode du khène, l’orgue à bouche en bambou, le son même du Laos.",
+    },
+    country: "laos",
+    id: "lai-yai",
+    name: { en: "Lai yai", fr: "Lai yai" },
+    steps: [0, null, 3, 5, 7, null, 10, 12],
+  },
+  {
+    about: {
+      en: "The brighter khaen mode, called the father of them all.",
+      fr: "Le mode plus lumineux du khène, dit le père de tous les autres.",
+    },
+    country: "laos",
+    id: "lai-sutsanaen",
+    name: { en: "Lai sutsanaen", fr: "Lai sutsanaen" },
+    steps: [0, 2, null, 5, 7, 9, null, 12],
+  },
+  {
+    about: {
+      en: "The cheerful mode, as tuned on the đàn tranh, the sixteen-string zither.",
+      fr: "Le mode joyeux, tel qu’on l’accorde sur le đàn tranh, la cithare à seize cordes.",
+    },
+    country: "vietnam",
+    id: "bac",
+    name: { en: "Bắc", fr: "Bắc" },
+    steps: [0, 1.82, null, 4.98, 7.02, 8.84, null, 12],
+  },
+  {
+    about: {
+      en: "The wistful mode of Huế, the old capital: two of Bắc’s notes, a little lower.",
+      fr: "Le mode mélancolique de Huế, l’ancienne capitale : deux notes du Bắc, un peu plus basses.",
+    },
+    country: "vietnam",
+    id: "nam-hue",
+    name: { en: "Nam (Huế)", fr: "Nam (Huế)" },
+    steps: [0, 1.65, null, 4.98, 7.02, 8.67, null, 12],
+  },
+  {
+    about: {
+      en: "A song of longing from the south, the heart of its theatre, cải lương.",
+      fr: "Un chant de nostalgie du sud, au cœur de son théâtre, le cải lương.",
+    },
+    country: "vietnam",
+    id: "vong-co",
+    name: { en: "Vọng cổ", fr: "Vọng cổ" },
+    steps: [0, 1.65, 3.74, 5.2, 7.02, 8.67, 10.38, 12],
+  },
+  {
+    about: {
+      en: "Seven notes nearly evenly spaced, as Erich von Hornbostel measured them.",
+      fr: "Sept notes presque à égale distance, telles qu’Erich von Hornbostel les a mesurées.",
+    },
+    country: "myanmar",
+    id: "burmese",
+    name: { en: "Burmese", fr: "Birmane" },
+    steps: [0, 1.65, 3.36, 5.06, 6.88, 8.59, 10.37, 12],
   },
   {
     about: {
@@ -376,6 +559,16 @@ export const SCALES = [
   },
   {
     about: {
+      en: "Bali’s bright bronze: the gong orchestra of Peliatan, measured by Colin McPhee.",
+      fr: "Le bronze éclatant de Bali : l’orchestre de gongs de Peliatan, mesuré par Colin McPhee.",
+    },
+    country: "indonesia",
+    id: "selisir",
+    name: { en: "Pelog selisir (Bali)", fr: "Pelog selisir (Bali)" },
+    steps: [0, 1.48, 2.69, null, 6.39, 7.63, null, 12],
+  },
+  {
+    about: {
       en: "The same notes as Western major, under their Indian names.",
       fr: "Les mêmes notes que la majeure occidentale, sous leurs noms indiens.",
     },
@@ -417,6 +610,100 @@ export const SCALES = [
     name: { en: "Revagupti", fr: "Revagupti" },
     names: SARGAM,
     steps: [0, 1, 4, null, 7, 8, null, 12],
+  },
+  {
+    about: {
+      en: "An evening raag, often the first one learnt: its ma is raised.",
+      fr: "Un raga du soir, souvent le premier qu’on apprend : son ma est haussé.",
+    },
+    country: "india",
+    id: "yaman",
+    name: { en: "Raag Yaman", fr: "Raga Yaman" },
+    names: SARGAM,
+    steps: [0, 2, 4, 6, 7, 9, 11, 12],
+  },
+  {
+    about: {
+      en: "A late-morning raag, full of longing.",
+      fr: "Un raga de fin de matinée, plein de langueur.",
+    },
+    country: "india",
+    id: "todi",
+    name: { en: "Raag Todi", fr: "Raga Todi" },
+    names: SARGAM,
+    steps: [0, 1, 3, 6, 7, 8, 11, 12],
+  },
+  {
+    about: {
+      en: "A raag for past midnight, with no re and no pa.",
+      fr: "Un raga d’après minuit, sans ré ni pa.",
+    },
+    country: "india",
+    id: "malkauns",
+    name: { en: "Raag Malkauns", fr: "Raga Malkauns" },
+    names: SARGAM,
+    steps: [0, null, 3, 5, null, 8, 10, 12],
+  },
+  {
+    about: {
+      en: "A raag of sunset, with both its mas.",
+      fr: "Un raga du coucher du soleil, avec ses deux ma.",
+    },
+    country: "india",
+    id: "purvi",
+    name: { en: "Raag Purvi", fr: "Raga Purvi" },
+    names: SARGAM,
+    steps: [0, 1, 4, [5, 6], 7, 8, 11, 12],
+  },
+  {
+    about: {
+      en: "Heroic, and played at weddings: wide leaps between notes no piano has.",
+      fr: "Héroïque, et joué aux mariages : de grands sauts entre des notes qu’aucun piano n’a.",
+    },
+    country: "iran",
+    id: "chahargah",
+    name: { en: "Dastgah Chahargah", fr: "Dastgah Tchahargah" },
+    steps: [0, 1.4, 3.9, 4.98, 7.02, 8.4, 11, 12],
+  },
+  {
+    about: {
+      en: "Tender, its mi and la between major and minor.",
+      fr: "Tendre, le mi et le la entre majeur et mineur.",
+    },
+    country: "iran",
+    id: "segah",
+    name: { en: "Dastgah Segah", fr: "Dastgah Segah" },
+    steps: [0, 2, 3.4, 5, 7, 8.4, 10, 12],
+  },
+  {
+    about: {
+      en: "Turkey’s Rast: its mi sits higher than the Arab one’s, almost major.",
+      fr: "Le Rast turc : son mi est plus haut que celui des Arabes, presque majeur.",
+    },
+    country: "turkey",
+    id: "turkish-rast",
+    name: { en: "Rast makam", fr: "Makam Rast" },
+    steps: [0, 2.04, 3.85, 4.98, 7.02, 9.06, 10.87, 12],
+  },
+  {
+    about: {
+      en: "The lovers’ makam. In theory; players bend its re lower.",
+      fr: "Le makam des amoureux. En théorie : les musiciens jouent son ré plus bas.",
+    },
+    country: "turkey",
+    id: "ussak",
+    name: { en: "Uşşak makam", fr: "Makam Uşşak" },
+    steps: [0, 1.81, 2.94, 4.98, 7.02, 7.92, 9.96, 12],
+  },
+  {
+    about: {
+      en: "Hijaz the Turkish way, its leap a little narrower and its la high.",
+      fr: "Le Hijaz à la turque, au saut un peu plus étroit et au la haut.",
+    },
+    country: "turkey",
+    id: "turkish-hicaz",
+    name: { en: "Hicaz makam", fr: "Makam Hicaz" },
+    steps: [0, 1.13, 3.85, 4.98, 7.02, 8.83, 9.96, 12],
   },
   {
     about: {
@@ -480,6 +767,66 @@ export const SCALES = [
   },
   {
     about: {
+      en: "Memory, longing: the name of the scale and of the songs sung in it.",
+      fr: "Souvenir, nostalgie : le nom de la gamme, et des chansons qu’on y chante.",
+    },
+    country: "ethiopia",
+    id: "tizita",
+    name: { en: "Tizita", fr: "Tizita" },
+    steps: [0, 2, 4, null, 7, 9, null, 12],
+  },
+  {
+    about: {
+      en: "A log xylophone of the Banyoro, as it was measured.",
+      fr: "Un xylophone de rondins des Banyoro, tel qu’il a été mesuré.",
+    },
+    country: "uganda",
+    id: "banyoro",
+    name: { en: "Banyoro xylophone", fr: "Xylophone banyoro" },
+    steps: [0, 1.93, null, 4.94, 7.02, 9.09, null, 12],
+  },
+  {
+    about: {
+      en: "Orthodox church chant, its re and la a shade under the piano’s.",
+      fr: "Le chant de l’Église orthodoxe, son ré et son la un rien sous ceux du piano.",
+    },
+    country: "greece",
+    id: "byzantine-diatonic",
+    name: { en: "Byzantine diatonic", fr: "Byzantine diatonique" },
+    steps: [0, 1.67, 3, 5, 7, 8.67, 10, 12],
+  },
+  {
+    about: {
+      en: "The chant’s softer, more eastern colour.",
+      fr: "La couleur plus douce, plus orientale, de ce chant.",
+    },
+    country: "greece",
+    id: "byzantine-chromatic",
+    name: { en: "Byzantine chromatic", fr: "Byzantine chromatique" },
+    steps: [0, 1.33, 3.67, 5, 7, 8.33, 10.67, 12],
+  },
+  {
+    about: {
+      en: "Dorian with a raised fa, in Ukrainian ballads, klezmer and Romanian dances.",
+      fr: "Le dorien au fa haussé, dans les ballades ukrainiennes, le klezmer et les danses roumaines.",
+    },
+    country: "ukraine",
+    id: "ukrainian-dorian",
+    name: { en: "Ukrainian Dorian", fr: "Dorien ukrainien" },
+    steps: [0, 2, 3, 6, 7, 9, 10, 12],
+  },
+  {
+    about: {
+      en: "Harmonic minor with a raised fa: two wide leaps, and the fire Liszt loved.",
+      fr: "La mineure harmonique au fa haussé : deux grands sauts, et le feu qu’aimait Liszt.",
+    },
+    country: "hungary",
+    id: "hungarian-minor",
+    name: { en: "Hungarian minor", fr: "Mineure hongroise" },
+    steps: [0, 2, 3, 6, 7, 8, 11, 12],
+  },
+  {
+    about: {
       en: "The sound of flamenco: Phrygian with a major mi.",
       fr: "La couleur du flamenco : le phrygien, avec un mi majeur.",
     },
@@ -497,6 +844,16 @@ export const SCALES = [
     id: "spanish-eight",
     name: { en: "Spanish octatonic", fr: "Octatonique espagnole" },
     steps: [0, 1, [3, 4], 5, 7, 8, 10, 12],
+  },
+  {
+    about: {
+      en: "A Highland bagpipe as measured in Edinburgh: its mi, la and ti fall between piano keys.",
+      fr: "Une cornemuse des Highlands mesurée à Édimbourg : son mi, son la et son si tombent entre les touches du piano.",
+    },
+    country: "scotland",
+    id: "bagpipe",
+    name: { en: "Highland bagpipe", fr: "Cornemuse des Highlands" },
+    steps: [0, 1.97, 3.41, 4.95, 7.03, 8.53, 10.09, 12],
   },
 ] as const satisfies readonly Scale[];
 

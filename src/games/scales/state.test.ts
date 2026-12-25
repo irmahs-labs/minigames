@@ -2,14 +2,14 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { STORAGE_KEY, loadScales, saveScales } from "./state";
 
-const DEFAULTS = { first: "major", second: "bayati", size: null, tune: [] };
+const DEFAULTS = { first: "major", second: null, size: null, tune: [] };
 
 const store = (json: string) => window.localStorage.setItem(STORAGE_KEY, json);
 
 describe("what Scales keeps", () => {
   beforeEach(() => window.localStorage.clear());
 
-  it("starts on Western major and Maqam Bayati, with no tune", () => {
+  it("starts on Western major by itself, with no tune", () => {
     expect(loadScales()).toEqual(DEFAULTS);
   });
 

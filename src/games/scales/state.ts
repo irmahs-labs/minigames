@@ -9,7 +9,8 @@ import { NOTES, SIZES } from "./scales";
 import { MAX_GAP, MAX_TUNE } from "./tune";
 
 /**
- * What Scales keeps in this browser's localStorage: the two scales picked,
+ * What Scales keeps in this browser's localStorage: the scale on the piano,
+ * the one it is compared with if any,
  * how many notes the lists are narrowed to, and the tune last played. Nothing
  * leaves the browser.
  */
@@ -19,7 +20,8 @@ const SCALE_IDS = SCALES.map(({ id }) => id);
 
 const savedSchema = z.object({
   first: withFallback(z.enum(SCALE_IDS), "major"),
-  second: withFallback(z.enum(SCALE_IDS), "bayati"),
+  /** The scale added to compare, or null for the first by itself. */
+  second: withFallback(z.nullable(z.enum(SCALE_IDS)), null),
   /** How many notes the lists are narrowed to, or null for them all. */
   size: withFallback(z.nullable(z.literal(SIZES)), null),
   tune: withFallback(
@@ -41,7 +43,7 @@ export type Saved = Readonly<z.infer<typeof savedSchema>>;
 export const loadScales = (): Saved =>
   readStored(STORAGE_KEY, savedSchema, () => ({
     first: "major",
-    second: "bayati",
+    second: null,
     size: null,
     tune: [],
   }));

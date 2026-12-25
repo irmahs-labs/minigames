@@ -2476,6 +2476,10 @@ a:hover {
 .scales__pick--country {
   flex: 0 1 150px;
 }
+.scales__remove {
+  flex: none;
+  padding-inline: 12px;
+}
 /* The number over its name, so all five fit across a phone */
 .scales__sizes {
   margin: 0;
@@ -2499,38 +2503,103 @@ a:hover {
   border: 0;
   min-width: 0;
 }
-/* Sheet music: a clef, then eight notes, over five lines that run the whole
-   way across. Each note's key or name sits right under it. */
+/* Sheet music: a clef, then eight columns of notes, over five lines that run
+   the whole way across. Each note's key or name sits right under it. Two
+   scales compared have a staff each, one over the other, each under its name. */
 .staff {
   --staff: 120px;
+  --name: 0px;
+  --clef: 48px;
   position: relative;
   display: grid;
-  grid-template-columns: 48px repeat(8, minmax(0, 1fr));
+  grid-template-columns: var(--clef) repeat(8, minmax(0, 1fr));
   gap: 0 4px;
+}
+.staff[data-staves="2"] {
+  --name: 24px;
 }
 /* A name used twice, mi♭ and mi, takes a ninth key, and one more when the
    other scale uses another name twice */
 .staff[data-columns="9"] {
-  grid-template-columns: 48px repeat(9, minmax(0, 1fr));
+  grid-template-columns: var(--clef) repeat(9, minmax(0, 1fr));
 }
 .staff[data-columns="10"] {
-  grid-template-columns: 48px repeat(10, minmax(0, 1fr));
+  grid-template-columns: var(--clef) repeat(10, minmax(0, 1fr));
+}
+.staff__staves {
+  grid-column: 1;
+}
+/* The first is drawn from the top, the second under it */
+.staff__stave {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--name) + var(--staff));
+  padding-top: var(--name);
+  pointer-events: none;
+}
+.staff__stave + .staff__stave {
+  top: calc(var(--name) + var(--staff));
+}
+.staff__name {
+  position: absolute;
+  top: 0;
+  left: 0;
+  font: 600 14px/24px var(--display);
 }
 .staff__lines {
   position: absolute;
-  inset: 0 0 auto;
+  bottom: 0;
+  left: 0;
   width: 100%;
   height: var(--staff);
   color: var(--text-muted);
-  pointer-events: none;
 }
-.staff__clef,
+.staff__clef {
+  position: relative;
+  display: block;
+  width: var(--clef);
+  height: var(--staff);
+  overflow: visible;
+}
+/* As wide as its drawing at the staff's own scale, so a note stays on its line
+   in a column of any width */
 .staff__note {
   position: relative;
   display: block;
-  width: 100%;
+  width: calc(var(--staff) * 44 / 92);
   height: var(--staff);
+  margin: var(--name) 0 0 50%;
+  translate: -50% 0;
   overflow: visible;
+  transition: opacity 0.25s;
+}
+.staff__note[data-motion="hidden"] {
+  opacity: 0;
+}
+/* A note played leaves its key and drifts up to its line, like a bubble */
+.staff__note[data-motion="float"] {
+  --rise: calc(var(--staff) * 0.6 + 24px);
+  animation: staff-float 0.75s cubic-bezier(0.22, 0.8, 0.36, 1) backwards;
+  pointer-events: none;
+}
+/* The upper staff is one staff further from the keys */
+.staff[data-staves="2"] .staff__note[data-motion="float"]:first-child {
+  --rise: calc(var(--staff) * 1.6 + var(--name) + 24px);
+}
+@keyframes staff-float {
+  from {
+    opacity: 0;
+    transform: translate(0, var(--rise)) rotate(-14deg) scale(0.6);
+  }
+  25% {
+    opacity: 1;
+  }
+  40% {
+    transform: translate(8px, calc(var(--rise) * 0.55)) rotate(10deg);
+  }
+  72% {
+    transform: translate(-5px, calc(var(--rise) * 0.16)) rotate(-6deg);
+  }
 }
 .staff__halo {
   fill: var(--selected);
@@ -2575,41 +2644,32 @@ a:hover {
 .scales-key[data-lit] .staff__halo {
   opacity: 1;
 }
-/* A note the scale leaves out: its place is kept, so the two rows line up */
+/* A note no scale on the piano has: its place is kept, so do re mi lines up */
 .scales-key:disabled {
   opacity: 1;
 }
 .scales-key:disabled .scales-key__bar {
-  gap: 4px;
   border: var(--stroke-panel) dashed var(--outline-soft);
   background: none;
   color: var(--text-muted);
 }
-.scales-key__accidental,
-.scales-key__cents {
-  height: 1.1em;
+/* What is written under a key's name: its sign, or one for each staff, in the
+   same order, when the two scales part ways on it */
+.scales-key__marks {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.scales-key__marks > * {
+  min-height: 18px;
+  display: grid;
+  place-items: center;
 }
 .scales-key__cents {
-  margin-top: 4px;
   font: 700 13px/1.1 var(--body);
   font-variant-numeric: tabular-nums;
-}
-/* The dot on a note the two scales don't share, and in the line that says so */
-.scales-key[data-differs] .scales-key__bar::after,
-.scales__dot {
-  content: "";
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: currentColor;
-}
-.scales-key[data-differs] .scales-key__bar::after {
-  position: absolute;
-  bottom: 12px;
-}
-.scales__dot {
-  display: inline-block;
-  margin-right: 8px;
 }
 .scales__sheet {
   display: flex;
@@ -2618,7 +2678,8 @@ a:hover {
 }
 .scales__sheet .staff {
   --staff: 88px;
-  grid-template-columns: 30px repeat(8, minmax(0, 1fr));
+  --clef: 30px;
+  grid-template-columns: var(--clef) repeat(8, minmax(0, 1fr));
   gap: 0 2px;
 }
 .scales__noted {
@@ -2628,20 +2689,20 @@ a:hover {
 @media (max-width: 600px) {
   .staff {
     --staff: 96px;
-    grid-template-columns: 30px repeat(8, minmax(0, 1fr));
+    --clef: 30px;
     gap: 0 3px;
   }
-  .staff[data-columns="9"] {
-    grid-template-columns: 26px repeat(9, minmax(0, 1fr));
-    gap: 0 2px;
-  }
+  .staff[data-columns="9"],
   .staff[data-columns="10"] {
-    grid-template-columns: 26px repeat(10, minmax(0, 1fr));
+    --clef: 26px;
     gap: 0 2px;
   }
-  /* The two lists share a line, wide enough to read, and Listen has its own */
+  /* The two lists share a line, wide enough to read */
+  .scales__head {
+    flex-wrap: nowrap;
+  }
   .scales__pick {
-    flex: 1 1 50%;
+    flex: 1 1 0;
     max-width: none;
   }
   .field.scales__pick {
@@ -2666,8 +2727,12 @@ a:hover {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .scales-key__bar {
+  .scales-key__bar,
+  .staff__note {
     transition: none;
+  }
+  .staff__note[data-motion="float"] {
+    animation: none;
   }
 }
 

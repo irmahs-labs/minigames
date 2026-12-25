@@ -1,4 +1,5 @@
-import type { Note } from "./scales";
+import { chordOf, keyFor } from "./scales";
+import type { Key, Note } from "./scales";
 
 /**
  * A tune as the keys played and the time between them, never as pitches: so
@@ -17,11 +18,8 @@ export const MAX_TUNE = 32;
 /** A longer pause, such as to think, is kept this short. */
 export const MAX_GAP = 1500;
 
-/** Time between two notes of a scale played by itself. */
-export const SCALE_GAP = 380;
-
-/** The rest between the first scale and the second when both are played. */
-export const REST = 500;
+/** Time between two notes of a scale, for each to float up to its line. */
+const SCALE_GAP = 480;
 
 export const addNote = (
   tune: Tune,
@@ -49,34 +47,26 @@ export const TWINKLE: Tune = [0, 0, 4, 4, 5, 5, 4, 3, 3, 2, 2, 1, 1, 0].map(
   })
 );
 
-/** Notes one after the other, evenly: a scale going up. */
-export const evenly = (notes: readonly Note[]): Tune =>
-  notes.map(({ degree, twin }) => ({ degree, gap: SCALE_GAP, twin }));
-
-/** The two keyboards: the first scale's, and the second's under it. */
-export type Row = "first" | "second";
-
-/** One note to play: which key of which keyboard, and when from the start. */
-export interface Cue extends Note {
+/** One key to play, and when from the start, in milliseconds. */
+export interface Cue {
   at: number;
-  row: Row;
+  /** Which of the piano's keys, from 0 on the left. */
+  key: number;
 }
 
-/** `tune` on one keyboard, its first note `from` milliseconds in. */
-export const cuesFor = (tune: Tune, row: Row, from = 0): Cue[] => {
-  let at = from;
+/** The scale, or the two together, going up: every key that sounds. */
+export const cuesUp = (keys: readonly Key[]): Cue[] =>
+  keys
+    .flatMap((key, i) => (chordOf(key).length > 0 ? [i] : []))
+    .map((key, i) => ({ at: i * SCALE_GAP, key }));
 
-  return tune.map(({ degree, gap, twin }, i) => {
-    at += i === 0 ? 0 : gap;
+/** A tune on the piano as it is now, in its own rhythm. */
+export const cuesFor = (tune: Tune, keys: readonly Key[]): Cue[] => {
+  let at = 0;
 
-    return { at, degree, row, twin };
+  return tune.map((note, i) => {
+    at += i === 0 ? 0 : note.gap;
+
+    return { at, key: keyFor(keys, note) };
   });
-};
-
-/** One tune on the first keyboard, a rest, then the other on the second. */
-export const cuesForBoth = (first: Tune, second: Tune = first): Cue[] => {
-  const cues = cuesFor(first, "first");
-  const end = cues.at(-1)?.at ?? 0;
-
-  return [...cues, ...cuesFor(second, "second", end + SCALE_GAP + REST)];
 };

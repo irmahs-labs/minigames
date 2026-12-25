@@ -1,23 +1,34 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import type { Scale } from "./catalogue";
-import { frequencyOf } from "./scales";
-import type { Note } from "./scales";
+import { chordOf, frequencyOf } from "./scales";
+import type { Key } from "./scales";
 import { playSounds } from "./sound";
-import type { Cue, Row } from "./tune";
+import type { Cue } from "./tune";
 
 /** How long a key stays lit, in milliseconds. */
-const LIT_MS = 260;
+const LIT_MS = 320;
 
 /** How long the last note rings before the button is ready again. */
-const TAIL_MS = 600;
+const TAIL_MS = 900;
+
+/** This long after the last key, every note comes back to the staff. */
+const PAUSE_MS = 2500;
+
+/** How many times each key's notes have floated up, for those that have. */
+export type Floated = ReadonlyMap<number, number>;
+
+const floatUp = (floated: Floated | null, key: number): Floated =>
+  new Map([...(floated ?? []), [key, (floated?.get(key) ?? 0) + 1]]);
 
 /**
- * Plays notes and lights their keys: one at a time as they are tapped, or a
- * whole run of them. `playing` names the run under way, for its button.
+ * Plays the piano's keys: one at a time as they are tapped, or a whole run of
+ * them. `playing` names the run under way, for its button. `floated` is null
+ * while the staff shows every note; from the first note played, it is the
+ * keys whose notes have floated up to it.
  */
-export const usePlayer = <T extends string>(scales: Record<Row, Scale>) => {
+export const usePlayer = <T extends string>(keys: readonly Key[]) => {
   const [lit, setLit] = useState<Cue | null>(null);
+  const [floated, setFloated] = useState<Floated | null>(null);
   const [playing, setPlaying] = useState<T | null>(null);
   const timers = useRef<number[]>([]);
   const silence = useRef<(() => void) | null>(null);
@@ -38,34 +49,51 @@ export const usePlayer = <T extends string>(scales: Record<Row, Scale>) => {
   const stop = () => {
     halt();
     setLit(null);
+    setFloated(null);
     setPlaying(null);
   };
 
-  /** The cue's sound, or none when its scale leaves the note out. */
-  const soundOf = (cue: Cue) => {
-    const frequency = frequencyOf(scales[cue.row], cue);
+  /** A key's notes, all at once. */
+  const soundsOf = ({ at, key }: Cue) => {
+    const pressed = keys[key];
 
-    return frequency === null ? [] : [{ at: cue.at, frequency }];
+    return pressed
+      ? chordOf(pressed).map((step) => ({ at, frequency: frequencyOf(step) }))
+      : [];
+  };
+
+  /** Lights a key and sends its notes up to the staff. */
+  const show = (cue: Cue) => {
+    setLit(cue);
+    setFloated((before) => floatUp(before, cue.key));
   };
 
   /** The key goes dark, unless another note has lit one since. */
   const dim = (cue: Cue) =>
     setLit((current) => (current === cue ? null : current));
 
-  /** One note now, over whatever tapped notes still ring. */
-  const strike = (row: Row, { degree, twin }: Note) => {
+  /** One key now, over whatever tapped notes still ring. */
+  const strike = (key: number) => {
     if (playing) {
       stop();
     }
 
-    const cue: Cue = { at: 0, degree, row, twin };
+    const cue: Cue = { at: 0, key };
 
-    playSounds(soundOf(cue));
-    setLit(cue);
-    window.setTimeout(() => dim(cue), LIT_MS);
+    // The pause starts over with every key
+    for (const timer of timers.current) {
+      window.clearTimeout(timer);
+    }
+
+    playSounds(soundsOf(cue));
+    show(cue);
+    timers.current = [
+      window.setTimeout(() => dim(cue), LIT_MS),
+      window.setTimeout(() => setFloated(null), PAUSE_MS),
+    ];
   };
 
-  /** A run of notes, or a stop when that run is the one playing. */
+  /** A run of keys, or a stop when that run is the one playing. */
   const toggle = (name: T, cues: readonly Cue[]) => {
     stop();
 
@@ -74,22 +102,26 @@ export const usePlayer = <T extends string>(scales: Record<Row, Scale>) => {
     }
 
     setPlaying(name);
-    silence.current = playSounds(cues.flatMap(soundOf));
+    setFloated(new Map());
+    silence.current = playSounds(cues.flatMap(soundsOf));
 
     for (const cue of cues) {
       timers.current.push(
-        window.setTimeout(() => setLit(cue), cue.at),
+        window.setTimeout(() => show(cue), cue.at),
         window.setTimeout(() => dim(cue), cue.at + LIT_MS)
       );
     }
 
     timers.current.push(
       window.setTimeout(
-        () => setPlaying(null),
+        () => {
+          setPlaying(null);
+          setFloated(null);
+        },
         (cues.at(-1)?.at ?? 0) + TAIL_MS
       )
     );
   };
 
-  return { lit, playing, stop, strike, toggle };
+  return { floated, lit: lit?.key ?? null, playing, stop, strike, toggle };
 };

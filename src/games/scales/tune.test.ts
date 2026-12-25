@@ -1,22 +1,19 @@
 import { describe, expect, it } from "vitest";
 
-import { NOTES, notesOf, scaleOf } from "./scales";
-import {
-  MAX_GAP,
-  MAX_TUNE,
-  TWINKLE,
-  addNote,
-  cuesFor,
-  cuesForBoth,
-  evenly,
-} from "./tune";
+import type { ScaleId } from "./catalogue";
+import { NOTES, keysOf, scaleOf } from "./scales";
+import { MAX_GAP, MAX_TUNE, TWINKLE, addNote, cuesFor, cuesUp } from "./tune";
 import type { Tune } from "./tune";
 
-const key = (degree: number) => ({ degree, twin: null });
+const plain = (degree: number) => ({ degree, twin: null });
+
+/** A scale going up on the piano, or two together. */
+const up = (first: ScaleId, second?: ScaleId) =>
+  cuesUp(keysOf(scaleOf(first), second ? scaleOf(second) : null));
 
 describe("a tune", () => {
   it("keeps each key and the time since the one before, long pauses cut short", () => {
-    const tune = addNote(addNote([], key(0), 200.4), key(4), 60_000);
+    const tune = addNote(addNote([], plain(0), 200.4), plain(4), 60_000);
 
     expect(tune).toEqual([
       { degree: 0, gap: 200, twin: null },
@@ -28,7 +25,7 @@ describe("a tune", () => {
     let tune: Tune = [{ degree: 7, gap: 0, twin: null }];
 
     for (let i = 0; i < MAX_TUNE; i += 1) {
-      tune = addNote(tune, key(1), 100);
+      tune = addNote(tune, plain(1), 100);
     }
 
     expect(tune).toHaveLength(MAX_TUNE);
@@ -44,36 +41,26 @@ describe("the cues", () => {
       { degree: 4, gap: 300, twin: null },
     ];
 
-    expect(cuesFor(tune, "second")).toEqual([
-      { at: 0, degree: 2, row: "second", twin: null },
-      { at: 100, degree: 3, row: "second", twin: null },
-      { at: 400, degree: 4, row: "second", twin: null },
+    expect(cuesFor(tune, keysOf(scaleOf("major"), null))).toEqual([
+      { at: 0, key: 2 },
+      { at: 100, key: 3 },
+      { at: 400, key: 4 },
     ]);
   });
 
-  it("play the first scale, then the second, never over each other", () => {
-    const cues = cuesForBoth(
-      evenly(notesOf(scaleOf("major"))),
-      evenly(notesOf(scaleOf("gong")))
-    );
+  it("climb the piano evenly, past the keys that stay silent", () => {
+    const gaps = up("yu").map(({ at }, i, cues) => at - (cues[i - 1]?.at ?? 0));
 
-    const second = cues.filter(({ row }) => row === "second");
-
-    expect(cues).toHaveLength(14);
-    expect(second.map(({ degree }) => degree)).toEqual([0, 1, 2, 4, 5, 7]);
-    expect(second[0]?.at).toBeGreaterThan(cues[7]?.at ?? 0);
-  });
-
-  it("climb a scale evenly, skipping what it leaves out", () => {
-    const at = cuesFor(evenly(notesOf(scaleOf("yu"))), "first").map(
-      (cue) => cue.at
-    );
-
-    expect(at).toEqual([0, 380, 760, 1140, 1520, 1900]);
+    expect(up("yu").map(({ key }) => key)).toEqual([0, 2, 3, 4, 6, 7]);
+    expect(new Set(gaps.slice(1)).size).toBe(1);
+    // Together, a key sounds when either scale has it
+    expect(up("yu", "gong").map(({ key }) => key)).toEqual([
+      0, 1, 2, 3, 4, 5, 6, 7,
+    ]);
   });
 
   it("have nothing to play for an empty tune", () => {
-    expect(cuesForBoth([])).toEqual([]);
+    expect(cuesFor([], keysOf(scaleOf("major"), null))).toEqual([]);
   });
 });
 

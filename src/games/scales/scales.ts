@@ -50,43 +50,16 @@ const nearest = (heights: readonly number[], target: number): number => {
   return gaps.indexOf(Math.min(...gaps));
 };
 
-/**
- * How high a scale sits a note, in semitones above the low do, or null when
- * it leaves it out. A note played on another scale, with no twin, takes the
- * nearer of two to the reference.
- */
-export const stepOf = (scale: Scale, { degree, twin }: Note): number | null => {
-  const heights = heightsOf(scale.steps[degree]);
-
-  const which =
-    heights.length > 1 ? (twin ?? nearest(heights, REFERENCE[degree] ?? 0)) : 0;
-
-  return heights[which] ?? null;
-};
-
-/** The notes a scale has, going up. */
-export const notesOf = (scale: Scale): Note[] =>
-  scale.steps.flatMap((step, degree): Note[] => {
-    const { length } = heightsOf(step);
-
-    if (length === 0) {
-      return [];
-    }
-
-    return length === 1
-      ? [{ degree, twin: null }]
-      : [
-          { degree, twin: 0 },
-          { degree, twin: 1 },
-        ];
-  });
+/** How high each of a scale's notes is, going up, in semitones. */
+export const stepsOf = (scale: Scale): number[] =>
+  scale.steps.flatMap((step) => [...heightsOf(step)]);
 
 export const SIZES = [5, 6, 7, 8] as const;
 
 export type Size = (typeof SIZES)[number];
 
 /** How many notes a scale has before the high do comes round again. */
-export const sizeOf = (scale: Scale): number => notesOf(scale).length - 1;
+export const sizeOf = (scale: Scale): number => stepsOf(scale).length - 1;
 
 /** The scales of that many notes, or all of them. */
 export const scalesOf = (size: Size | null) =>
@@ -97,12 +70,9 @@ const LOW_DO = 261.6256;
 
 const SEMITONES_IN_OCTAVE = 12;
 
-/** How high a scale's note is, in hertz, or null when it leaves it out. */
-export const frequencyOf = (scale: Scale, note: Note): number | null => {
-  const step = stepOf(scale, note);
-
-  return step === null ? null : LOW_DO * 2 ** (step / SEMITONES_IN_OCTAVE);
-};
+/** A height in semitones above the low do, in hertz. */
+export const frequencyOf = (step: number): number =>
+  LOW_DO * 2 ** (step / SEMITONES_IN_OCTAVE);
 
 export type Accidental =
   | "flat"
@@ -143,19 +113,16 @@ export const accidentalOf = (
   return sign === null && twin === 1 ? "natural" : sign;
 };
 
-/** One place in a row of keys. */
+/** Where one scale's note is on the staff, over a key of the piano. */
 export interface Place extends Note {
-  /** How high its note sits, or null when there is none. */
+  /** How high it sits, or null when there is none. */
   step: number | null;
   /** No note, and none missing: only the other scale uses the name twice. */
   spare: boolean;
 }
 
-/**
- * A scale's row of keys beside another's, so the same names line up: a key
- * for each of the eight notes, two where either scale uses a name twice.
- */
-export const rowOf = (scale: Scale, other: Scale): Place[] =>
+/** A scale's places beside another's, so the same names line up. */
+const rowOf = (scale: Scale, other: Scale): Place[] =>
   REFERENCE.flatMap((_, degree): Place[] => {
     const mine = heightsOf(scale.steps[degree]);
     const theirs = heightsOf(other.steps[degree]);
@@ -181,18 +148,83 @@ export const rowOf = (scale: Scale, other: Scale): Place[] =>
       : [only, spare];
   });
 
+/** A key of the piano, and the note of each scale over it. */
+export interface Key extends Note {
+  places: readonly Place[];
+}
+
+/**
+ * The one piano's keys, for one scale or for two compared: a key for each of
+ * the eight notes, two where a scale uses a name twice. A key plays every
+ * scale's note of that name together.
+ */
+export const keysOf = (scale: Scale, other: Scale | null): Key[] => {
+  const rows = other
+    ? [rowOf(scale, other), rowOf(other, scale)]
+    : [rowOf(scale, scale)];
+
+  const [first = []] = rows;
+
+  return first.map(({ degree }, i) => {
+    const isLow = first[i + 1]?.degree === degree;
+    const isHigh = first[i - 1]?.degree === degree;
+
+    const places = rows.flatMap((row) => row.slice(i, i + 1));
+
+    if (isLow) {
+      return { degree, places, twin: 0 };
+    }
+
+    return { degree, places, twin: isHigh ? 1 : null };
+  });
+};
+
 /** Closer than this, in semitones, two notes sound the same. */
 const SAME = 0.05;
 
-/** Whether each key of `scale`'s row sounds unlike the one across from it. */
-export const differences = (scale: Scale, other: Scale): boolean[] => {
-  const across = rowOf(other, scale);
+/** What a key sounds: a height for each scale, or one where they agree. */
+export const chordOf = ({ places }: Key): number[] => {
+  const steps = places.flatMap(({ step }) => (step === null ? [] : [step]));
 
-  return rowOf(scale, other).map(({ step }, i) => {
-    const theirs = across[i]?.step ?? null;
+  return steps.filter(
+    (step, i) =>
+      !steps.slice(0, i).some((other) => Math.abs(step - other) < SAME)
+  );
+};
 
-    return step === null || theirs === null
-      ? step !== theirs
-      : Math.abs(step - theirs) > SAME;
+/** Whether the two scales part ways on a key. */
+export const differs = (key: Key): boolean =>
+  key.places.length > 1 &&
+  !(
+    key.places.every(({ step }) => step === null) ||
+    (key.places.every(({ step }) => step !== null) && chordOf(key).length === 1)
+  );
+
+/**
+ * The key that plays a note of a tune, which may have been played on other
+ * scales, with other keys: the same one of a doubled name, or else the one
+ * the first scale to have the note plays it on.
+ */
+export const keyFor = (keys: readonly Key[], { degree, twin }: Note) => {
+  const named = keys.flatMap((key, i) => (key.degree === degree ? [i] : []));
+
+  const played = named.filter((i) =>
+    keys[i]?.places.some(({ step }) => step !== null)
+  );
+
+  const theFirsts = played.filter((i) => keys[i]?.places[0]?.step !== null);
+  const likely = theFirsts.length > 0 ? theFirsts : played;
+
+  const heights = likely.map((i) => {
+    const key = keys[i];
+
+    return (key && chordOf(key)[0]) ?? 0;
   });
+
+  return (
+    (named.length > 1 && twin !== null ? named[twin] : undefined) ??
+    likely[nearest(heights, REFERENCE[degree] ?? 0)] ??
+    named[0] ??
+    0
+  );
 };
