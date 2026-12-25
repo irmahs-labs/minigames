@@ -78,6 +78,8 @@ Ouk Chaktrang (`src/games/ouk-chaktrang/`, at `/ouk-chaktrang`) is Cambodian che
 
 The Magic 8 Ball (`src/games/magic-8-ball/`, at `/magic-8-ball`) came from the Book of Shadows on Realms. The ball's physics, its 3D turning and the shake detection are plain functions in `eight-ball.ts`, with tests; the page is `magic-8-ball.tsx`. Its twenty answers carry their words in both languages (`text: { en, fr }`), and the page's own words are in its `COPY`, as every game's are. The ball's colours (`--ball`, `--ball-liquid`, `--ball-die`) are artwork, the same in both themes.
 
+Scales (`src/games/scales/`, at `/scales`) is two rows of the same eight notes, do to do, a scale each, to listen to, play and compare. `scales.ts` is the ten scales, each as semitones above the low do (middle C), with what two of them don't share (`differences`) and the ♭ or ♯ of a note against major's; French calls ti "si". `tune.ts` keeps what the visitor plays as keys and the time between them, never as pitches, so one tune plays on any scale. `use-player.ts` sounds the notes and lights their keys, `sound.ts` makes them with the Web Audio API, no file. A key plays as it is pressed once the browser lets sound out (`isAwake`), and on its click before that, since a touch only wakes the sound as it ends. The computer keys go by where they sit (`event.code`), so they work on AZERTY. The scales picked and the tune are in `localStorage` (`state.ts`).
+
 Do You Know Your UI Components? moved to Tools in December 2026 (irmahs-labs/tools#28), beside Dev Flashcards: it is a way to learn rather than a game. The server sends `/ui-components` there for good (a 301 to `https://tools.irmahs.dev/ui-components`, in `server/app.ts`), so old links still work.
 
 ## Names

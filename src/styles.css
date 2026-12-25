@@ -2434,6 +2434,143 @@ a:hover {
   }
 }
 
+/* ---------- Scales ---------- */
+.scales,
+.scales__tune {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 20px 12px 12px;
+}
+.scales__tune {
+  gap: 16px;
+}
+.scales__title {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.15;
+}
+.scales__row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.scales__head,
+.scales__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.scales__head {
+  flex-wrap: nowrap;
+}
+.scales__head .btn {
+  flex: none;
+}
+.scales__pick {
+  flex: 0 1 260px;
+  min-width: 0;
+  color: inherit;
+  font-family: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.scales__about {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.scales__keys {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+}
+/* The bars of a xylophone: each a little shorter than the one before it
+   (its height comes from scales-screen.tsx) */
+.scales-key {
+  position: relative;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: var(--line);
+  border-radius: var(--radius-field);
+  background: var(--raised);
+  font: 600 18px/1.1 var(--display);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background 0.12s;
+}
+@media (hover: hover) {
+  .scales-key:hover {
+    background: var(--raised-hover);
+  }
+}
+/* The note sounding now */
+.scales-key[data-lit] {
+  background: var(--selected);
+  color: var(--on-selected);
+  transform: translateY(2px);
+}
+.scales-key__accidental {
+  height: 1.1em;
+}
+/* The dot on a note the two scales don't share, and in the line that says so */
+.scales-key[data-differs]::after,
+.scales__dot {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.scales-key[data-differs]::after {
+  position: absolute;
+  bottom: 9px;
+}
+.scales__dot {
+  display: inline-block;
+  margin-right: 8px;
+}
+.scales__notes {
+  min-height: 34px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.scales__notes li {
+  padding: 4px 10px;
+  border: 1.5px solid var(--outline-soft);
+  border-radius: var(--radius-field);
+  background: var(--raised);
+  font: 600 14px/1.4 var(--display);
+}
+@media (max-width: 600px) {
+  .scales__keys {
+    gap: 3px;
+  }
+  .scales-key {
+    font-size: 15px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scales-key {
+    transition: none;
+  }
+}
+
 /* ── Cute Matcha craft rules v3 (December 2026) ── */
 /* Rule 25: when an icon changes, the old one blurs and shrinks away while the
    new one sharpens in, stacked in one box so the label never moves */

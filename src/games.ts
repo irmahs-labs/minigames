@@ -6,6 +6,7 @@ import {
   MagicEightBallIcon,
   OukChaktrangIcon,
   QuizzesIcon,
+  ScalesIcon,
   SuperTicTacToeIcon,
   WheelIcon,
 } from "./components/app-icons";
@@ -176,6 +177,21 @@ export const GAMES: readonly Game[] = [
     legend: "magic-8-ball.exe",
     name: { en: "Magic 8 Ball", fr: "Boule magique" },
     slug: "magic-8-ball",
+  },
+  {
+    Icon: ScalesIcon,
+    ...screenOf(() => import("./games/scales/scales-screen")),
+    blurb: {
+      en: "Do re mi, but not always the same mi. Listen, play and compare.",
+      fr: "Do ré mi, mais pas toujours le même mi. Écoutez, jouez et comparez.",
+    },
+    categories: {
+      kind: KIND.toy,
+      players: PLAYERS.solo,
+    },
+    legend: "scales.exe",
+    name: { en: "Scales", fr: "Gammes" },
+    slug: "scales",
   },
   {
     Icon: QuizzesIcon,
