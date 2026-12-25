@@ -82,9 +82,9 @@ const SEVEN_EQUAL = [
  * - and measured or notated tunings from the Scala archive
  *   (huygens-fokker.org/scala), by their names there: slendro_av, the average
  *   of 30 gamelans (Surjodiningrat, 1993), pelog_av, the average of 39
- *   (Kunst, 1949), bem and barang being its notes 1 2 3 5 6 and 2 3 5 6 7,
- *   sur_degung, selisir3, tranh, ho_mai_nhi, vong, burma3, chahargah2,
- *   segah2, xylophone3, savas_diat, savas_chrom and scotbag4.
+ *   (Kunst, 1949), bem being its notes 1 2 3 5 6, sur_degung, selisir3,
+ *   tranh, ho_mai_nhi, vong, burma3, chahargah2, segah2, xylophone3,
+ *   savas_diat, savas_chrom and scotbag4.
  */
 export const SCALES = [
   {
@@ -116,16 +116,6 @@ export const SCALES = [
     id: "harmonic-minor",
     name: { en: "Harmonic minor", fr: "Mineure harmonique" },
     steps: [0, 2, 3, 5, 7, 8, 11, 12],
-  },
-  {
-    about: {
-      en: "Starts out minor, ends like major.",
-      fr: "Commence en mineur, finit comme la majeure.",
-    },
-    country: "western",
-    id: "melodic-minor",
-    name: { en: "Melodic minor", fr: "Mineure mélodique" },
-    steps: [0, 2, 3, 5, 7, 9, 11, 12],
   },
   {
     about: {
@@ -179,16 +169,6 @@ export const SCALES = [
   },
   {
     about: {
-      en: "The most unsettled mode: even its sol is lowered.",
-      fr: "Le mode le plus instable : même son sol est abaissé.",
-    },
-    country: "western",
-    id: "locrian",
-    name: { en: "Locrian", fr: "Locrien" },
-    steps: [0, 1, 3, 5, 6, 8, 10, 12],
-  },
-  {
-    about: {
       en: "Mixolydian with both tis, so jazz players land on the beat.",
       fr: "Le mixolydien avec ses deux si, pour que les jazzmen retombent sur le temps.",
     },
@@ -209,16 +189,6 @@ export const SCALES = [
   },
   {
     about: {
-      en: "The same pattern begun on the half step, tenser from the start.",
-      fr: "Le même motif, commencé par le demi-ton : plus tendu dès le début.",
-    },
-    country: "western",
-    id: "half-whole",
-    name: { en: "Half–whole", fr: "Demi-ton–ton" },
-    steps: [0, 1, [3, 4], 6, 7, 9, 10, 12],
-  },
-  {
-    about: {
       en: "Five notes and a sixth, the blue note, squeezed in just before sol.",
       fr: "Cinq notes et une sixième, la blue note, glissée juste avant le sol.",
     },
@@ -226,16 +196,6 @@ export const SCALES = [
     id: "blues",
     name: { en: "Blues", fr: "Blues" },
     steps: [0, null, 3, 5, [6, 7], null, 10, 12],
-  },
-  {
-    about: {
-      en: "The sunnier blues: its blue note slides up into mi.",
-      fr: "Le blues côté soleil : sa blue note glisse vers le mi.",
-    },
-    country: "western",
-    id: "major-blues",
-    name: { en: "Major blues", fr: "Blues majeure" },
-    steps: [0, 2, [3, 4], null, 7, 9, null, 12],
   },
   {
     about: {
@@ -519,16 +479,6 @@ export const SCALES = [
   },
   {
     about: {
-      en: "Pelog’s notes 2 3 5 6 7, begun on 2.",
-      fr: "Les notes 2 3 5 6 7 du pelog, en partant du 2.",
-    },
-    country: "indonesia",
-    id: "pelog-barang",
-    name: { en: "Pelog barang", fr: "Pelog barang" },
-    steps: [0, 1.5, null, 5.5, 6.65, 8.3, null, 12],
-  },
-  {
-    about: {
       en: "Pelog bem moved to the nearest piano keys. Compare the two to hear what is lost.",
       fr: "Le pelog bem ramené aux touches du piano. Comparez les deux pour entendre ce qui se perd.",
     },
@@ -566,17 +516,6 @@ export const SCALES = [
     id: "selisir",
     name: { en: "Pelog selisir (Bali)", fr: "Pelog selisir (Bali)" },
     steps: [0, 1.48, 2.69, null, 6.39, 7.63, null, 12],
-  },
-  {
-    about: {
-      en: "The same notes as Western major, under their Indian names.",
-      fr: "Les mêmes notes que la majeure occidentale, sous leurs noms indiens.",
-    },
-    country: "india",
-    id: "bilawal",
-    name: { en: "Bilawal", fr: "Bilawal" },
-    names: SARGAM,
-    steps: [0, 2, 4, 5, 7, 9, 11, 12],
   },
   {
     about: {

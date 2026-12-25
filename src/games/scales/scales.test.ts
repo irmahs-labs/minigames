@@ -44,13 +44,11 @@ const IN_TONAL: Partial<Record<ScaleId, string>> = {
   bebop: "bebop",
   bhairav: "double harmonic major",
   bhairavi: "phrygian",
-  bilawal: "major",
   blues: "minor blues",
   dorian: "dorian",
   egyptian: "double harmonic major",
   gong: "major pentatonic",
   gyemyeonjo: "minor pentatonic",
-  "half-whole": "half-whole diminished",
   "harmonic-minor": "harmonic minor",
   hijaz: "phrygian dominant",
   hirajoshi: "hirajoshi",
@@ -60,12 +58,9 @@ const IN_TONAL: Partial<Record<ScaleId, string>> = {
   jue: "malkos raga",
   "lai-sutsanaen": "ritusen",
   "lai-yai": "minor pentatonic",
-  locrian: "locrian",
   lydian: "lydian",
   major: "major",
-  "major-blues": "major blues",
   malkauns: "malkos raga",
-  "melodic-minor": "melodic minor",
   minyo: "minor pentatonic",
   mixolydian: "mixolydian",
   "miyako-bushi": "kumoijoshi",
@@ -134,7 +129,6 @@ describe("the scales", () => {
     expect(scalesOf(6).map(({ id }) => id)).toEqual([
       "minor-hexatonic",
       "blues",
-      "major-blues",
       "whole-tone",
       "ryukyu",
     ]);
@@ -158,7 +152,7 @@ describe("the scales", () => {
   it("name their eight notes in both languages, or in their own", () => {
     expect(NOTE_NAMES.en.join(" ")).toBe("do re mi fa sol la ti do");
     expect(NOTE_NAMES.fr.join(" ")).toBe("do ré mi fa sol la si do");
-    expect(namesOf(scaleOf("bilawal"), "en").join(" ")).toBe(
+    expect(namesOf(scaleOf("bhairav"), "en").join(" ")).toBe(
       "sa re ga ma pa dha ni sa"
     );
   });
@@ -238,15 +232,15 @@ describe("the piano", () => {
 
   it("has two keys for a name used twice, each scale's note on its own", () => {
     // Dorian's mi♭ goes with mi♭, major's mi with mi
-    expect(piano("dorian", "half-whole").map(chordOf).slice(2, 4)).toEqual([
+    expect(piano("dorian", "spanish-eight").map(chordOf).slice(2, 4)).toEqual([
       [3],
       [4],
     ]);
-    expect(piano("major", "half-whole").map(chordOf).slice(2, 4)).toEqual([
+    expect(piano("major", "spanish-eight").map(chordOf).slice(2, 4)).toEqual([
       [3],
       [4],
     ]);
-    expect(piano("bebop", "half-whole")).toHaveLength(NOTES + 2);
+    expect(piano("bebop", "spanish-eight")).toHaveLength(NOTES + 2);
   });
 });
 
@@ -260,8 +254,8 @@ describe("a tune's note", () => {
     // Plain ti takes the plain one
     expect(keyFor(piano("bebop"), note(6))).toBe(7);
     // The first scale's own mi, when only the second has two
-    expect(keyFor(piano("dorian", "half-whole"), note(2))).toBe(2);
-    expect(keyFor(piano("major", "half-whole"), note(2))).toBe(3);
+    expect(keyFor(piano("dorian", "spanish-eight"), note(2))).toBe(2);
+    expect(keyFor(piano("major", "spanish-eight"), note(2))).toBe(3);
     // A key that stays silent is still a key
     expect(keyFor(piano("gong"), note(3))).toBe(3);
   });
@@ -273,7 +267,7 @@ describe("two scales", () => {
     expect(differing("major", "lydian")).toEqual(["fa"]);
     // A note only one of them has counts too
     expect(differing("major", "gong")).toEqual(["fa", "ti"]);
-    expect(differing("major", "bilawal")).toEqual([]);
+    expect(differing("major", "arakk-kar")).toEqual([]);
     expect(differing("gong", "pinpeat")).toEqual([]);
     expect(differing("major", "bebop")).toEqual(["ti"]);
   });

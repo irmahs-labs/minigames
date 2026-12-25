@@ -27,9 +27,9 @@ describe("what Scales keeps", () => {
 
   it("drops only the part that is damaged", () => {
     store(
-      '{"first":"bagpipes","second":"locrian","size":9,"tune":[{"degree":12}]}'
+      '{"first":"bagpipes","second":"lydian","size":9,"tune":[{"degree":12}]}'
     );
-    expect(loadScales()).toEqual({ ...DEFAULTS, second: "locrian" });
+    expect(loadScales()).toEqual({ ...DEFAULTS, second: "lydian" });
 
     store("nonsense{");
     expect(loadScales()).toEqual(DEFAULTS);
