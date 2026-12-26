@@ -4,6 +4,8 @@ import { Icon } from "../../lib/icon";
 import { LOCALES, useCopy, useLanguage } from "../../lib/language";
 import { COUNTRIES } from "./catalogue";
 import type { CountryId, Scale, ScaleId } from "./catalogue";
+import { SAMPLES, sampleOf } from "./samples";
+import type { SampleId } from "./samples";
 import {
   NOTES,
   NOTE_NAMES,
@@ -24,7 +26,7 @@ import { isAwake } from "./sound";
 import { Staff, StaffNote } from "./staff";
 import type { Motion } from "./staff";
 import { loadScales, saveScales } from "./state";
-import { MAX_GAP, MAX_TUNE, TWINKLE, addNote, cuesFor, cuesUp } from "./tune";
+import { MAX_GAP, MAX_TUNE, addNote, cuesFor, cuesUp } from "./tune";
 import type { Tune } from "./tune";
 import { usePlayer } from "./use-player";
 import type { Floated } from "./use-player";
@@ -42,7 +44,7 @@ const COPY = {
       count === 1
         ? `One note differs: ${notes}.`
         : `${count} notes differ: ${notes}.`,
-    empty: "Play a few notes on the piano and they land here.",
+    empty: "Turn on Record and play the piano, or pick a tune above.",
     first: "Scale",
     high: "high",
     keyboard:
@@ -52,7 +54,12 @@ const COPY = {
     piano: "Piano",
     play: "Play the scale",
     playBoth: "Play both together",
-    playTune: "Play your tune",
+    own: "My recording",
+    ownScale: (scale: string) => `Use its own scale: ${scale}`,
+    playTune: "Play this tune",
+    record: "Record",
+    recorded: (count: number) => `Recording: note ${count} of ${MAX_TUNE}.`,
+    ready: `Recording. Your first note starts a new tune, of up to ${MAX_TUNE} notes.`,
     remove: (scale: string) => `Remove ${scale}`,
     same: "The same scale twice. Pick another one to compare.",
     second: "Second scale",
@@ -61,8 +68,8 @@ const COPY = {
     title: "Pick a scale",
     tonic: "tonic",
     tune: "Your tune",
-    tuneKept: `Change the scale and hear it again. The last ${MAX_TUNE} notes are kept, in this browser only.`,
-    twinkle: "Try Twinkle, Twinkle",
+    tuneKept: "Change the scale and hear it again.",
+    tunes: "Tune",
   },
   fr: {
     add: "Ajouter une gamme à comparer",
@@ -75,7 +82,8 @@ const COPY = {
       count === 1
         ? `Une note diffère : ${notes}.`
         : `${count} notes diffèrent : ${notes}.`,
-    empty: "Jouez quelques notes au piano, elles s’affichent ici.",
+    empty:
+      "Activez Enregistrer et jouez du piano, ou choisissez un air ci-dessus.",
     first: "Gamme",
     high: "aigu",
     keyboard:
@@ -85,7 +93,13 @@ const COPY = {
     piano: "Piano",
     play: "Jouer la gamme",
     playBoth: "Jouer les deux ensemble",
-    playTune: "Jouer votre air",
+    own: "Mon enregistrement",
+    ownScale: (scale: string) => `Utiliser sa gamme : ${scale}`,
+    playTune: "Jouer cet air",
+    record: "Enregistrer",
+    recorded: (count: number) =>
+      `Enregistrement : note ${count} sur ${MAX_TUNE}.`,
+    ready: `Enregistrement en cours. Votre première note commence un nouvel air, de ${MAX_TUNE} notes au plus.`,
     remove: (scale: string) => `Retirer ${scale}`,
     same: "Deux fois la même gamme. Choisissez-en une autre pour comparer.",
     second: "Seconde gamme",
@@ -94,8 +108,8 @@ const COPY = {
     title: "Choisissez une gamme",
     tonic: "tonique",
     tune: "Votre air",
-    tuneKept: `Changez de gamme et réécoutez-le. Les ${MAX_TUNE} dernières notes sont gardées, dans ce navigateur uniquement.`,
-    twinkle: "Essayer « Ah ! vous dirai-je, maman »",
+    tuneKept: "Changez de gamme et réécoutez-le.",
+    tunes: "Air",
   },
 };
 
@@ -365,6 +379,40 @@ const TuneSheet = ({
   );
 };
 
+/** The visitor's own recording, or a tune ready to play. */
+const TunePicker = ({
+  picked,
+  onPick,
+}: {
+  picked: SampleId | null;
+  onPick: (id: SampleId | null) => void;
+}) => {
+  const t = useCopy(COPY);
+  const language = useLanguage();
+
+  const sorted = SAMPLES.toSorted((a, b) =>
+    a.name[language].localeCompare(b.name[language], LOCALES[language])
+  );
+
+  return (
+    <select
+      className="field scales__pick scales__pick--tune"
+      aria-label={t.tunes}
+      value={picked ?? ""}
+      onChange={(event) =>
+        onPick(SAMPLES.find(({ id }) => id === event.target.value)?.id ?? null)
+      }
+    >
+      <option value="">{t.own}</option>
+      {sorted.map(({ id, name }) => (
+        <option key={id} value={id}>
+          {name[language]}
+        </option>
+      ))}
+    </select>
+  );
+};
+
 /** How many notes: penta, hexa, hepta, octa, or all of them. */
 const SizePicker = ({
   size,
@@ -501,20 +549,20 @@ const Scales = () => {
   const names = NOTE_NAMES[language];
   const [picked, setPicked] = useState(loadScales);
   const { size } = picked;
-  const tune: Tune = picked.tune;
+  const sample = picked.sample && sampleOf(picked.sample);
+  const tune: Tune = sample ? sample.tune : picked.tune;
   const first = scaleOf(picked.first);
   const second = picked.second && scaleOf(picked.second);
   const keys = keysOf(first, second);
 
   const { floated, lit, playing, stop, strike, toggle } = usePlayer<Run>(keys);
   const lastTap = useRef(-MAX_GAP);
+  /** Whether keys are noted down, and whether the next is a tune's first. */
+  const [recording, setRecording] = useState<"off" | "ready" | "on">("off");
 
   useEffect(() => saveScales(picked), [picked]);
 
-  const setTune = (next: Tune) =>
-    setPicked((before) => ({ ...before, tune: [...next] }));
-
-  /** Plays a key pressed at `time`, by the page's clock, and notes it down. */
+  /** Plays a key pressed at `time`, by the page's clock, and records it. */
   const tap = (index: number, time: number) => {
     const key = keys[index];
 
@@ -526,10 +574,36 @@ const Scales = () => {
 
     lastTap.current = time;
     strike(index);
-    setPicked((before) => ({
-      ...before,
-      tune: [...addNote(before.tune, key, gap)],
-    }));
+
+    if (recording === "off") {
+      return;
+    }
+
+    const next = addNote(recording === "ready" ? [] : picked.tune, key, gap);
+
+    setPicked((before) => ({ ...before, tune: [...next] }));
+    // A full tune ends the recording
+    setRecording(next.length < MAX_TUNE ? "on" : "off");
+  };
+
+  /** Starts on the visitor's own tune, kept until a first note replaces it. */
+  const record = () => {
+    if (recording !== "off") {
+      setRecording("off");
+
+      return;
+    }
+
+    stop();
+    setPicked((before) => ({ ...before, sample: null }));
+    setRecording("ready");
+  };
+
+  /** Another tune in the panel, or none when the visitor's is cleared. */
+  const showTune = (next: { sample: SampleId | null } | { tune: [] }) => {
+    stop();
+    setRecording("off");
+    setPicked((before) => ({ ...before, ...next }));
   };
 
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
@@ -706,46 +780,71 @@ const Scales = () => {
             {t.tune}
           </h2>
 
-          {tune.length === 0 ? (
+          <div className="scales__actions">
+            <TunePicker
+              picked={picked.sample}
+              onPick={(id) => showTune({ sample: id })}
+            />
+            <button
+              type="button"
+              role="switch"
+              aria-checked={recording !== "off"}
+              className="switch"
+              onClick={record}
+            >
+              <span>{t.record}</span>
+              <span aria-hidden="true" className="switch__track">
+                <span className="switch__thumb" />
+              </span>
+            </button>
+          </div>
+          {recording === "off" ? null : (
+            <p className="hint">
+              {recording === "ready" ? t.ready : t.recorded(tune.length)}
+            </p>
+          )}
+
+          {tune.length === 0 && recording === "off" ? (
+            <p className="scales__about">{t.empty}</p>
+          ) : null}
+          {tune.length > 0 ? (
             <>
-              <p className="scales__about">{t.empty}</p>
-              <div className="scales__actions">
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => setTune(TWINKLE)}
-                >
-                  {t.twinkle}
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <TuneSheet names={names} tune={tune} />
               <div className="scales__actions">
                 <button
                   type="button"
                   className="btn"
                   aria-pressed={playing === "tune"}
-                  onClick={() => toggle("tune", cuesFor(tune, keys))}
+                  onClick={() => {
+                    setRecording("off");
+                    toggle("tune", cuesFor(tune, keys));
+                  }}
                 >
                   <PlayIcon playing={playing === "tune"} />
                   {t.playTune}
                 </button>
-                <button
-                  type="button"
-                  className="btn btn--quiet"
-                  onClick={() => {
-                    stop();
-                    setTune([]);
-                  }}
-                >
-                  {t.clear}
-                </button>
+                {sample && sample.scale !== picked.first ? (
+                  <button
+                    type="button"
+                    className="btn btn--quiet"
+                    onClick={() => pick("first", sample.scale)}
+                  >
+                    {t.ownScale(scaleOf(sample.scale).name[language])}
+                  </button>
+                ) : null}
+                {sample ? null : (
+                  <button
+                    type="button"
+                    className="btn btn--quiet"
+                    onClick={() => showTune({ tune: [] })}
+                  >
+                    {t.clear}
+                  </button>
+                )}
               </div>
+              <TuneSheet names={names} tune={tune} />
               <p className="hint">{t.tuneKept}</p>
             </>
-          )}
+          ) : null}
         </section>
       </div>
     </main>

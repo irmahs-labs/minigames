@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { ScaleId } from "./catalogue";
-import { NOTES, keysOf, scaleOf } from "./scales";
-import { MAX_GAP, MAX_TUNE, TWINKLE, addNote, cuesFor, cuesUp } from "./tune";
+import { keysOf, scaleOf } from "./scales";
+import { MAX_GAP, MAX_TUNE, addNote, cuesFor, cuesUp } from "./tune";
 import type { Tune } from "./tune";
 
 const plain = (degree: number) => ({ degree, twin: null });
@@ -21,7 +21,7 @@ describe("a tune", () => {
     ]);
   });
 
-  it("drops its oldest note once full", () => {
+  it("takes no more notes once full", () => {
     let tune: Tune = [{ degree: 7, gap: 0, twin: null }];
 
     for (let i = 0; i < MAX_TUNE; i += 1) {
@@ -29,7 +29,7 @@ describe("a tune", () => {
     }
 
     expect(tune).toHaveLength(MAX_TUNE);
-    expect(tune.some(({ degree }) => degree === 7)).toBe(false);
+    expect(tune[0]?.degree).toBe(7);
   });
 });
 
@@ -61,14 +61,5 @@ describe("the cues", () => {
 
   it("have nothing to play for an empty tune", () => {
     expect(cuesFor([], keysOf(scaleOf("major"), null))).toEqual([]);
-  });
-});
-
-describe("Twinkle, Twinkle", () => {
-  it("fits in a tune, on the eight keys", () => {
-    expect(TWINKLE.length).toBeLessThanOrEqual(MAX_TUNE);
-    expect(
-      TWINKLE.every(({ degree, gap }) => degree < NOTES && gap <= MAX_GAP)
-    ).toBe(true);
   });
 });

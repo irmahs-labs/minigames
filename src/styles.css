@@ -2494,6 +2494,10 @@ a:hover {
 .scales__pick--country {
   flex: 0 1 150px;
 }
+.scales__tune .scales__pick--tune {
+  flex: 1 1 100%;
+  max-width: none;
+}
 .scales__remove {
   flex: none;
   padding-inline: 12px;

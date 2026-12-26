@@ -215,30 +215,30 @@ describe("the piano", () => {
     }
   });
 
-  it("sounds two scales together, once where they agree", () => {
+  it("sounds both scales' notes, even where they agree", () => {
     const keys = piano("major", "bayati");
 
     expect(keys.map(chordOf)).toEqual([
-      [0],
+      [0, 0],
       [2, 1.5],
       [4, 3],
-      [5],
-      [7],
+      [5, 5],
+      [7, 7],
       [9, 8],
       [11, 10],
-      [12],
+      [12, 12],
     ]);
   });
 
   it("has two keys for a name used twice, each scale's note on its own", () => {
     // Dorian's mi♭ goes with mi♭, major's mi with mi
     expect(piano("dorian", "spanish-eight").map(chordOf).slice(2, 4)).toEqual([
-      [3],
+      [3, 3],
       [4],
     ]);
     expect(piano("major", "spanish-eight").map(chordOf).slice(2, 4)).toEqual([
       [3],
-      [4],
+      [4, 4],
     ]);
     expect(piano("bebop", "spanish-eight")).toHaveLength(NOTES + 2);
   });
