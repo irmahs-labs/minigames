@@ -31,7 +31,10 @@ export const tuneOf = (beat: number, notes: string): Tune => {
  * The tunes to choose from: old ones, free for anyone to play, that stay
  * between the piano's two dos. Their notes and rhythm were read from the MIDI
  * files at flutetunes.com, with Arirang moved up a fourth to fit; Twinkle has
- * the first two lines, and Mo Li Hua its first three. Sarika Keo, a
+ * the first two lines, and Mo Li Hua its first three. Greensleeves has its
+ * verse and the last line of its chorus, its sol as the low do: the low mi that
+ * ends the verse's first line is an octave higher, sol sharp is sol, and the
+ * quick fa sharp between two of them is left out. Sarika Keo, a
  * traditional Khmer song, was read from Sam-Ang Sam and Patricia Shehan
  * Campbell's "Silent Temples, Songful Hearts" (page 77), its re as the low do;
  * the two quick notes that start each "Sarika" go under it there, and are an
@@ -66,6 +69,16 @@ export const SAMPLES = [
       560,
       `6:2 6 5:1.5 6:.5 8 6 5:1.5 3:.5 5 8 6 5:4
        1:2 2 1:1.5 2:.5 3 6 5:1.5 1:.5 2 3 1 2`
+    ),
+  },
+  {
+    id: "greensleeves",
+    name: { en: "Greensleeves", fr: "Greensleeves" },
+    tune: tuneOf(
+      480,
+      `2 4:2 5 6:1.5 7:.5 6 5:2 3 1:1.5 2:.5 3 4:2 2 2:1.5 1:.5 2 3:2 1 6:2
+       2 4:2 5 6:1.5 7:.5 6 5:2 3 1:1.5 2:.5 3 4:1.5 3:.5 2 1:2 1 2:3
+       8:3 8:1.5 7:.5 6 5:2 3 1:1.5 2:.5 3 4:1.5 3:.5 2 1:2 1 2:3`
     ),
   },
   {
