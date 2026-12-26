@@ -182,23 +182,21 @@ export const keysOf = (scale: Scale, other: Scale | null): Key[] => {
 /** Closer than this, in semitones, two notes sound the same. */
 const SAME = 0.05;
 
-/** What a key sounds: a height for each scale, or one where they agree. */
-export const chordOf = ({ places }: Key): number[] => {
-  const steps = places.flatMap(({ step }) => (step === null ? [] : [step]));
+/** What a key sounds: each scale's note, even when it is the same one. */
+export const chordOf = ({ places }: Key): number[] =>
+  places.flatMap(({ step }) => (step === null ? [] : [step]));
 
-  return steps.filter(
-    (step, i) =>
-      !steps.slice(0, i).some((other) => Math.abs(step - other) < SAME)
+/** Whether the two scales part ways on a key: another note, or only one. */
+export const differs = (key: Key): boolean => {
+  const steps = chordOf(key);
+  const [low = 0] = steps;
+
+  return (
+    steps.length > 0 &&
+    (steps.length < key.places.length ||
+      steps.some((step) => Math.abs(step - low) >= SAME))
   );
 };
-
-/** Whether the two scales part ways on a key. */
-export const differs = (key: Key): boolean =>
-  key.places.length > 1 &&
-  !(
-    key.places.every(({ step }) => step === null) ||
-    (key.places.every(({ step }) => step !== null) && chordOf(key).length === 1)
-  );
 
 /**
  * The key that plays a note of a tune, which may have been played on other

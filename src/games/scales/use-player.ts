@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { chordOf, frequencyOf } from "./scales";
+import { frequencyOf } from "./scales";
 import type { Key } from "./scales";
 import { playSounds } from "./sound";
+import type { Sound } from "./sound";
 import type { Cue } from "./tune";
 
 /** How long a key stays lit, in milliseconds. */
@@ -53,14 +54,19 @@ export const usePlayer = <T extends string>(keys: readonly Key[]) => {
     setPlaying(null);
   };
 
-  /** A key's notes, all at once. */
-  const soundsOf = ({ at, key }: Cue) => {
-    const pressed = keys[key];
-
-    return pressed
-      ? chordOf(pressed).map((step) => ({ at, frequency: frequencyOf(step) }))
-      : [];
-  };
+  /** A key's notes, all at once, each scale's in its own voice. */
+  const soundsOf = ({ at, key }: Cue): Sound[] =>
+    (keys[key]?.places ?? []).flatMap(({ step }, i) =>
+      step === null
+        ? []
+        : [
+            {
+              at,
+              frequency: frequencyOf(step),
+              voice: i === 0 ? "first" : "second",
+            },
+          ]
+    );
 
   /** Lights a key and sends its notes up to the staff. */
   const show = (cue: Cue) => {

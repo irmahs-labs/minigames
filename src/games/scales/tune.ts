@@ -12,8 +12,8 @@ export interface TuneNote extends Note {
 
 export type Tune = readonly TuneNote[];
 
-/** Past this many notes, the oldest make room for the new ones. */
-export const MAX_TUNE = 32;
+/** A tune is full at this many notes, and takes no more. */
+export const MAX_TUNE = 64;
 
 /** A longer pause, such as to think, is kept this short. */
 export const MAX_GAP = 1500;
@@ -26,26 +26,16 @@ export const addNote = (
   { degree, twin }: Note,
   gap: number
 ): Tune =>
-  [
-    ...tune,
-    {
-      degree,
-      gap: Math.round(Math.min(MAX_GAP, Math.max(0, gap))),
-      twin,
-    },
-  ].slice(-MAX_TUNE);
-
-const BEAT = 420;
-
-/** "Twinkle, Twinkle, Little Star", an old French tune: its first two lines. */
-export const TWINKLE: Tune = [0, 0, 4, 4, 5, 5, 4, 3, 3, 2, 2, 1, 1, 0].map(
-  (degree, i) => ({
-    degree,
-    // The seventh note of each line is held for two beats
-    gap: i === 7 ? BEAT * 2 : BEAT,
-    twin: null,
-  })
-);
+  tune.length < MAX_TUNE
+    ? [
+        ...tune,
+        {
+          degree,
+          gap: Math.round(Math.min(MAX_GAP, Math.max(0, gap))),
+          twin,
+        },
+      ]
+    : tune;
 
 /** One key to play, and when from the start, in milliseconds. */
 export interface Cue {
