@@ -31,7 +31,11 @@ export const tuneOf = (beat: number, notes: string): Tune => {
  * The tunes to choose from: old ones, free for anyone to play, that stay
  * between the piano's two dos. Their notes and rhythm were read from the MIDI
  * files at flutetunes.com, with Arirang moved up a fourth to fit; Twinkle has
- * the first two lines, and Mo Li Hua its first three.
+ * the first two lines, and Mo Li Hua its first three. Sarika Keo, a
+ * traditional Khmer song, was read from Sam-Ang Sam and Patricia Shehan
+ * Campbell's "Silent Temples, Songful Hearts" (page 77), its re as the low do;
+ * the two quick notes that start each "Sarika" go under it there, and are an
+ * octave higher here.
  */
 export const SAMPLES = [
   {
@@ -122,6 +126,17 @@ export const SAMPLES = [
       420,
       `3 3 4 5 5 4 3 2 1 1 2 3 3:1.5 2:.5 2:2
        3 3 4 5 5 4 3 2 1 1 2 3 2:1.5 1:.5 1:2`
+    ),
+  },
+  {
+    id: "sarika-keo",
+    name: { en: "Sarika Keo (Cambodia)", fr: "Sarika Keo (Cambodge)" },
+    tune: tuneOf(
+      600,
+      `6:.25 6:.25 1:.5 2:.5 4 5:.5 6:.5 1 6:.5 5:.5 4:.5 2:.5 4:.75 4:.25 4:.5
+       6:.25 6:.25 1:.5 2:.5 4 5:.5 6:.5 1 6:.5 5:.5 4:.5 2:.5 4:.75 4:.25 4:.5
+       5:.5 5:.5 6:.5 5 6:.5 1:.5 2:.5 5:.5 3:.5 2:.5
+       1 4 1 2:.75 4:.25 4 4 1 2:.75 4:.25 4:2.5`
     ),
   },
   {
