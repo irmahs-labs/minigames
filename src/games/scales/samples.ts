@@ -54,15 +54,6 @@ export const SAMPLES = [
     ),
   },
   {
-    id: "au-clair-de-la-lune",
-    name: { en: "Au clair de la lune", fr: "Au clair de la lune" },
-    tune: tuneOf(
-      360,
-      `1 1 1 2 3:2 2:2 1 3 2 2 1:4
-       1 1 1 2 3:2 2:2 1 3 2 2 1:4`
-    ),
-  },
-  {
     id: "edo-lullaby",
     name: { en: "Edo Lullaby (Japan)", fr: "Berceuse d’Edo (Japon)" },
     tune: tuneOf(
@@ -104,24 +95,6 @@ export const SAMPLES = [
     ),
   },
   {
-    id: "london-bridge",
-    name: { en: "London Bridge", fr: "London Bridge" },
-    tune: tuneOf(
-      560,
-      `5:.75 6:.25 5:.5 4:.5 3:.5 4:.5 5 2:.5 3:.5 4 3:.5 4:.5 5
-       5:.75 6:.25 5:.5 4:.5 3:.5 4:.5 5 2 5 3:.5 1:1.5`
-    ),
-  },
-  {
-    id: "mary-had-a-little-lamb",
-    name: { en: "Mary Had a Little Lamb", fr: "Mary Had a Little Lamb" },
-    tune: tuneOf(
-      600,
-      `3:.75 2:.25 1:.5 2:.5 3:.5 3:.5 3 2:.5 2:.5 2 3:.5 5:.5 5
-       3:.75 2:.25 1:.5 2:.5 3:.5 3:.5 3:.5 3:.5 2:.5 2:.5 3:.5 2:.5 1:2`
-    ),
-  },
-  {
     id: "mo-li-hua",
     name: { en: "Jasmine Flower (China)", fr: "Fleur de jasmin (Chine)" },
     tune: tuneOf(
@@ -159,18 +132,6 @@ export const SAMPLES = [
       fr: "Ah ! vous dirai-je, maman",
     },
     tune: tuneOf(420, "1 1 5 5 6 6 5:2 4 4 3 3 2 2 1"),
-  },
-  {
-    id: "when-the-saints",
-    name: {
-      en: "When the Saints",
-      fr: "When the Saints",
-    },
-    tune: tuneOf(
-      300,
-      `1 3 4 5:5 1 3 4 5:5 1 3 4 5:2 3:2 1:2 3:2 2:5
-       3 3 2 1:3 1 3:2 5:2 5 4:4 4 3 4 5:2 3:2 1:2 2:2 1`
-    ),
   },
 ] as const satisfies readonly Sample[];
 
