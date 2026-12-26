@@ -220,6 +220,23 @@ a:hover {
   border: var(--line);
   background: var(--raised);
 }
+/* The way back to irmahs.dev: its gecko behind a back arrow */
+.home-link {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 44px;
+  padding: 0 8px 0 10px;
+  border: var(--line);
+  border-radius: 999px;
+  background: var(--raised);
+  color: var(--text);
+}
+.home-link:hover {
+  background: var(--panel);
+  color: var(--text);
+}
 .app-header__home {
   flex: 1 1 0;
   min-width: max-content;
@@ -396,6 +413,7 @@ a:hover {
     display: inline-flex;
   }
   /* The menu button and the game's name share the first row */
+  .app-header:has(.home-link) .app-header__home,
   .app-header:has(.game-menu-button) .app-header__home {
     flex: 1 1 0;
   }
