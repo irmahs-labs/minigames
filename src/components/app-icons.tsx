@@ -224,3 +224,25 @@ export const MagicEightBallIcon = () => (
     />
   </svg>
 );
+
+/** Four bars of a xylophone, each shorter and higher than the last. */
+export const ScalesIcon = () => (
+  <svg aria-hidden="true" width="40" height="40" viewBox="0 0 40 40">
+    <rect
+      x="3"
+      y="3"
+      width="34"
+      height="34"
+      rx="9"
+      fill="#d4dd9c"
+      stroke="var(--text)"
+      strokeWidth="1.5"
+    />
+    <g stroke="#2f3b34" strokeWidth="1.5">
+      <rect x="8.5" y="9" width="5" height="22" rx="1.8" fill="#fff3cf" />
+      <rect x="14.5" y="11" width="5" height="18" rx="1.8" fill="#afc584" />
+      <rect x="20.5" y="13" width="5" height="14" rx="1.8" fill="#fff3cf" />
+      <rect x="26.5" y="15" width="5" height="10" rx="1.8" fill="#afc584" />
+    </g>
+  </svg>
+);

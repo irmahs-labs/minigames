@@ -2434,6 +2434,308 @@ a:hover {
   }
 }
 
+/* ---------- Scales ---------- */
+.scales,
+.scales__tune {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 20px 12px 12px;
+}
+.scales__tune {
+  gap: 16px;
+}
+.scales__title {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.15;
+}
+.scales__row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.scales__head,
+.scales__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.scales__pick {
+  flex: 1 1 200px;
+  width: auto;
+  max-width: 280px;
+  min-width: 0;
+  color: inherit;
+  font-family: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.scales__pick--country {
+  flex: 0 1 150px;
+}
+.scales__remove {
+  flex: none;
+  padding-inline: 12px;
+}
+/* The number over its name, so all five fit across a phone */
+.scales__sizes {
+  margin: 0;
+  padding: 0;
+}
+.scales__sizes .picker__option {
+  min-height: 52px;
+}
+.scales__sizes strong {
+  display: block;
+  font: 600 18px/1.1 var(--display);
+}
+.scales__about {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.scales__keys {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+/* Sheet music: a clef, then eight columns of notes, over five lines that run
+   the whole way across. Each note's key or name sits right under it. Two
+   scales compared have a staff each, one over the other, each under its name. */
+.staff {
+  --staff: 120px;
+  --name: 0px;
+  --clef: 48px;
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--clef) repeat(8, minmax(0, 1fr));
+  gap: 0 4px;
+}
+.staff[data-staves="2"] {
+  --name: 24px;
+}
+/* A name used twice, mi♭ and mi, takes a ninth key, and one more when the
+   other scale uses another name twice */
+.staff[data-columns="9"] {
+  grid-template-columns: var(--clef) repeat(9, minmax(0, 1fr));
+}
+.staff[data-columns="10"] {
+  grid-template-columns: var(--clef) repeat(10, minmax(0, 1fr));
+}
+.staff__staves {
+  grid-column: 1;
+}
+/* The first is drawn from the top, the second under it */
+.staff__stave {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--name) + var(--staff));
+  padding-top: var(--name);
+  pointer-events: none;
+}
+.staff__stave + .staff__stave {
+  top: calc(var(--name) + var(--staff));
+}
+.staff__name {
+  position: absolute;
+  top: 0;
+  left: 0;
+  font: 600 14px/24px var(--display);
+}
+.staff__lines {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: var(--staff);
+  color: var(--text-muted);
+}
+.staff__clef {
+  position: relative;
+  display: block;
+  width: var(--clef);
+  height: var(--staff);
+  overflow: visible;
+}
+/* As wide as its drawing at the staff's own scale, so a note stays on its line
+   in a column of any width */
+.staff__note {
+  position: relative;
+  display: block;
+  width: calc(var(--staff) * 44 / 92);
+  height: var(--staff);
+  margin: var(--name) 0 0 50%;
+  translate: -50% 0;
+  overflow: visible;
+  transition: opacity 0.25s;
+}
+.staff__note[data-motion="hidden"] {
+  opacity: 0;
+}
+/* A note played leaves its key and drifts up to its line, like a bubble */
+.staff__note[data-motion="float"] {
+  --rise: calc(var(--staff) * 0.6 + 24px);
+  animation: staff-float 0.75s cubic-bezier(0.22, 0.8, 0.36, 1) backwards;
+  pointer-events: none;
+}
+/* The upper staff is one staff further from the keys */
+.staff[data-staves="2"] .staff__note[data-motion="float"]:first-child {
+  --rise: calc(var(--staff) * 1.6 + var(--name) + 24px);
+}
+@keyframes staff-float {
+  from {
+    opacity: 0;
+    transform: translate(0, var(--rise)) rotate(-14deg) scale(0.6);
+  }
+  25% {
+    opacity: 1;
+  }
+  40% {
+    transform: translate(8px, calc(var(--rise) * 0.55)) rotate(10deg);
+  }
+  72% {
+    transform: translate(-5px, calc(var(--rise) * 0.16)) rotate(-6deg);
+  }
+}
+.staff__halo {
+  fill: var(--selected);
+  opacity: 0;
+}
+.scales-key {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-field);
+  background: none;
+  color: var(--text);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* The key itself, like a piano's: square at the top, rounded at the end */
+.scales-key__bar {
+  position: relative;
+  height: 104px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 22px;
+  border: var(--line);
+  border-radius: 3px 3px var(--radius-field) var(--radius-field);
+  background: var(--raised);
+  font: 600 18px/1.1 var(--display);
+  transition: background 0.12s;
+}
+@media (hover: hover) {
+  .scales-key:not(:disabled):hover .scales-key__bar {
+    background: var(--raised-hover);
+  }
+}
+/* The note sounding now */
+.scales-key[data-lit]:not(:disabled) .scales-key__bar {
+  background: var(--selected);
+  color: var(--on-selected);
+  transform: translateY(2px);
+}
+.scales-key[data-lit] .staff__halo {
+  opacity: 1;
+}
+/* A note no scale on the piano has: its place is kept, so do re mi lines up */
+.scales-key:disabled {
+  opacity: 1;
+}
+.scales-key:disabled .scales-key__bar {
+  border: var(--stroke-panel) dashed var(--outline-soft);
+  background: none;
+  color: var(--text-muted);
+}
+/* What is written under a key's name: its sign, or one for each staff, in the
+   same order, when the two scales part ways on it */
+.scales-key__marks {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.scales-key__marks > * {
+  min-height: 18px;
+  display: grid;
+  place-items: center;
+}
+.scales-key__cents {
+  font: 700 13px/1.1 var(--body);
+  font-variant-numeric: tabular-nums;
+}
+.scales__sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.scales__sheet .staff {
+  --staff: 88px;
+  --clef: 30px;
+  grid-template-columns: var(--clef) repeat(8, minmax(0, 1fr));
+  gap: 0 2px;
+}
+.scales__noted {
+  text-align: center;
+  font: 600 13px/1.3 var(--display);
+}
+@media (max-width: 600px) {
+  .staff {
+    --staff: 96px;
+    --clef: 30px;
+    gap: 0 3px;
+  }
+  .staff[data-columns="9"],
+  .staff[data-columns="10"] {
+    --clef: 26px;
+    gap: 0 2px;
+  }
+  /* The two lists share a line, wide enough to read */
+  .scales__head {
+    flex-wrap: nowrap;
+  }
+  .scales__pick {
+    flex: 1 1 0;
+    max-width: none;
+  }
+  .field.scales__pick {
+    padding-inline: 12px 4px;
+  }
+  .scales__pick--country {
+    flex: 0 1 38%;
+  }
+  .scales__sizes .picker__option {
+    padding: 0 4px;
+  }
+  .scales-key__cents {
+    font-size: 11px;
+  }
+  .scales-key__bar {
+    height: 92px;
+    padding-top: 16px;
+    font-size: 15px;
+  }
+  .staff[data-columns="10"] .scales-key__bar {
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scales-key__bar,
+  .staff__note {
+    transition: none;
+  }
+  .staff__note[data-motion="float"] {
+    animation: none;
+  }
+}
+
 /* ── Cute Matcha craft rules v3 (December 2026) ── */
 /* Rule 25: when an icon changes, the old one blurs and shrinks away while the
    new one sharpens in, stacked in one box so the label never moves */
