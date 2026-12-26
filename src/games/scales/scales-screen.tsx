@@ -55,6 +55,7 @@ const COPY = {
     play: "Play the scale",
     playBoth: "Play both together",
     own: "My recording",
+    ownScale: (scale: string) => `Use its own scale: ${scale}`,
     playTune: "Play this tune",
     record: "Record",
     recorded: (count: number) => `Recording: note ${count} of ${MAX_TUNE}.`,
@@ -93,6 +94,7 @@ const COPY = {
     play: "Jouer la gamme",
     playBoth: "Jouer les deux ensemble",
     own: "Mon enregistrement",
+    ownScale: (scale: string) => `Utiliser sa gamme : ${scale}`,
     playTune: "Jouer cet air",
     record: "Enregistrer",
     recorded: (count: number) =>
@@ -820,6 +822,15 @@ const Scales = () => {
                   <PlayIcon playing={playing === "tune"} />
                   {t.playTune}
                 </button>
+                {sample && sample.scale !== picked.first ? (
+                  <button
+                    type="button"
+                    className="btn btn--quiet"
+                    onClick={() => pick("first", sample.scale)}
+                  >
+                    {t.ownScale(scaleOf(sample.scale).name[language])}
+                  </button>
+                ) : null}
                 {sample ? null : (
                   <button
                     type="button"

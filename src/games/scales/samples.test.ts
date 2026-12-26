@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { SAMPLES, tuneOf } from "./samples";
-import { NOTES } from "./scales";
-import { MAX_GAP } from "./tune";
+import { NOTES, scaleOf } from "./scales";
+import { MAX_GAP, MAX_TUNE } from "./tune";
 
 describe("a ready-made tune", () => {
   it("is read note by note, each held for its beats", () => {
@@ -25,5 +25,13 @@ describe("a ready-made tune", () => {
       )
     ).toBe(true);
     expect(tune.slice(1).every(({ gap }) => gap > 0)).toBe(true);
+    // One more note and the end would be cut
+    expect(tune.length).toBeLessThan(MAX_TUNE);
+  });
+
+  it.each(SAMPLES)("$id has every note on its own scale", ({ scale, tune }) => {
+    const { steps } = scaleOf(scale);
+
+    expect(tune.every(({ degree }) => steps[degree] !== null)).toBe(true);
   });
 });
