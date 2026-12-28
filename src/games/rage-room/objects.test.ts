@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
 
 import { Box3 } from "three";
@@ -47,21 +47,23 @@ describe("Rage Room", () => {
     ]);
   });
 
-  it("resolves every catalogue entry to groups of playable WAV files", async () => {
-    for (const entry of Object.values(bank.objects)) {
-      expect(bank.groups).toHaveProperty(entry.material);
+  it("ships exactly the sounds the objects use, all of them MP3s", async () => {
+    const used = new Set(
+      OBJECTS.flatMap(({ id }) => layersFor(id).map(({ group }) => group))
+    );
 
-      if (entry.accent) {
-        expect(bank.groups).toHaveProperty(entry.accent);
-      }
-    }
+    expect(new Set(Object.keys(bank.groups))).toEqual(used);
 
     const files = Object.values(bank.groups).flat();
+    const shipped = await readdir("public/rage-room/audio");
+    expect(shipped.map((name) => `audio/${name}`).toSorted()).toEqual(
+      files.toSorted()
+    );
     await Promise.all(
       files.map(async (file) => {
-        const wav = await readFile(`public/rage-room/${file}`);
-        expect(wav.toString("ascii", 8, 12)).toBe("WAVE");
-        expect(wav.length).toBeGreaterThan(44);
+        const mp3 = await readFile(`public/rage-room/${file}`);
+        expect(mp3.toString("ascii", 0, 3)).toBe("ID3");
+        expect(mp3.length).toBeGreaterThan(1000);
       })
     );
   });

@@ -1,49 +1,42 @@
 {
   "version": 1,
-  "format": "PCM WAV 16-bit mono 44100 Hz",
+  "format": "MP3 96 kbps mono 44100 Hz",
   "groups": {
-    "glass": ["audio/glass_01.wav", "audio/glass_02.wav", "audio/glass_03.wav"],
+    "glass": ["audio/glass_01.mp3", "audio/glass_02.mp3", "audio/glass_03.mp3"],
     "ceramic": [
-      "audio/ceramic_01.wav",
-      "audio/ceramic_02.wav",
-      "audio/ceramic_03.wav"
+      "audio/ceramic_01.mp3",
+      "audio/ceramic_02.mp3",
+      "audio/ceramic_03.mp3"
     ],
-    "wood": ["audio/wood_01.wav", "audio/wood_02.wav", "audio/wood_03.wav"],
+    "wood": ["audio/wood_01.mp3", "audio/wood_02.mp3", "audio/wood_03.mp3"],
     "electronics": [
-      "audio/electronics_01.wav",
-      "audio/electronics_02.wav",
-      "audio/electronics_03.wav"
+      "audio/electronics_01.mp3",
+      "audio/electronics_02.mp3",
+      "audio/electronics_03.mp3"
     ],
     "plastic": [
-      "audio/plastic_01.wav",
-      "audio/plastic_02.wav",
-      "audio/plastic_03.wav"
+      "audio/plastic_01.mp3",
+      "audio/plastic_02.mp3",
+      "audio/plastic_03.mp3"
     ],
-    "paper": ["audio/paper_01.wav", "audio/paper_02.wav", "audio/paper_03.wav"],
-    "metal": ["audio/metal_01.wav", "audio/metal_02.wav", "audio/metal_03.wav"],
-    "stone": ["audio/stone_01.wav", "audio/stone_02.wav", "audio/stone_03.wav"],
-    "soft": ["audio/soft_01.wav", "audio/soft_02.wav", "audio/soft_03.wav"],
-    "strings": ["audio/strings_01.wav"],
-    "piano": ["audio/piano_01.wav"],
-    "jingle": ["audio/jingle_01.wav"],
-    "coins": ["audio/coins_01.wav"],
-    "splash": ["audio/splash_01.wav"],
-    "keys": ["audio/keys_01.wav"],
-    "zap": ["audio/zap_01.wav"],
-    "drum": ["audio/drum_01.wav"],
-    "brass": ["audio/brass_01.wav"],
-    "reeds": ["audio/reeds_01.wav"],
-    "squish": ["audio/squish_01.wav"],
-    "spring": ["audio/spring_01.wav"],
-    "screws": ["audio/screws_01.wav"],
-    "pickup": ["audio/pickup_01.wav", "audio/pickup_02.wav"],
-    "throw": ["audio/throw_01.wav", "audio/throw_02.wav"],
-    "swing": ["audio/swing_01.wav", "audio/swing_02.wav"],
-    "light": ["audio/light_01.wav", "audio/light_02.wav"],
-    "medium": ["audio/medium_01.wav", "audio/medium_02.wav"],
-    "heavy": ["audio/heavy_01.wav", "audio/heavy_02.wav"],
-    "bounce": ["audio/bounce_01.wav", "audio/bounce_02.wav"],
-    "settle": ["audio/settle_01.wav", "audio/settle_02.wav"]
+    "paper": ["audio/paper_01.mp3", "audio/paper_02.mp3", "audio/paper_03.mp3"],
+    "metal": ["audio/metal_01.mp3", "audio/metal_02.mp3", "audio/metal_03.mp3"],
+    "stone": ["audio/stone_01.mp3", "audio/stone_02.mp3", "audio/stone_03.mp3"],
+    "soft": ["audio/soft_01.mp3", "audio/soft_02.mp3", "audio/soft_03.mp3"],
+    "strings": ["audio/strings_01.mp3"],
+    "piano": ["audio/piano_01.mp3"],
+    "jingle": ["audio/jingle_01.mp3"],
+    "coins": ["audio/coins_01.mp3"],
+    "splash": ["audio/splash_01.mp3"],
+    "keys": ["audio/keys_01.mp3"],
+    "zap": ["audio/zap_01.mp3"],
+    "drum": ["audio/drum_01.mp3"],
+    "brass": ["audio/brass_01.mp3"],
+    "reeds": ["audio/reeds_01.mp3"],
+    "squish": ["audio/squish_01.mp3"],
+    "spring": ["audio/spring_01.mp3"],
+    "screws": ["audio/screws_01.mp3"],
+    "settle": ["audio/settle_01.mp3", "audio/settle_02.mp3"]
   },
   "objects": {
     "plate": {
@@ -719,16 +712,7 @@
       "pitch": 0.84
     }
   },
-  "actions": [
-    "pickup",
-    "throw",
-    "swing",
-    "light",
-    "medium",
-    "heavy",
-    "bounce",
-    "settle"
-  ],
+  "actions": ["settle"],
   "materials": [
     "glass",
     "ceramic",
