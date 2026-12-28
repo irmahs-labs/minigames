@@ -1,27 +1,14 @@
 import { useState } from "react";
 
 import { useCopy } from "../../lib/language";
+import { DESIGNS, Washi } from "./pattern";
+import type { Finish } from "./pattern";
 
 const PIECES = ["bowl", "spoon", "chopsticks", "placemat"] as const;
 
 type Piece = (typeof PIECES)[number];
 
-const DESIGNS = ["plain", "stripes", "dots", "blossoms", "stars"] as const;
-
-export type Design = (typeof DESIGNS)[number];
-
-const FABRICS = ["gingham", "waves", ...DESIGNS] as const;
-
-type Fabric = (typeof FABRICS)[number];
-
-export interface Finish<T extends Fabric = Design> {
-  color: string;
-  design: T;
-}
-
-export type Tableware = Record<Exclude<Piece, "placemat">, Finish> & {
-  placemat: Finish<Fabric>;
-};
+export type Tableware = Record<Piece, Finish>;
 
 const COLORS = {
   blue: "#385e89",
@@ -33,10 +20,10 @@ const COLORS = {
 };
 
 export const DEFAULT_TABLEWARE: Tableware = {
-  bowl: { color: COLORS.blue, design: "dots" },
-  spoon: { color: COLORS.red, design: "plain" },
-  chopsticks: { color: COLORS.red, design: "stripes" },
-  placemat: { color: COLORS.red, design: "gingham" },
+  bowl: { color: COLORS.blue, design: "seigaiha" },
+  spoon: { color: COLORS.red, design: "sakura" },
+  chopsticks: { color: COLORS.black, design: "yagasuri" },
+  placemat: { color: COLORS.green, design: "asanoha" },
 };
 
 const COPY = {
@@ -52,14 +39,16 @@ const COPY = {
     black: "Black",
     cream: "Cream",
     custom: "Custom colour",
-    pattern: "Pattern",
+    pattern: "Washi pattern",
     plain: "Plain",
-    stripes: "Stripes",
-    dots: "Polka dots",
-    blossoms: "Cherry blossoms",
-    stars: "Stars",
-    gingham: "Gingham",
-    waves: "Waves",
+    seigaiha: "Seigaiha (waves)",
+    asanoha: "Asanoha (hemp leaves)",
+    shippo: "Shippō (interlocking circles)",
+    sakura: "Sakura (cherry blossoms)",
+    yagasuri: "Yagasuri (arrow feathers)",
+    ichimatsu: "Ichimatsu (checks)",
+    kikko: "Kikkō (tortoise shell)",
+    uroko: "Uroko (scales)",
   },
   fr: {
     bowl: "Bol",
@@ -73,14 +62,16 @@ const COPY = {
     black: "Noir",
     cream: "Crème",
     custom: "Couleur personnalisée",
-    pattern: "Motif",
+    pattern: "Motif washi",
     plain: "Uni",
-    stripes: "Rayures",
-    dots: "Pois",
-    blossoms: "Fleurs de cerisier",
-    stars: "Étoiles",
-    gingham: "Vichy",
-    waves: "Vagues",
+    seigaiha: "Seigaiha (vagues)",
+    asanoha: "Asanoha (feuilles de chanvre)",
+    shippo: "Shippō (cercles entrelacés)",
+    sakura: "Sakura (fleurs de cerisier)",
+    yagasuri: "Yagasuri (plumes de flèches)",
+    ichimatsu: "Ichimatsu (damier)",
+    kikko: "Kikkō (écaille de tortue)",
+    uroko: "Uroko (écailles)",
   },
 };
 
@@ -95,18 +86,9 @@ export const TablewarePicker = ({ value, onChange }: PickerProps) => {
   const t = useCopy(COPY);
   const [piece, setPiece] = useState<Piece>("bowl");
   const { color, design } = value[piece];
-  const options = piece === "placemat" ? FABRICS : DESIGNS;
 
   const recolor = (next: string) =>
     onChange({ ...value, [piece]: { color: next, design } });
-
-  const decorate = (next: string) => {
-    const pattern = options.find((option) => option === next);
-
-    if (pattern) {
-      onChange({ ...value, [piece]: { color, design: pattern } });
-    }
-  };
 
   return (
     <div className="ramen-tableware">
@@ -153,21 +135,37 @@ export const TablewarePicker = ({ value, onChange }: PickerProps) => {
             />
           </label>
         </fieldset>
-        <label className="ramen-pattern">
-          {t.pattern}
-          <select
-            aria-label={`${t[piece]} · ${t.pattern}`}
-            value={design}
-            onChange={(event) => decorate(event.currentTarget.value)}
-          >
-            {options.map((option) => (
-              <option key={option} value={option}>
-                {t[option]}
-              </option>
-            ))}
-          </select>
-        </label>
+        <span className="ramen-design-name" aria-live="polite">
+          {t[design]}
+        </span>
       </div>
+      <fieldset
+        className="ramen-pattern"
+        aria-label={`${t[piece]} · ${t.pattern}`}
+      >
+        {DESIGNS.map((option) => (
+          <button
+            type="button"
+            key={option}
+            title={t[option]}
+            aria-label={t[option]}
+            aria-pressed={option === design}
+            onClick={() =>
+              onChange({ ...value, [piece]: { color, design: option } })
+            }
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 56 40"
+              preserveAspectRatio="xMidYMid slice"
+            >
+              <Washi design={option} color={color} width={25}>
+                <rect width="56" height="40" />
+              </Washi>
+            </svg>
+          </button>
+        ))}
+      </fieldset>
     </div>
   );
 };

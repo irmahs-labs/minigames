@@ -3,9 +3,10 @@ import { useId } from "react";
 import { Counter } from "./counter";
 import { INK, OIL, SOUP, TARE } from "./ingredients";
 import { NoodleMound } from "./noodles";
-import { accent, Motif } from "./pattern";
+import type { Finish } from "./pattern";
+import { Washi } from "./pattern";
 import type { Bowl, Topping } from "./ramen";
-import type { Finish, Tableware } from "./tableware";
+import type { Tableware } from "./tableware";
 import { FOOD } from "./toppings";
 
 const Porcelain = ({ color, design }: Finish) => (
@@ -20,31 +21,15 @@ const Porcelain = ({ color, design }: Finish) => (
       stroke="none"
     />
     <rect x="213" y="338" width="174" height="65" rx="28" fill={color} />
-    <path d="M92 205C92 462 508 462 508 205Z" fill={color} />
+    <Washi color={color} design={design} width={32}>
+      <path d="M92 205C92 462 508 462 508 205Z" />
+    </Washi>
     <path
       d="M102 261C149 438 451 438 498 261Q301 450 102 261"
       fill="#362034"
       opacity=".2"
       stroke="none"
     />
-    {design === "dots" || design === "stripes" ? (
-      <path
-        d="M153 332C222 390 381 390 447 332"
-        fill="none"
-        stroke={accent(color)}
-        strokeDasharray={design === "dots" ? "2 12" : undefined}
-      />
-    ) : null}
-    {design === "blossoms" || design === "stars"
-      ? [-4, -3, -2, -1, 0, 1, 2, 3, 4].map((i) => (
-          <Motif
-            key={i}
-            design={design}
-            color={color}
-            transform={`translate(${300 + 32 * i} ${377 - 1.95 * i * i}) rotate(${-i * 7}) scale(.89)`}
-          />
-        ))
-      : null}
     <ellipse cx="300" cy="205" rx="208" ry="151" fill={color} />
     <ellipse
       cx="300"

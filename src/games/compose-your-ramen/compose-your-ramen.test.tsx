@@ -34,19 +34,18 @@ it("keeps each colour and pattern independently without changing the recipe", ()
       ".ramen-pieces button"
     );
 
-    const select = page.querySelector(".ramen-pattern select");
+    const patterns = page.querySelectorAll<HTMLButtonElement>(
+      ".ramen-pattern button"
+    );
 
-    if (!(select instanceof HTMLSelectElement)) {
-      throw new TypeError("Missing pattern picker");
-    }
-
+    expect(patterns).toHaveLength(9);
     expect(pieces).toHaveLength(4);
 
     const picks = [
-      ["Green", "stars"],
-      ["Pink", "stripes"],
-      ["Black", "blossoms"],
-      ["Blue", "waves"],
+      ["Green", "Shippō (interlocking circles)"],
+      ["Pink", "Ichimatsu (checks)"],
+      ["Black", "Kikkō (tortoise shell)"],
+      ["Blue", "Seigaiha (waves)"],
     ] as const;
 
     for (const [i, piece] of pieces.entries()) {
@@ -60,10 +59,11 @@ it("keeps each colour and pattern independently without changing the recipe", ()
 
       const original = scene?.innerHTML;
 
-      act(() => {
-        select.value = picks[i]?.[1] ?? "";
-        select.dispatchEvent(new Event("change", { bubbles: true }));
-      });
+      const swatch = [...patterns].find(
+        (button) => button.title === picks[i]?.[1]
+      );
+
+      act(() => swatch?.click());
 
       expect(scene?.innerHTML).not.toBe(original);
     }
@@ -80,7 +80,11 @@ it("keeps each colour and pattern independently without changing the recipe", ()
       )?.value;
 
       expect(selected?.getAttribute("aria-label")).toBe(picks[i]?.[0]);
-      expect(select.value).toBe(picks[i]?.[1]);
+      expect(
+        page
+          .querySelector('.ramen-pattern [aria-pressed="true"]')
+          ?.getAttribute("aria-label")
+      ).toBe(picks[i]?.[1]);
       expect(scene?.querySelector(`[fill="${color}"]`)).toBeTruthy();
     }
 

@@ -1,18 +1,23 @@
-import { useId } from "react";
+import { accent, Washi } from "./pattern";
+import type { Finish } from "./pattern";
+import type { Tableware } from "./tableware";
 
-import { accent, Motif } from "./pattern";
-import type { Finish, Tableware } from "./tableware";
+const SPOON = "M-10-113Q0-126 10-113L17-27C66 35 15 77-20 54Q-52 28-17-27Z";
 
 const Spoon = ({ color, design }: Finish) => (
   <g transform="translate(63 265) rotate(-13)" strokeWidth="4">
     <path
-      d="M-10-113Q0-126 10-113L17-27C66 35 15 77-20 54Q-52 28-17-27Z"
-      fill={`color-mix(in oklch, ${color}, black 32%)`}
+      d={SPOON}
+      transform="translate(4 5)"
+      fill="#46261f"
+      opacity=".37"
+      strokeWidth="7"
     />
-    <path
-      d="M-10-113Q0-126 10-113L17-27C53 24 24 54 0 54S-54 24-17-27Z"
-      fill={color}
-    />
+    <path d={SPOON} fill="none" stroke="#fff1d2" strokeWidth="7" />
+    <path d={SPOON} fill={`color-mix(in oklch, ${color}, black 32%)`} />
+    <Washi color={color} design={design} width={26}>
+      <path d="M-10-113Q0-126 10-113L17-27C53 24 24 54 0 54S-54 24-17-27Z" />
+    </Washi>
     <path
       d="M-20 28Q-27 4 0-23Q22-2 23 23Q17 52-10 42"
       fill={`color-mix(in oklch, ${color}, black 22%)`}
@@ -29,30 +34,13 @@ const Spoon = ({ color, design }: Finish) => (
       strokeOpacity=".65"
       strokeWidth="6"
     />
-    {design === "stripes" ? (
+    {design === "plain" ? null : (
       <path
-        d="M-9-98h18m-18 10h18m-19 10h20M-12-47h24m-24 9h24"
-        stroke={accent(color)}
-        strokeWidth="5"
+        d="M-12-33L12-33"
+        stroke={accent(color, "#ffcf6a")}
+        strokeWidth="3"
       />
-    ) : null}
-    {design !== "plain" && design !== "stripes" ? (
-      <>
-        {[-99, -74, -49].map((y) => (
-          <Motif
-            key={y}
-            color={color}
-            design={design}
-            transform={`translate(0 ${y}) scale(.83)`}
-          />
-        ))}
-        <Motif
-          color={color}
-          design={design}
-          transform="translate(4 13) scale(1.3)"
-        />
-      </>
-    ) : null}
+    )}
   </g>
 );
 
@@ -70,34 +58,26 @@ const Chopsticks = ({ color, design }: Finish) => (
     />
     <rect x="-46" y="62" width="92" height="40" rx="16" fill="#fff8d6" />
     <path d="M-33 68v24m66-24v24" stroke={color} strokeWidth="5" />
-    {[-1, 1].map((side) => (
-      <g key={side} transform={`scale(${side} 1) rotate(2)`}>
-        <path
-          d="M-25-158Q-18-164-11-158L-8 157Q-11 164-15 157Z"
-          fill={`color-mix(in oklch, ${color}, black 32%)`}
-        />
-        <path d="M-25-158Q-18-164-11-158L-10-49H-22Z" fill={color} />
-        {design === "stripes" ? (
+    <Washi color={color} design={design} width={17}>
+      {[-1, 1].map((side) => (
+        <g key={side} transform={`scale(${side} 1) rotate(2) translate(-18 0)`}>
           <path
-            d="M-21-146h6m-6 8h6m-6 8h6"
-            stroke={accent(color, "#ffdf81")}
-            strokeWidth="5"
+            d="M-9-158Q0-164 9-158L10 157Q7 164 3 157Z"
+            fill={`color-mix(in oklch, ${color}, black 32%)`}
           />
-        ) : null}
-        {design === "plain" || design === "stripes" ? (
-          <path d="M-18-114v46" stroke="#fff6de" strokeOpacity=".6" />
-        ) : (
-          [-145, -125, -105, -85, -65].map((y) => (
-            <Motif
-              key={y}
-              color={color}
-              design={design}
-              transform={`translate(${-16 + (y + 50) * 0.02} ${y}) scale(.52)`}
+          <path d="M-9-158Q0-164 9-158L8-49H-6Z" />
+          {design === "plain" ? (
+            <path d="M-4-143L-2-65" stroke="#fff6de" strokeOpacity=".6" />
+          ) : (
+            <path
+              d="M-6-151H6M-4-57H6"
+              stroke={accent(color, "#ffcf6a")}
+              strokeWidth="3"
             />
-          ))
-        )}
-      </g>
-    ))}
+          )}
+        </g>
+      ))}
+    </Washi>
   </g>
 );
 
@@ -124,93 +104,20 @@ const Tea = () => (
   </g>
 );
 
-const Fabric = ({ color, design }: Tableware["placemat"]) => {
-  if (design === "gingham" || design === "stripes") {
-    return (
-      <>
-        <rect width="48" height="48" fill={accent(color, "#ffeacd")} />
-        <path
-          d={design === "gingham" ? "M0 12h48M12 0v48" : "M12 0v48"}
-          stroke={color}
-          strokeOpacity=".54"
-          strokeWidth="24"
-          strokeLinecap="butt"
-        />
-      </>
-    );
-  }
-
-  return (
-    <>
-      <rect width="48" height="48" fill={color} />
-      {design === "waves" ? (
-        <g fill="none" stroke={accent(color)} strokeWidth="2">
-          {[
-            "0 0",
-            "24 12",
-            "0 24",
-            "48 24",
-            "24 36",
-            "0 48",
-            "48 48",
-            "24 60",
-          ].map((position) => (
-            <path
-              key={position}
-              transform={`translate(${position})`}
-              fill={color}
-              d="M-24 0a24 24 0 0 1 48 0M-18 0a18 18 0 0 1 36 0M-12 0a12 12 0 0 1 24 0M-6 0a6 6 0 0 1 12 0"
-            />
-          ))}
-        </g>
-      ) : null}
-      {design !== "waves" && design !== "plain" ? (
-        <>
-          <Motif design={design} color={color} transform="translate(12 12)" />
-          <Motif
-            design={design}
-            color={color}
-            transform="translate(36 36) rotate(24) scale(.8)"
-          />
-        </>
-      ) : null}
-    </>
-  );
-};
-
-const Placemat = ({ color, design }: Tableware["placemat"]) => {
-  const cloth = useId();
-
-  const seam =
-    design === "gingham" || design === "stripes" ? color : accent(color);
-
-  return (
-    <g>
-      <defs>
-        <pattern
-          id={cloth}
-          width="48"
-          height="48"
-          patternUnits="userSpaceOnUse"
-          stroke="none"
-        >
-          <Fabric color={color} design={design} />
-        </pattern>
-      </defs>
-      <g transform="rotate(-17 210 200)">
-        <rect
-          x="-100"
-          y="-58"
-          width="333"
-          height="640"
-          fill={`url(#${cloth})`}
-          stroke={seam}
-        />
-        <path d="M222-60v600" fill="none" stroke={seam} strokeDasharray="7 7" />
-      </g>
-    </g>
-  );
-};
+const Placemat = ({ color, design }: Finish) => (
+  <g transform="rotate(-17 210 200)">
+    <Washi color={color} design={design} width={52}>
+      <rect x="-100" y="-58" width="333" height="640" stroke={color} />
+    </Washi>
+    <path d="M225-60v600" stroke={color} strokeWidth="15" />
+    <path
+      d="M225-60v600"
+      stroke={accent(color)}
+      strokeWidth="2"
+      strokeDasharray="7 7"
+    />
+  </g>
+);
 
 export const Counter = ({ tableware }: { tableware: Tableware }) => (
   <g>

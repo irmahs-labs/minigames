@@ -352,7 +352,6 @@
   border: 1px solid var(--outline);
 }
 .ramen-finish,
-.ramen-pattern,
 .ramen-colors {
   display: flex;
   align-items: center;
@@ -362,17 +361,39 @@
 .ramen-finish {
   margin-top: 10px;
 }
-.ramen-pattern {
-  font: 700 14px var(--body);
+.ramen-design-name {
+  font: 700 15px/1.2 var(--body);
+  text-align: right;
 }
-.ramen-pattern select {
-  min-height: 38px;
-  border: var(--line);
+.ramen-pattern {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: clamp(4px, 1.3cqi, 8px);
+  min-width: 0;
+  padding: 0;
+  border: none;
+  margin: 10px 0 2px;
+}
+.ramen-pattern button {
+  position: relative;
+  border: 1px solid var(--outline);
   border-radius: var(--radius-field);
-  background: var(--raised);
-  color: var(--text);
-  padding: 4px;
-  font: inherit;
+  height: 40px;
+  padding: 0;
+  overflow: hidden;
+}
+.ramen-pattern svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ramen-pattern [aria-pressed="true"] {
+  box-shadow:
+    0 0 0 2px var(--panel),
+    0 0 0 4px var(--text);
+}
+.ramen-pattern button:focus-visible {
+  outline-offset: 4px;
 }
 .ramen-colors {
   margin: 0;
@@ -424,8 +445,11 @@
     flex-direction: column;
     align-items: stretch;
   }
-  .ramen-pattern select {
-    flex: 1;
+  .ramen-design-name {
+    text-align: center;
+  }
+  .ramen-pattern button {
+    height: 34px;
   }
   .ramen-colors {
     gap: 4px;
