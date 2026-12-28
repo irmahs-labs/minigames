@@ -122,7 +122,7 @@ if (env.staticDir) {
 
     return next();
   });
-  // The Rage Room's models and sounds are megabytes a shelf and rarely change.
+  // The Rage Room's models and sounds are megabytes a room and rarely change.
   // Only a file that exists is kept, never the page sent in place of a missing one.
   app.use(
     "/rage-room/*",

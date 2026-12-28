@@ -34,7 +34,7 @@ const item = (
   hasPalettes: boolean
 ) => ({ id, category, fr, hasPalettes });
 
-/** The first shelf mixes materials. All IDs match both original manifests and the sound pack. */
+/** All IDs match both original manifests and the sound pack. */
 export const OBJECTS = [
   item("vase", "fragile", "le vase", true),
   item("crt_television", "electronics", "la télé", false),
@@ -150,47 +150,34 @@ export const OBJECTS = [
   item("french_horn", "instruments", "le cor", false),
 ];
 
-export type Shelf = readonly (typeof OBJECTS)[number][];
+export type Stock = readonly (typeof OBJECTS)[number][];
 
-export const SHELF_SIZE = 6;
+/** How many objects the room holds: one for each spot in `room.ts`. */
+export const STOCK_SIZE = 20;
 
-/** Wrap short categories and the last page back to the start, keeping every bay playable. */
-export const shelvesFor = (category: Category) => {
+/** Deal a category out like cards, so each delivery is a mix. A short one is
+ * topped up from the next, going round again if it has to: the room is always
+ * full. */
+export const deliveriesFor = (category: Category): Stock[] => {
   const pool = OBJECTS.filter(
-    (obj) => category === "all" || obj.category === category
+    (object) => category === "all" || object.category === category
   );
 
-  const pages = Math.ceil(pool.length / SHELF_SIZE);
+  const count = Math.ceil(pool.length / STOCK_SIZE);
 
-  const slots = Array.from(
-    { length: pages * SHELF_SIZE },
-    (_, i) => pool[i % pool.length]
+  const hands = Array.from({ length: count }, (_, hand) =>
+    pool.filter((__, index) => index % count === hand)
   );
 
-  return Array.from({ length: pages }, (_, i) =>
-    slots
-      .slice(i * SHELF_SIZE, (i + 1) * SHELF_SIZE)
-      .filter((obj) => obj !== undefined)
-  );
+  return hands.map((_, hand) => {
+    const next = [...hands.slice(hand), ...hands.slice(0, hand)].flat();
+
+    return Array.from(
+      { length: STOCK_SIZE },
+      (__, index) => next[index % next.length]
+    ).filter((object) => object !== undefined);
+  });
 };
 
 export const modelPath = (object: ReturnType<typeof item>, palette: Palette) =>
   `models/${object.hasPalettes ? palette : "classic"}/${object.id}.glb.gz`;
-
-/** A shard falls under gravity, bounces once and comes to rest on its shelf. */
-export const flight = (height: number, speed: number, seconds: number) => {
-  const gravity = 15;
-  const impact = Math.sqrt(speed ** 2 + 2 * gravity * height);
-  const first = (speed + impact) / gravity;
-  const rebound = impact * 0.26;
-  const end = first + (2 * rebound) / gravity;
-  const time = Math.min(end, seconds);
-  const bounce = time - first;
-
-  const y =
-    bounce < 0
-      ? height + speed * time - (gravity * time ** 2) / 2
-      : rebound * bounce - (gravity * bounce ** 2) / 2;
-
-  return { done: time >= end, progress: time / end, y: Math.max(0, y) };
-};
