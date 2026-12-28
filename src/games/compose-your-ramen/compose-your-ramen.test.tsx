@@ -1,12 +1,14 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { expect, it } from "vitest";
+import { beforeEach, expect, it } from "vitest";
 
 import ComposeYourRamen from "./compose-your-ramen";
 import { MENU, recipe } from "./copy";
 import { BASE, PLAIN } from "./ramen";
 
 Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
+
+beforeEach(() => window.localStorage.clear());
 
 it("uses the same Japanese broth names with local descriptions on every recipe", () => {
   for (const broth of BASE.broth) {
@@ -92,4 +94,63 @@ it("keeps each colour and pattern independently without changing the recipe", ()
   } finally {
     act(() => root.unmount());
   }
+});
+
+const open = () => {
+  const page = document.createElement("div");
+  document.body.append(page);
+  const root = createRoot(page);
+  act(() => root.render(<ComposeYourRamen />));
+
+  return {
+    page,
+    close: () => {
+      act(() => root.unmount());
+      page.remove();
+    },
+  };
+};
+
+it("sets the same table again on the next visit", () => {
+  const pressed = '.ramen-pattern [aria-pressed="true"]';
+  const first = open();
+  const plain = first.page.querySelector<HTMLButtonElement>('[title="Plain"]');
+  act(() => plain?.click());
+  expect(first.page.querySelector(pressed)).toBe(plain);
+  first.close();
+
+  const second = open();
+  expect(second.page.querySelector(pressed)?.getAttribute("title")).toBe(
+    "Plain"
+  );
+  second.close();
+});
+
+it("keeps the keyboard's place while toppings are removed", () => {
+  const { page, close } = open();
+
+  const tab = [...page.querySelectorAll("button")].find((button) =>
+    button.textContent.includes("Toppings")
+  );
+
+  act(() => tab?.click());
+
+  const pills = () => [
+    ...page.querySelectorAll<HTMLButtonElement>(".ramen-picked button"),
+  ];
+
+  const last = pills().length - 1;
+  act(() => pills()[last]?.click());
+  expect(pills()).toHaveLength(last);
+  expect(document.activeElement).toBe(pills()[last - 1]);
+
+  act(() => pills()[0]?.click());
+  expect(document.activeElement).toBe(pills()[0]);
+
+  while (pills().length) {
+    act(() => pills()[0]?.click());
+  }
+
+  expect(document.activeElement).toBe(page.querySelector("select"));
+  close();
 });

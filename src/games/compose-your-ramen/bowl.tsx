@@ -165,6 +165,8 @@ export const RamenBowl = ({
 
   return (
     <svg
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an <img> cannot hold a drawing that changes with the bowl
+      role="img"
       aria-label={label}
       viewBox="0 0 600 430"
       className="ramen-scene"

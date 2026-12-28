@@ -14,7 +14,8 @@ import {
   startShift,
 } from "./ramen";
 import type { Bowl, Result } from "./ramen";
-import { TablewarePicker, DEFAULT_TABLEWARE } from "./tableware";
+import { loadTableware, saveTableware } from "./state";
+import { TablewarePicker } from "./tableware";
 import type { Tableware } from "./tableware";
 
 import "./ramen.css";
@@ -111,7 +112,7 @@ const Served = ({ bowl, tableware, result, onClose }: ServedProps) => {
 };
 
 const ComposeYourRamen = () => {
-  const [tableware, setTableware] = useState(DEFAULT_TABLEWARE);
+  const [tableware, setTableware] = useState(loadTableware);
   const [free, setFree] = useState(STARTER);
   const [shift, setShift] = useState(startShift);
   const [takingOrders, setTakingOrders] = useState(false);
@@ -130,6 +131,11 @@ const ComposeYourRamen = () => {
     }
   };
 
+  const setTable = (next: Tableware) => {
+    setTableware(next);
+    saveTableware(next);
+  };
+
   const finish = (newBowl: boolean) => {
     setServed(false);
 
@@ -146,7 +152,7 @@ const ComposeYourRamen = () => {
         <section className="panel ramen-counter">
           <span className="legend">ramen.svg</span>
           <div className="ramen-toolbar">
-            <div className="picker">
+            <fieldset className="picker" aria-label={t.mode}>
               <button
                 type="button"
                 className="picker__option"
@@ -163,7 +169,7 @@ const ComposeYourRamen = () => {
               >
                 {t.orders}
               </button>
-            </div>
+            </fieldset>
             {takingOrders ? (
               <strong>{t.tries(shift.served)}</strong>
             ) : (
@@ -181,7 +187,7 @@ const ComposeYourRamen = () => {
             bowl={bowl}
             label={recipe(bowl, food)}
           />
-          <TablewarePicker value={tableware} onChange={setTableware} />
+          <TablewarePicker value={tableware} onChange={setTable} />
           {order ? (
             <div className="ramen-ticket" aria-live="polite">
               <h2>{t.ticket(shift.index + 1, shift.tickets.length)}</h2>

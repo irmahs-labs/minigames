@@ -28,6 +28,7 @@ export const DEFAULT_TABLEWARE: Tableware = {
 
 const COPY = {
   en: {
+    tableware: "Tableware",
     bowl: "Bowl",
     spoon: "Spoon",
     chopsticks: "Chopsticks",
@@ -51,6 +52,7 @@ const COPY = {
     uroko: "Uroko (scales)",
   },
   fr: {
+    tableware: "Vaisselle",
     bowl: "Bol",
     spoon: "Cuillère",
     chopsticks: "Baguettes",
@@ -92,7 +94,7 @@ export const TablewarePicker = ({ value, onChange }: PickerProps) => {
 
   return (
     <div className="ramen-tableware">
-      <div className="ramen-pieces">
+      <fieldset className="ramen-pieces" aria-label={t.tableware}>
         {PIECES.map((item) => (
           <button
             type="button"
@@ -104,7 +106,7 @@ export const TablewarePicker = ({ value, onChange }: PickerProps) => {
             {t[item]}
           </button>
         ))}
-      </div>
+      </fieldset>
       <div className="ramen-finish">
         <fieldset className="ramen-colors" aria-label={t[piece]}>
           {palette.map((name) => (

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { Icon } from "../../lib/icon";
 import { useCopy } from "../../lib/language";
@@ -69,6 +69,7 @@ const Toppings = ({ bowl, onChange }: Omit<MenuProps, "onServe">) => {
   const t = useCopy(COPY);
   const { food } = useCopy(MENU);
   const [filter, setFilter] = useState("all");
+  const family = useRef<HTMLSelectElement>(null);
   const options = groups.find(([id]) => id === filter)?.[1] ?? TOPPINGS;
 
   const toggle = (item: Topping) =>
@@ -78,6 +79,7 @@ const Toppings = ({ bowl, onChange }: Omit<MenuProps, "onServe">) => {
     <>
       <div className="ramen-filter">
         <select
+          ref={family}
           aria-label={t.family}
           value={filter}
           onChange={(event) => setFilter(event.target.value)}
@@ -107,7 +109,20 @@ const Toppings = ({ bowl, onChange }: Omit<MenuProps, "onServe">) => {
               key={item}
               type="button"
               aria-label={`${t.remove} · ${food[item]}`}
-              onClick={() => toggle(item)}
+              onClick={({ currentTarget: pill }) => {
+                // This pill is about to go: hand its focus to a neighbour, so
+                // a keyboard keeps its place.
+                const next =
+                  pill.nextElementSibling ?? pill.previousElementSibling;
+
+                if (next instanceof HTMLElement) {
+                  next.focus();
+                } else {
+                  family.current?.focus();
+                }
+
+                toggle(item);
+              }}
             >
               {food[item]} <Icon name="close" size={14} />
             </button>
@@ -132,7 +147,7 @@ export const Menu = ({ bowl, onChange, onServe }: MenuProps) => {
   return (
     <section className="panel ramen-menu">
       <span className="legend">menu.txt</span>
-      <div className="ramen-parts">
+      <fieldset className="ramen-parts" aria-label={t.parts}>
         {COMPONENTS.map((key) => (
           <button
             type="button"
@@ -148,7 +163,7 @@ export const Menu = ({ bowl, onChange, onServe }: MenuProps) => {
             {t[key]}
           </button>
         ))}
-      </div>
+      </fieldset>
       <div className="ramen-category">
         <h2>{t[part]}</h2>
         <span>

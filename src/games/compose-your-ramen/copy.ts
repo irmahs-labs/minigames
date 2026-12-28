@@ -218,6 +218,8 @@ export const recipe = (bowl: Bowl, food: Menu["food"]) =>
 
 export const COPY = {
   en: {
+    mode: "Game mode",
+    parts: "Part of the ramen",
     free: "Free play",
     orders: "Orders",
     random: "Surprise me",
@@ -257,6 +259,8 @@ export const COPY = {
         : `You filled ${total} orders in ${n} bowls. Can you do it in ${total}?`,
   },
   fr: {
+    mode: "Mode de jeu",
+    parts: "Partie du ramen",
     free: "Jeu libre",
     orders: "Commandes",
     random: "Au hasard",
