@@ -1,7 +1,7 @@
 import { useId } from "react";
 
 import { Counter } from "./counter";
-import { INK, SOUP, Strands } from "./ingredients";
+import { INK, OIL, SOUP, Strands, TARE } from "./ingredients";
 import type { Bowl, Topping } from "./ramen";
 import { FOOD } from "./toppings";
 
@@ -61,18 +61,74 @@ const PLACES: [Topping, string][] = [
   ["scallions", "translate(293 202) scale(.91)"],
 ];
 
-const Garnish = ({ item, place }: { item: Topping; place: string }) => {
+/** Keep the starter garnishes in their original places. For larger orders,
+ * lay the food out on concentric rings, leaving the edge of the soup visible. */
+const arrange = (items: readonly Topping[]): [Topping, string][] => {
+  if (items.length <= PLACES.length) {
+    const rest = items.filter(
+      (item) => !PLACES.some(([name]) => name === item)
+    );
+
+    const empty = PLACES.filter(([name]) => !items.includes(name)).toReversed();
+    const placed = PLACES.filter(([name]) => items.includes(name));
+
+    for (const [i, item] of rest.entries()) {
+      const slot = empty[i];
+
+      if (slot) {
+        const [name, place] = slot;
+        placed.push([
+          item,
+          name === "nori" ? "translate(240 118) scale(.9)" : place,
+        ]);
+      }
+    }
+
+    return placed;
+  }
+
+  const scale = 2.45 / Math.sqrt(items.length);
+  const rings = Math.ceil(Math.sqrt(items.length / 4));
+  const places: [Topping, string][] = [];
+  let start = 0;
+
+  for (let ring = 1; ring <= rings; ring += 1) {
+    const end = Math.round(items.length * (ring / rings) ** 2);
+    const radius = (ring - 0.5) / rings;
+
+    for (const [i, item] of items.slice(start, end).entries()) {
+      const angle = (2 * Math.PI * i) / (end - start) + ring;
+      const x = 300 + 174 * radius * Math.cos(angle);
+      const y = 212 + 119 * radius * Math.sin(angle);
+      places.push([item, `translate(${x} ${y}) scale(${scale})`]);
+    }
+
+    start = end;
+  }
+
+  return places;
+};
+
+const Garnish = ({
+  item,
+  place,
+  double,
+}: {
+  item: Topping;
+  place: string;
+  double: boolean;
+}) => {
   const Drawing = FOOD[item];
 
   return (
     <g transform={place}>
       <g className="ramen-drop">
-        {item === "egg" ? (
+        {double && item === "egg" ? (
           <g transform="translate(-30 44) rotate(30)">
             <Drawing />
           </g>
         ) : null}
-        {item === "chashu" ? (
+        {double && item === "chashu" ? (
           <g transform="translate(-10 28) rotate(18)">
             <Drawing />
           </g>
@@ -117,12 +173,20 @@ export const RamenBowl = ({ bowl, label }: { bowl: Bowl; label: string }) => {
       </defs>
       <g clipPath={`url(#${soup})`}>
         <rect x="110" y="89" width="380" height="250" fill={SOUP[bowl.broth]} />
+        <rect
+          x="110"
+          y="89"
+          width="380"
+          height="250"
+          fill={TARE[bowl.tare]}
+          opacity=".42"
+        />
         <ellipse
           cx="300"
           cy="219"
           rx="180"
           ry="117"
-          stroke="#ffb434"
+          stroke={OIL[bowl.oil]}
           strokeWidth="6"
           fill="none"
           opacity=".75"
@@ -151,7 +215,7 @@ export const RamenBowl = ({ bowl, label }: { bowl: Bowl; label: string }) => {
             key={pos}
             transform={`translate(${pos})`}
             r={3 + (i % 4) * 2}
-            fill="#ffaf26"
+            fill={OIL[bowl.oil]}
             stroke="#ffde6f"
             strokeWidth="2"
           />
@@ -169,11 +233,14 @@ export const RamenBowl = ({ bowl, label }: { bowl: Bowl; label: string }) => {
           ))}
         </g>
       </g>
-      {PLACES.map(([item, place]) =>
-        bowl.toppings.includes(item) ? (
-          <Garnish key={item} item={item} place={place} />
-        ) : null
-      )}
+      {arrange(bowl.toppings).map(([item, place]) => (
+        <Garnish
+          key={item}
+          item={item}
+          place={place}
+          double={bowl.toppings.length <= PLACES.length}
+        />
+      ))}
       <Sparkles />
       <g fill="none" stroke="#fffdf3" strokeWidth="9">
         {[251, 302, 353].map((x) => (

@@ -1,7 +1,9 @@
+import { EXTRAS } from "./extras";
+import { PROTEINS } from "./proteins";
 import type { Topping } from "./ramen";
 
 // Each little drawing is centred on (0, 0), both on the menu and in the soup.
-const Egg = () => (
+const Egg = ({ marinated = false }: { marinated?: boolean } = {}) => (
   <g transform="rotate(25)">
     <path
       d="M-31 6C-31-16-16-40 0-40S31-16 31 6a31 29 0 0 1-62 0Z"
@@ -9,7 +11,7 @@ const Egg = () => (
     />
     <path
       d="M-30 8C-30-13-15-35 0-35S30-13 30 8a30 29 0 0 1-60 0Z"
-      fill="#fffdf0"
+      fill={marinated ? "#ebb378" : "#fffdf0"}
     />
     <circle cy="10" r="20" fill="#ef701e" stroke="#df611c" strokeWidth="2" />
     <circle cy="7" r="17" fill="#ffb32f" stroke="none" />
@@ -150,6 +152,9 @@ const BokChoy = () => (
 );
 
 export const FOOD = {
+  ...PROTEINS,
+  ...EXTRAS,
+  ajitama: () => <Egg marinated />,
   bokChoy: BokChoy,
   chashu: Chashu,
   corn: Corn,

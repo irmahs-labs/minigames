@@ -1,105 +1,155 @@
-import type { ReactNode } from "react";
+import { useState } from "react";
 
 import { Icon } from "../../lib/icon";
 import { useCopy } from "../../lib/language";
 import { COPY, MENU } from "./copy";
 import { IngredientIcon } from "./ingredients";
-import { BROTHS, NOODLES, TOPPINGS, toggleTopping } from "./ramen";
-import type { Bowl, Ingredient } from "./ramen";
-
-interface ChoiceProps {
-  item: Ingredient;
-  selected: boolean;
-  onPick: () => void;
-  children: ReactNode;
-}
-
-const Choice = ({ item, selected, onPick, children }: ChoiceProps) => {
-  const { food } = useCopy(MENU);
-
-  return (
-    <button
-      type="button"
-      className="ramen-choice"
-      aria-pressed={selected}
-      onClick={onPick}
-    >
-      {children}
-      {food[item]}
-      {selected ? (
-        <span className="ramen-check">
-          <Icon name="check" size={14} weight={3} />
-        </span>
-      ) : null}
-    </button>
-  );
-};
+import { BASE, COMPONENTS, GARNISHES, TOPPINGS, toggleTopping } from "./ramen";
+import type { Bowl, Component, Ingredient, Topping } from "./ramen";
 
 interface MenuProps {
   bowl: Bowl;
-  onChange: (bowl: Bowl) => void;
+  onChange: (update: (current: Bowl) => Bowl) => void;
   onServe: () => void;
 }
 
-export const Menu = ({ bowl, onChange, onServe }: MenuProps) => {
-  const t = useCopy(COPY);
+interface ChoicesProps<T extends Ingredient> {
+  options: readonly T[];
+  selected: readonly T[];
+  pick: (item: T) => void;
+}
+
+const Choices = <T extends Ingredient>({
+  options,
+  selected,
+  pick,
+}: ChoicesProps<T>) => {
+  const { food } = useCopy(MENU);
 
   return (
-    <section className="panel ramen-menu">
-      <span className="legend">menu.txt</span>
-      <fieldset>
-        <legend>{t.broth}</legend>
-        <div className="ramen-grid">
-          {BROTHS.map((broth) => (
-            <Choice
-              key={broth}
-              item={broth}
-              selected={broth === bowl.broth}
-              onPick={() => onChange({ ...bowl, broth })}
-            >
-              <IngredientIcon broth={broth} />
-            </Choice>
+    <div className="ramen-grid">
+      {options.map((item) => (
+        <button
+          type="button"
+          className="ramen-choice"
+          key={item}
+          aria-pressed={selected.includes(item)}
+          onClick={() => pick(item)}
+        >
+          <IngredientIcon item={item} />
+          {food[item]}
+          {selected.includes(item) ? (
+            <span className="ramen-check">
+              <Icon name="check" size={14} weight={3} />
+            </span>
+          ) : null}
+        </button>
+      ))}
+    </div>
+  );
+};
+
+const groups = Object.entries(GARNISHES);
+
+const Toppings = ({ bowl, onChange }: Omit<MenuProps, "onServe">) => {
+  const t = useCopy(COPY);
+  const { food } = useCopy(MENU);
+  const [filter, setFilter] = useState("all");
+  const options = groups.find(([id]) => id === filter)?.[1] ?? TOPPINGS;
+
+  const toggle = (item: Topping) =>
+    onChange((current) => toggleTopping(current, item));
+
+  return (
+    <>
+      <div className="ramen-filter">
+        <select
+          aria-label={t.family}
+          value={filter}
+          onChange={(event) => setFilter(event.target.value)}
+        >
+          <option value="all">
+            {t.all} ({TOPPINGS.length})
+          </option>
+          {Object.entries(t.groups).map(([id, label]) => (
+            <option key={id} value={id}>
+              {label}
+            </option>
           ))}
-        </div>
-      </fieldset>
-      <fieldset>
-        <legend>{t.noodles}</legend>
-        <div className="ramen-grid ramen-grid--noodles">
-          {NOODLES.map((noodles) => (
-            <Choice
-              key={noodles}
-              item={noodles}
-              selected={noodles === bowl.noodles}
-              onPick={() => onChange({ ...bowl, noodles })}
-            >
-              <IngredientIcon noodles={noodles} />
-            </Choice>
-          ))}
-        </div>
-      </fieldset>
-      <fieldset>
-        <legend>{t.toppings}</legend>
+        </select>
         <button
           type="button"
           className="ramen-clear"
           disabled={!bowl.toppings.length}
-          onClick={() => onChange({ ...bowl, toppings: [] })}
+          onClick={() => onChange((current) => ({ ...current, toppings: [] }))}
         >
           {t.clear}
         </button>
-        <div className="ramen-grid">
-          {TOPPINGS.map((item) => (
-            <Choice
+      </div>
+      {bowl.toppings.length ? (
+        <div className="ramen-picked">
+          {bowl.toppings.map((item) => (
+            <button
               key={item}
-              item={item}
-              selected={bowl.toppings.includes(item)}
-              onPick={() => onChange(toggleTopping(bowl, item))}
+              type="button"
+              aria-label={`${t.remove} · ${food[item]}`}
+              onClick={() => toggle(item)}
             >
-              <IngredientIcon topping={item} />
-            </Choice>
+              {food[item]} <Icon name="close" size={14} />
+            </button>
           ))}
         </div>
-      </fieldset>
+      ) : null}
+      <Choices
+        key={filter}
+        options={options}
+        selected={bowl.toppings}
+        pick={toggle}
+      />
+    </>
+  );
+};
+
+export const Menu = ({ bowl, onChange, onServe }: MenuProps) => {
+  const t = useCopy(COPY);
+  const { food } = useCopy(MENU);
+  const [part, setPart] = useState<Component>("broth");
+
+  return (
+    <section className="panel ramen-menu">
+      <span className="legend">menu.txt</span>
+      <div className="ramen-parts">
+        {COMPONENTS.map((key) => (
+          <button
+            type="button"
+            key={key}
+            aria-pressed={part === key}
+            onClick={() => setPart(key)}
+          >
+            <IngredientIcon
+              item={
+                key === "toppings" ? (bowl.toppings.at(-1) ?? "egg") : bowl[key]
+              }
+            />
+            {t[key]}
+          </button>
+        ))}
+      </div>
+      <div className="ramen-category">
+        <h2>{t[part]}</h2>
+        <span>
+          {part === "toppings" ? bowl.toppings.length : food[bowl[part]]}
+        </span>
+      </div>
+      {part === "toppings" ? (
+        <Toppings bowl={bowl} onChange={onChange} />
+      ) : (
+        <Choices
+          options={BASE[part]}
+          selected={[bowl[part]]}
+          pick={(item) => onChange((current) => ({ ...current, [part]: item }))}
+        />
+      )}
       <button type="button" className="btn btn--primary" onClick={onServe}>
         {t.serve}
         <Icon name="arrow" size={20} />

@@ -118,11 +118,11 @@ const ComposeYourRamen = () => {
   const order = takingOrders ? shift.tickets[shift.index] : null;
   const result = served && takingOrders ? serve(shift) : null;
 
-  const changeBowl = (next: Bowl) => {
+  const changeBowl = (update: (current: Bowl) => Bowl) => {
     if (takingOrders) {
-      setShift({ ...shift, bowl: next });
+      setShift((current) => ({ ...current, bowl: update(current.bowl) }));
     } else {
-      setFree(next);
+      setFree(update);
     }
   };
 

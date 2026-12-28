@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  BROTHS,
-  NOODLES,
+  BASE,
+  COMPONENTS,
   PLAIN,
   STARTER,
   TOPPINGS,
@@ -22,16 +22,25 @@ describe("Free play", () => {
 
   it("can draw the whole menu without repeats, even with a constant roll", () => {
     const bowl = randomBowl(TOPPINGS.length, () => 0.999);
-    expect(bowl.broth).toBe("spicy");
-    expect(bowl.noodles).toBe("thick");
+    expect(bowl.broth).toBe("duck");
+    expect(bowl.oil).toBe("yuzuOil");
+    expect(bowl.tare).toBe("fishSauce");
+    expect(bowl.noodles).toBe("wholeWheat");
     expect(bowl.toppings).toEqual(TOPPINGS.toReversed());
   });
 
-  it("tastes the broth on its own and recognises the house combinations", () => {
-    for (const broth of BROTHS) {
-      expect(specialty({ ...PLAIN, broth })).toBe(broth);
-    }
+  it("groups the 86 ingredients into five components without duplicates", () => {
+    expect(COMPONENTS).toEqual(["broth", "tare", "noodles", "oil", "toppings"]);
+    const singles = Object.values(BASE);
+    expect(singles.map((items) => items.length)).toEqual([10, 10, 10, 10]);
+    expect(TOPPINGS).toHaveLength(46);
+    expect(new Set([...singles.flat(), ...TOPPINGS]).size).toBe(86);
+  });
 
+  it("tastes the tare, aroma oil and house combinations", () => {
+    expect(specialty(PLAIN)).toBe("tonkotsu");
+    expect(specialty({ ...PLAIN, tare: "whiteMiso" })).toBe("miso");
+    expect(specialty({ ...PLAIN, oil: "chiliOil" })).toBe("spicy");
     expect(specialty(STARTER)).toBe("sea");
     expect(specialty({ ...PLAIN, toppings: ["corn", "egg"] })).toBe("sunny");
     expect(specialty({ ...PLAIN, toppings: ["bokChoy", "shiitake"] })).toBe(
@@ -47,8 +56,10 @@ describe("Orders", () => {
     expect(tickets).toHaveLength(5);
 
     for (const [i, order] of tickets.entries()) {
-      expect(BROTHS).toContain(order.broth);
-      expect(NOODLES).toContain(order.noodles);
+      expect(BASE.broth).toContain(order.broth);
+      expect(BASE.noodles).toContain(order.noodles);
+      expect(BASE.tare).toContain(order.tare);
+      expect(BASE.oil).toContain(order.oil);
       expect(order.toppings).toHaveLength(i + 1);
       expect(new Set(order.toppings).size).toBe(i + 1);
     }
@@ -56,26 +67,43 @@ describe("Orders", () => {
 
   it("counts a miss, lists what to fix and keeps the bowl for a retry", () => {
     const shift = startShift(() => 0);
-    const bowl = { ...STARTER, broth: "miso", toppings: ["corn"] } as const;
+    const bowl = { ...STARTER, tare: "redMiso", toppings: ["corn"] } as const;
     const miss = serve({ ...shift, bowl });
     expect(miss).toMatchObject({
-      add: ["shoyu", "thin", "egg"],
+      add: ["tonkotsu", "shoyu", "thin", "chiliOil", "chashu"],
       remove: ["corn"],
       correct: false,
       done: false,
       next: { ...shift, bowl, served: 1 },
     });
-    const retry = serve({ ...miss.next, bowl: toggleTopping(PLAIN, "egg") });
+    const retry = serve({ ...miss.next, bowl: randomBowl(1, () => 0) });
     expect(retry.next).toMatchObject({ served: 2, index: 1, bowl: PLAIN });
   });
 
   it("rejects an extra topping even when nothing is missing", () => {
     const shift = startShift(() => 0);
-    const bowl = { ...PLAIN, toppings: ["egg", "corn"] } as const;
+
+    const bowl = toggleTopping(
+      randomBowl(1, () => 0),
+      "corn"
+    );
+
     expect(serve({ ...shift, bowl })).toMatchObject({
       add: [],
       remove: ["corn"],
       correct: false,
+    });
+  });
+
+  it("checks seasoning and oil independently even when the rest matches", () => {
+    const shift = startShift(() => 0);
+    const order = randomBowl(1, () => 0);
+    expect(serve({ ...shift, bowl: { ...order, tare: "shio" } })).toMatchObject(
+      { correct: false, add: ["shoyu"] }
+    );
+    expect(serve({ ...shift, bowl: { ...order, oil: "mayu" } })).toMatchObject({
+      correct: false,
+      add: ["chiliOil"],
     });
   });
 

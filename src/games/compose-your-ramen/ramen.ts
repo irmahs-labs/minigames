@@ -1,38 +1,138 @@
-export const BROTHS = ["shoyu", "miso", "tonkotsu", "spicy"] as const;
-export const NOODLES = ["thin", "curly", "thick"] as const;
+export const BASE = {
+  broth: [
+    "tonkotsu",
+    "paitan",
+    "chintan",
+    "gyokai",
+    "niboshi",
+    "beefBone",
+    "mushroom",
+    "vegetable",
+    "kombuStock",
+    "duck",
+  ],
+  tare: [
+    "shoyu",
+    "shio",
+    "whiteMiso",
+    "redMiso",
+    "spicyMiso",
+    "sesamePaste",
+    "garlicSoy",
+    "curry",
+    "yuzuShio",
+    "fishSauce",
+  ],
+  noodles: [
+    "thin",
+    "medium",
+    "thick",
+    "curly",
+    "thickCurly",
+    "wavy",
+    "flat",
+    "extraThick",
+    "pulled",
+    "wholeWheat",
+  ],
+  oil: [
+    "chiliOil",
+    "mayu",
+    "garlicOil",
+    "sesameOil",
+    "scallionOil",
+    "chickenFat",
+    "backfat",
+    "shrimpOil",
+    "gingerOil",
+    "yuzuOil",
+  ],
+} as const;
 
-export const TOPPINGS = [
-  "egg",
-  "chashu",
-  "nori",
-  "scallions",
-  "naruto",
-  "corn",
-  "shiitake",
-  "bokChoy",
+export const GARNISHES = {
+  meat: [
+    "chashu",
+    "chickenChashu",
+    "belly",
+    "mince",
+    "beef",
+    "duckBreast",
+    "karaage",
+  ],
+  seafood: [
+    "shrimp",
+    "crab",
+    "squid",
+    "clams",
+    "scallops",
+    "naruto",
+    "kamaboko",
+  ],
+  eggs: ["ajitama", "egg", "yolk", "poached", "quail"],
+  vegetables: [
+    "scallions",
+    "corn",
+    "bokChoy",
+    "spinach",
+    "sprouts",
+    "cabbage",
+    "leek",
+    "onion",
+    "bamboo",
+  ],
+  mushrooms: ["shiitake", "enoki", "woodEar", "shimeji", "oyster"],
+  seaweed: ["nori", "wakame", "kombu"],
+  extras: [
+    "tofu",
+    "friedTofu",
+    "butter",
+    "cheese",
+    "gyoza",
+    "sesame",
+    "friedGarlic",
+    "pickledGinger",
+    "chiliThreads",
+    "kimchi",
+  ],
+} as const;
+
+export const TOPPINGS = Object.values(GARNISHES).flat();
+
+export const COMPONENTS = [
+  "broth",
+  "tare",
+  "noodles",
+  "oil",
+  "toppings",
 ] as const;
 
-export type Broth = (typeof BROTHS)[number];
-
-export type Noodles = (typeof NOODLES)[number];
+export type Component = (typeof COMPONENTS)[number];
 
 export type Topping = (typeof TOPPINGS)[number];
 
-export type Ingredient = Broth | Noodles | Topping;
+export type Base = { [K in keyof typeof BASE]: (typeof BASE)[K][number] };
 
-export interface Bowl {
-  broth: Broth;
-  noodles: Noodles;
+export type Ingredient = Base[keyof Base] | Topping;
+
+export interface Bowl extends Base {
   toppings: readonly Topping[];
 }
 
 export const STARTER: Bowl = {
-  broth: "shoyu",
+  broth: "chintan",
+  tare: "shoyu",
   noodles: "curly",
+  oil: "sesameOil",
   toppings: ["egg", "chashu", "nori", "scallions", "naruto"],
 };
 
-export const PLAIN: Bowl = { broth: "shoyu", noodles: "thin", toppings: [] };
+export const PLAIN: Bowl = {
+  broth: "tonkotsu",
+  tare: "shio",
+  noodles: "thin",
+  oil: "garlicOil",
+  toppings: [],
+};
 
 export const toggleTopping = (bowl: Bowl, item: Topping): Bowl => ({
   ...bowl,
@@ -63,8 +163,10 @@ export const randomBowl = (count: number, random = Math.random): Bowl => {
   }
 
   return {
-    broth: pick(BROTHS, random),
-    noodles: pick(NOODLES, random),
+    broth: pick(BASE.broth, random),
+    tare: pick(BASE.tare, random),
+    oil: pick(BASE.oil, random),
+    noodles: pick(BASE.noodles, random),
     toppings,
   };
 };
@@ -77,12 +179,10 @@ const orders = (random = Math.random) =>
 const changes = (bowl: Bowl, order: Bowl) => {
   const add: Ingredient[] = [];
 
-  if (bowl.broth !== order.broth) {
-    add.push(order.broth);
-  }
-
-  if (bowl.noodles !== order.noodles) {
-    add.push(order.noodles);
+  for (const component of COMPONENTS) {
+    if (component !== "toppings" && bowl[component] !== order[component]) {
+      add.push(order[component]);
+    }
   }
 
   add.push(...order.toppings.filter((item) => !bowl.toppings.includes(item)));
@@ -92,8 +192,8 @@ const changes = (bowl: Bowl, order: Bowl) => {
 };
 
 /** What catches Chef Miso's eye first. */
-export const specialty = ({ broth, toppings }: Bowl) => {
-  if (toppings.length === TOPPINGS.length) {
+export const specialty = ({ broth, tare, oil, toppings }: Bowl) => {
+  if (toppings.length >= 8) {
     return "everything";
   }
 
@@ -109,7 +209,19 @@ export const specialty = ({ broth, toppings }: Bowl) => {
     return "sea";
   }
 
-  return broth;
+  if (oil === "chiliOil" || tare === "spicyMiso") {
+    return "spicy";
+  }
+
+  if (tare === "redMiso" || tare === "whiteMiso") {
+    return "miso";
+  }
+
+  if (tare === "shoyu" || tare === "garlicSoy") {
+    return "shoyu";
+  }
+
+  return broth === "tonkotsu" || broth === "paitan" ? "tonkotsu" : "house";
 };
 
 export const startShift = (random = Math.random) => ({

@@ -36,25 +36,70 @@
   flex: none;
 }
 .ramen-ticket h2,
-.ramen-menu legend {
+.ramen-category h2 {
   margin: 0;
   padding: 0;
   font: 600 21px/1.3 var(--display);
 }
 .ramen-menu {
-  padding-bottom: 16px;
-}
-.ramen-menu fieldset {
-  padding: 0;
-  border: none;
-  margin: 0;
   min-width: 0;
-  position: relative;
+  padding-bottom: 16px;
+  gap: 12px;
+}
+.ramen-parts {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  border: var(--line);
+  overflow: hidden;
+  border-radius: var(--radius-field);
+}
+.ramen-parts button {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--raised);
+  border: 0;
+  font: 700 14px/1.1 var(--body);
+  padding: 6px 2px;
+}
+.ramen-parts button + button {
+  border-left: 1px solid var(--outline-soft);
+}
+.ramen-parts button:focus-visible {
+  outline-offset: -4px;
+}
+.ramen-parts svg {
+  height: 36px;
+  width: 46px;
+}
+.ramen-parts [aria-pressed="true"] {
+  background: var(--selected);
+  color: var(--on-selected);
+}
+.ramen-category,
+.ramen-filter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.ramen-category span {
+  font: 700 15px/1.2 var(--body);
+  color: var(--text-muted);
+  text-align: right;
+}
+.ramen-filter select {
+  min-height: 40px;
+  min-width: 0;
+  padding: 4px;
+  background: var(--raised);
+  border: var(--line);
+  border-radius: var(--radius-field);
+  font: 700 14px var(--body);
+  color: var(--text);
 }
 .ramen-clear {
-  position: absolute;
-  right: 0;
-  top: -34px;
   padding: 10px 4px;
   font-size: 14px;
   font-weight: 700;
@@ -63,27 +108,55 @@
   border: none;
   text-decoration: underline;
 }
+.ramen-picked {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-height: 68px;
+  overflow: auto;
+}
+.ramen-picked button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  font-size: 13px;
+  font-weight: 700;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+}
 .ramen-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-  margin-top: 8px;
+  padding: 4px;
+  margin: -4px;
+  flex: 1 1 auto;
+  align-content: start;
 }
-.ramen-grid--noodles {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+.ramen-filter ~ .ramen-grid {
+  max-height: 288px;
+  overflow-y: auto;
 }
 .ramen-choice {
   position: relative;
   min-width: 0;
-  padding: 6px 0;
+  min-height: 64px;
+  padding: 6px 15px 6px 8px;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 3px;
+  text-align: left;
+  gap: 8px;
   border-radius: var(--radius-field);
   background: var(--raised);
   border: 2px solid var(--outline-soft);
   font: 700 14px/1.2 var(--body);
+  overflow-wrap: anywhere;
+}
+.ramen-choice svg {
+  flex: none;
 }
 .ramen-choice[aria-pressed="true"] {
   background: var(--selected);
@@ -128,6 +201,7 @@
   .ramen-choice:hover {
     border-color: var(--outline);
   }
+  .ramen-parts button[aria-pressed="false"]:hover,
   .ramen-choice[aria-pressed="false"]:hover {
     background: var(--raised-hover);
   }
@@ -138,6 +212,20 @@
     max-width: 560px;
     width: 100%;
     margin-inline: auto;
+  }
+}
+@media (max-width: 480px), (min-width: 881px) and (max-width: 1070px) {
+  .ramen-choice {
+    gap: 4px;
+    padding: 4px 10px 4px 4px;
+    font-size: 13px;
+  }
+  .ramen-choice > svg {
+    width: 38px;
+    height: 34px;
+  }
+  .ramen-parts button {
+    font-size: 12px;
   }
 }
 @media (max-width: 480px) {
@@ -157,18 +245,38 @@
   .ramen-grid {
     gap: 5px;
   }
-  .ramen-choice {
-    font-size: clamp(11px, 3.2vw, 14px);
-  }
-  .ramen-choice > svg {
-    width: 75%;
-    height: 40px;
-  }
+
   .ramen-check {
     top: 1px;
     right: 1px;
     width: 15px;
     height: 15px;
+  }
+}
+@media (max-width: 395px) {
+  .ramen-parts {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .ramen-parts button {
+    flex-direction: row;
+    justify-content: center;
+    grid-column: span 2;
+    min-height: 44px;
+  }
+  .ramen-parts button:nth-child(n + 4) {
+    grid-column: span 3;
+    border-top: 1px solid var(--outline-soft);
+  }
+  .ramen-parts button:nth-child(4) {
+    border-left: none;
+  }
+  .ramen-parts svg {
+    width: 28px;
+    height: 26px;
+    min-width: 20px;
+  }
+  .ramen-category h2 {
+    font-size: 17px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
