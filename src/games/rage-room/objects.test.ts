@@ -7,6 +7,8 @@ import { describe, expect, it } from "vitest";
 import { GAMES } from "../../games";
 import { shatter } from "./fragments";
 import { flight, OBJECTS } from "./objects";
+import { layersFor } from "./sound";
+import bank from "./sounds.json";
 
 describe("Rage Room", () => {
   it("stays out of the hub and other games’ background preloads", () => {
@@ -15,12 +17,47 @@ describe("Rage Room", () => {
     expect(room?.preload).toBeUndefined();
   });
 
+  it("uses the pack’s material, pitch and delayed accent for each hit", () => {
+    expect(layersFor("crt_television")).toEqual([
+      { group: "electronics", gain: 1, pitch: 0.84, delay: 0 },
+      { group: "zap", gain: 0.86, pitch: 0.84, delay: 0.048 },
+      { group: "settle", gain: 0.25, pitch: 1, delay: 0.42 },
+    ]);
+    expect(layersFor("piggy_bank").map((layer) => layer.group)).toEqual([
+      "ceramic",
+      "coins",
+      "settle",
+    ]);
+    expect(layersFor("vase").map((layer) => layer.group)).toEqual([
+      "ceramic",
+      "settle",
+    ]);
+  });
+
+  it("resolves every catalogue entry to groups of playable WAV files", async () => {
+    for (const entry of Object.values(bank.objects)) {
+      expect(bank.groups).toHaveProperty(entry.material);
+
+      if (entry.accent) {
+        expect(bank.groups).toHaveProperty(entry.accent);
+      }
+    }
+
+    const files = Object.values(bank.groups).flat();
+    await Promise.all(
+      files.map(async (file) => {
+        const wav = await readFile(`public/rage-room/${file}`);
+        expect(wav.toString("ascii", 8, 12)).toBe("WAVE");
+        expect(wav.length).toBeGreaterThan(44);
+      })
+    );
+  });
+
   it.each(OBJECTS)(
     "pairs $id with a sound and splits its model into falling pieces",
     async ({ id }) => {
       const base = `public/rage-room/${id}`;
-      const sound = await readFile(`${base}.mp3`);
-      expect(sound.length).toBeGreaterThan(0);
+      expect(bank.objects).toHaveProperty(id);
 
       const bytes = await readFile(`${base}.glb`);
 

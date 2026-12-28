@@ -4,6 +4,7 @@ import { Icon } from "../../lib/icon";
 import { useCopy, useLanguage } from "../../lib/language";
 import { OBJECTS } from "./objects";
 import type { openRoom } from "./scene";
+import { roomSounds } from "./sound";
 
 import "./rage-room.css";
 
@@ -42,7 +43,7 @@ const RageRoom = () => {
   const t = useCopy(COPY);
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
   const room = useRef<Room | null>(null);
-  const sounds = useRef<HTMLAudioElement[]>([]);
+  const sounds = useRef<ReturnType<typeof roomSounds>>(null);
   const [sound, setSound] = useState(true);
   const [broken, setBroken] = useState<Set<number>>(new Set());
 
@@ -67,19 +68,24 @@ const RageRoom = () => {
         return;
       }
 
+      try {
+        sounds.current = roomSounds(signal);
+      } catch {
+        // The room still works when the browser denies an audio context.
+        sounds.current = null;
+      }
+
       const instance = await open(canvas, signal);
 
       if (!signal.aborted) {
         room.current = instance;
-        sounds.current = OBJECTS.map(
-          ({ id }) => new Audio(`/rage-room/${id}.mp3`)
-        );
         setStatus("ready");
       }
     };
 
     load().catch(() => {
       if (!signal.aborted) {
+        controller.abort();
         setStatus("failed");
       }
     });
@@ -87,33 +93,22 @@ const RageRoom = () => {
     return () => {
       controller.abort();
       room.current = null;
-
-      for (const audio of sounds.current) {
-        audio.pause();
-        audio.removeAttribute("src");
-        audio.load();
-      }
-
-      sounds.current = [];
+      sounds.current = null;
     };
   }, [canvas]);
 
-  const silence = () => {
-    for (const audio of sounds.current) {
-      audio.pause();
-    }
-  };
-
-  const smash = (index: number) => {
+  const smash = (index: number, target: HTMLButtonElement) => {
     if (!room.current || broken.has(index)) {
       return;
     }
 
-    const audio = sounds.current[index];
+    const item = OBJECTS[index];
 
-    if (sound && audio) {
-      audio.currentTime = 0;
-      audio.play().catch(() => null);
+    if (sound && item && canvas) {
+      const { x, width } = target.getBoundingClientRect();
+      const stage = canvas.getBoundingClientRect();
+      const pan = (x + width / 2 - stage.x) / stage.width - 0.5;
+      sounds.current?.smash(item.id, pan).catch(() => null);
     }
 
     room.current.smash(index);
@@ -134,7 +129,7 @@ const RageRoom = () => {
             role="switch"
             aria-checked={sound}
             onClick={() => {
-              silence();
+              sounds.current?.silence();
               setSound(!sound);
             }}
           >
@@ -168,7 +163,7 @@ const RageRoom = () => {
                 type="button"
                 className="rage__target"
                 key={item.id}
-                onClick={() => smash(index)}
+                onClick={(event) => smash(index, event.currentTarget)}
                 disabled={broken.has(index)}
                 aria-label={`${t.smash} ${item[language]}`}
               />
@@ -186,7 +181,7 @@ const RageRoom = () => {
             className={clear ? "btn btn--primary" : "btn"}
             disabled={!broken.size}
             onClick={() => {
-              silence();
+              sounds.current?.silence();
               room.current?.reset();
               setBroken(new Set());
             }}

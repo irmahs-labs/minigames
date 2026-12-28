@@ -1,0 +1,758 @@
+{
+  "version": 1,
+  "format": "PCM WAV 16-bit mono 44100 Hz",
+  "groups": {
+    "glass": ["audio/glass_01.wav", "audio/glass_02.wav", "audio/glass_03.wav"],
+    "ceramic": [
+      "audio/ceramic_01.wav",
+      "audio/ceramic_02.wav",
+      "audio/ceramic_03.wav"
+    ],
+    "wood": ["audio/wood_01.wav", "audio/wood_02.wav", "audio/wood_03.wav"],
+    "electronics": [
+      "audio/electronics_01.wav",
+      "audio/electronics_02.wav",
+      "audio/electronics_03.wav"
+    ],
+    "plastic": [
+      "audio/plastic_01.wav",
+      "audio/plastic_02.wav",
+      "audio/plastic_03.wav"
+    ],
+    "paper": ["audio/paper_01.wav", "audio/paper_02.wav", "audio/paper_03.wav"],
+    "metal": ["audio/metal_01.wav", "audio/metal_02.wav", "audio/metal_03.wav"],
+    "stone": ["audio/stone_01.wav", "audio/stone_02.wav", "audio/stone_03.wav"],
+    "soft": ["audio/soft_01.wav", "audio/soft_02.wav", "audio/soft_03.wav"],
+    "strings": ["audio/strings_01.wav"],
+    "piano": ["audio/piano_01.wav"],
+    "jingle": ["audio/jingle_01.wav"],
+    "coins": ["audio/coins_01.wav"],
+    "splash": ["audio/splash_01.wav"],
+    "keys": ["audio/keys_01.wav"],
+    "zap": ["audio/zap_01.wav"],
+    "drum": ["audio/drum_01.wav"],
+    "brass": ["audio/brass_01.wav"],
+    "reeds": ["audio/reeds_01.wav"],
+    "squish": ["audio/squish_01.wav"],
+    "spring": ["audio/spring_01.wav"],
+    "screws": ["audio/screws_01.wav"],
+    "pickup": ["audio/pickup_01.wav", "audio/pickup_02.wav"],
+    "throw": ["audio/throw_01.wav", "audio/throw_02.wav"],
+    "swing": ["audio/swing_01.wav", "audio/swing_02.wav"],
+    "light": ["audio/light_01.wav", "audio/light_02.wav"],
+    "medium": ["audio/medium_01.wav", "audio/medium_02.wav"],
+    "heavy": ["audio/heavy_01.wav", "audio/heavy_02.wav"],
+    "bounce": ["audio/bounce_01.wav", "audio/bounce_02.wav"],
+    "settle": ["audio/settle_01.wav", "audio/settle_02.wav"]
+  },
+  "objects": {
+    "plate": {
+      "label": "Plate",
+      "material": "ceramic",
+      "accent": null,
+      "pitch": 1
+    },
+    "mug": {
+      "label": "Mug",
+      "material": "ceramic",
+      "accent": null,
+      "pitch": 1
+    },
+    "cup": {
+      "label": "Cup",
+      "material": "glass",
+      "accent": null,
+      "pitch": 1.18
+    },
+    "vase": {
+      "label": "Vase",
+      "material": "ceramic",
+      "accent": null,
+      "pitch": 1
+    },
+    "tall_vase": {
+      "label": "Tall vase",
+      "material": "ceramic",
+      "accent": null,
+      "pitch": 0.84
+    },
+    "pop_up_book": {
+      "label": "Pop-up book",
+      "material": "paper",
+      "accent": null,
+      "pitch": 1
+    },
+    "thick_novel": {
+      "label": "Thick novel",
+      "material": "paper",
+      "accent": null,
+      "pitch": 1
+    },
+    "slim_book": {
+      "label": "Slim book",
+      "material": "paper",
+      "accent": null,
+      "pitch": 1.18
+    },
+    "encyclopedia": {
+      "label": "Encyclopedia",
+      "material": "paper",
+      "accent": null,
+      "pitch": 1
+    },
+    "crt_television": {
+      "label": "CRT television",
+      "material": "electronics",
+      "accent": "zap",
+      "pitch": 0.84
+    },
+    "globe_lamp": {
+      "label": "Globe lamp",
+      "material": "glass",
+      "accent": null,
+      "pitch": 1
+    },
+    "adjustable_lamp": {
+      "label": "Adjustable lamp",
+      "material": "metal",
+      "accent": null,
+      "pitch": 1
+    },
+    "microscope": {
+      "label": "Microscope",
+      "material": "metal",
+      "accent": "screws",
+      "pitch": 1
+    },
+    "magnifying_glass": {
+      "label": "Magnifying glass",
+      "material": "glass",
+      "accent": null,
+      "pitch": 1
+    },
+    "ruler": {
+      "label": "Ruler",
+      "material": "plastic",
+      "accent": null,
+      "pitch": 1
+    },
+    "wooden_pencil": {
+      "label": "Wooden pencil",
+      "material": "wood",
+      "accent": null,
+      "pitch": 1
+    },
+    "mechanical_pencil": {
+      "label": "Mechanical pencil",
+      "material": "plastic",
+      "accent": null,
+      "pitch": 1
+    },
+    "ballpoint_pen": {
+      "label": "Ballpoint pen",
+      "material": "plastic",
+      "accent": null,
+      "pitch": 1
+    },
+    "fountain_pen": {
+      "label": "Fountain pen",
+      "material": "metal",
+      "accent": null,
+      "pitch": 1
+    },
+    "marker": {
+      "label": "Marker",
+      "material": "plastic",
+      "accent": null,
+      "pitch": 1
+    },
+    "painters_palette": {
+      "label": "Painter’s palette",
+      "material": "wood",
+      "accent": null,
+      "pitch": 1
+    },
+    "watercolour_set": {
+      "label": "Watercolour set",
+      "material": "plastic",
+      "accent": "splash",
+      "pitch": 1
+    },
+    "paint_tube": {
+      "label": "Paint tube",
+      "material": "metal",
+      "accent": "splash",
+      "pitch": 1
+    },
+    "ink_bottle": {
+      "label": "Ink bottle",
+      "material": "glass",
+      "accent": "splash",
+      "pitch": 1
+    },
+    "round_brush": {
+      "label": "Round brush",
+      "material": "wood",
+      "accent": null,
+      "pitch": 1
+    },
+    "flat_brush": {
+      "label": "Flat brush",
+      "material": "wood",
+      "accent": null,
+      "pitch": 1
+    },
+    "palette_knife": {
+      "label": "Palette knife",
+      "material": "metal",
+      "accent": null,
+      "pitch": 1
+    },
+    "paint_roller": {
+      "label": "Paint roller",
+      "material": "metal",
+      "accent": null,
+      "pitch": 1
+    },
+    "easel": {
+      "label": "Easel",
+      "material": "wood",
+      "accent": null,
+      "pitch": 1
+    },
+    "stretched_canvas": {
+      "label": "Stretched canvas",
+      "material": "paper",
+      "accent": null,
+      "pitch": 1
+    },
+    "sketchbook": {
+      "label": "Sketchbook",
+      "material": "paper",
+      "accent": null,
+      "pitch": 1
+    },
+    "paint_can": {
+      "label": "Paint can",
+      "material": "metal",
+      "accent": "splash",
+      "pitch": 1
+    },
+    "snow_globe": {
+      "label": "Snow globe",
+      "material": "glass",
+      "accent": "splash",
+      "pitch": 1
+    },
+    "piggy_bank": {
+      "label": "Piggy bank",
+      "material": "ceramic",
+      "accent": "coins",
+      "pitch": 1
+    },
+    "wine_glass": {
+      "label": "Wine glass",
+      "material": "glass",
+      "accent": null,
+      "pitch": 1.18
+    },
+    "perfume_bottle": {
+      "label": "Perfume bottle",
+      "material": "glass",
+      "accent": null,
+      "pitch": 1
+    },
+    "mason_jar": {
+      "label": "Mason jar",
+      "material": "glass",
+      "accent": null,
+      "pitch": 1
+    },
+    "teapot_and_saucer": {
+      "label": "Teapot and saucer",
+      "material": "ceramic",
+      "accent": null,
+      "pitch": 1
+    },
+    "porcelain_rabbit": {
+      "label": "Porcelain rabbit",
+      "material": "ceramic",
+      "accent": null,
+      "pitch": 1
+    },
+    "crystal_ball": {
+      "label": "Crystal ball",
+      "material": "glass",
+      "accent": null,
+      "pitch": 1
+    },
+    "plant_pot": {
+      "label": "Plant pot",
+      "material": "ceramic",
+      "accent": null,
+      "pitch": 1
+    },
+    "hourglass": {
+      "label": "Hourglass",
+      "material": "glass",
+      "accent": null,
+      "pitch": 1
+    },
+    "greek_bust": {
+      "label": "Greek bust",
+      "material": "stone",
+      "accent": null,
+      "pitch": 1
+    },
+    "artist_mannequin": {
+      "label": "Artist mannequin",
+      "material": "wood",
+      "accent": null,
+      "pitch": 1
+    },
+    "brush_holder": {
+      "label": "Brush holder",
+      "material": "ceramic",
+      "accent": null,
+      "pitch": 1
+    },
+    "spray_paint": {
+      "label": "Spray paint",
+      "material": "metal",
+      "accent": "splash",
+      "pitch": 1
+    },
+    "box_of_pastels": {
+      "label": "Box of pastels",
+      "material": "stone",
+      "accent": null,
+      "pitch": 1
+    },
+    "glue_bottle": {
+      "label": "Glue bottle",
+      "material": "plastic",
+      "accent": "splash",
+      "pitch": 1
+    },
+    "sharpener": {
+      "label": "Sharpener",
+      "material": "metal",
+      "accent": null,
+      "pitch": 1
+    },
+    "scissors": {
+      "label": "Scissors",
+      "material": "metal",
+      "accent": null,
+      "pitch": 1
+    },
+    "mixing_palette": {
+      "label": "Mixing palette",
+      "material": "ceramic",
+      "accent": null,
+      "pitch": 1
+    },
+    "framed_painting": {
+      "label": "Framed painting",
+      "material": "wood",
+      "accent": null,
+      "pitch": 1
+    },
+    "test_tube_rack": {
+      "label": "Test tube rack",
+      "material": "glass",
+      "accent": null,
+      "pitch": 1
+    },
+    "erlenmeyer_flask": {
+      "label": "Erlenmeyer flask",
+      "material": "glass",
+      "accent": null,
+      "pitch": 1
+    },
+    "beaker": {
+      "label": "Beaker",
+      "material": "glass",
+      "accent": null,
+      "pitch": 1
+    },
+    "graduated_cylinder": {
+      "label": "Graduated cylinder",
+      "material": "glass",
+      "accent": null,
+      "pitch": 1
+    },
+    "skull": {
+      "label": "Skull",
+      "material": "stone",
+      "accent": null,
+      "pitch": 1
+    },
+    "solar_system": {
+      "label": "Solar system",
+      "material": "plastic",
+      "accent": null,
+      "pitch": 1
+    },
+    "newtons_cradle": {
+      "label": "Newton’s cradle",
+      "material": "metal",
+      "accent": null,
+      "pitch": 1
+    },
+    "desktop_globe": {
+      "label": "Desktop globe",
+      "material": "plastic",
+      "accent": null,
+      "pitch": 1
+    },
+    "rotary_phone": {
+      "label": "Rotary phone",
+      "material": "plastic",
+      "accent": null,
+      "pitch": 1
+    },
+    "typewriter": {
+      "label": "Typewriter",
+      "material": "metal",
+      "accent": "keys",
+      "pitch": 1
+    },
+    "radio": {
+      "label": "Radio",
+      "material": "electronics",
+      "accent": "zap",
+      "pitch": 1
+    },
+    "alarm_clock": {
+      "label": "Alarm clock",
+      "material": "metal",
+      "accent": "spring",
+      "pitch": 1
+    },
+    "crt_monitor": {
+      "label": "CRT monitor",
+      "material": "electronics",
+      "accent": "zap",
+      "pitch": 1
+    },
+    "keyboard": {
+      "label": "Keyboard",
+      "material": "plastic",
+      "accent": "keys",
+      "pitch": 1
+    },
+    "calculator": {
+      "label": "Calculator",
+      "material": "plastic",
+      "accent": "keys",
+      "pitch": 1
+    },
+    "instant_camera": {
+      "label": "Instant camera",
+      "material": "electronics",
+      "accent": null,
+      "pitch": 1
+    },
+    "cassette_player": {
+      "label": "Cassette player",
+      "material": "electronics",
+      "accent": null,
+      "pitch": 1
+    },
+    "desk_fan": {
+      "label": "Desk fan",
+      "material": "metal",
+      "accent": "screws",
+      "pitch": 1
+    },
+    "rubber_duck": {
+      "label": "Rubber duck",
+      "material": "soft",
+      "accent": null,
+      "pitch": 1
+    },
+    "garden_gnome": {
+      "label": "Garden gnome",
+      "material": "ceramic",
+      "accent": null,
+      "pitch": 1
+    },
+    "trophy": {
+      "label": "Trophy",
+      "material": "metal",
+      "accent": null,
+      "pitch": 1
+    },
+    "music_box": {
+      "label": "Music box",
+      "material": "wood",
+      "accent": "spring",
+      "pitch": 1
+    },
+    "chess_set": {
+      "label": "Chess set",
+      "material": "wood",
+      "accent": null,
+      "pitch": 1
+    },
+    "matryoshka_dolls": {
+      "label": "Matryoshka dolls",
+      "material": "wood",
+      "accent": null,
+      "pitch": 1
+    },
+    "cuckoo_clock": {
+      "label": "Cuckoo clock",
+      "material": "wood",
+      "accent": "spring",
+      "pitch": 1
+    },
+    "lava_lamp": {
+      "label": "Lava lamp",
+      "material": "glass",
+      "accent": null,
+      "pitch": 1
+    },
+    "disco_ball": {
+      "label": "Disco ball",
+      "material": "glass",
+      "accent": null,
+      "pitch": 1
+    },
+    "watermelon": {
+      "label": "Watermelon",
+      "material": "soft",
+      "accent": "squish",
+      "pitch": 1
+    },
+    "coloured_pencils": {
+      "label": "Coloured pencils (12-pack)",
+      "material": "wood",
+      "accent": null,
+      "pitch": 1
+    },
+    "laptop": {
+      "label": "Laptop",
+      "material": "electronics",
+      "accent": "keys",
+      "pitch": 1
+    },
+    "motherboard": {
+      "label": "Motherboard",
+      "material": "electronics",
+      "accent": "zap",
+      "pitch": 1
+    },
+    "cpu": {
+      "label": "Processor (CPU)",
+      "material": "electronics",
+      "accent": null,
+      "pitch": 1.18
+    },
+    "gpu": {
+      "label": "Graphics card (GPU)",
+      "material": "electronics",
+      "accent": "zap",
+      "pitch": 1
+    },
+    "ram": {
+      "label": "RAM module",
+      "material": "electronics",
+      "accent": null,
+      "pitch": 1
+    },
+    "m2_ssd": {
+      "label": "M.2 SSD",
+      "material": "electronics",
+      "accent": null,
+      "pitch": 1
+    },
+    "hdd": {
+      "label": "Hard drive",
+      "material": "metal",
+      "accent": "screws",
+      "pitch": 1
+    },
+    "psu": {
+      "label": "Power supply (PSU)",
+      "material": "metal",
+      "accent": "zap",
+      "pitch": 1
+    },
+    "case_fan": {
+      "label": "Case fan",
+      "material": "plastic",
+      "accent": null,
+      "pitch": 1
+    },
+    "cpu_cooler": {
+      "label": "CPU cooler",
+      "material": "metal",
+      "accent": null,
+      "pitch": 1
+    },
+    "sound_card": {
+      "label": "Sound card",
+      "material": "electronics",
+      "accent": null,
+      "pitch": 1
+    },
+    "wi_fi_card": {
+      "label": "Wi-Fi card",
+      "material": "electronics",
+      "accent": null,
+      "pitch": 1
+    },
+    "tower_case": {
+      "label": "Tower case",
+      "material": "metal",
+      "accent": "screws",
+      "pitch": 0.84
+    },
+    "floppy_disk": {
+      "label": "Floppy disk",
+      "material": "plastic",
+      "accent": null,
+      "pitch": 1
+    },
+    "sata_ssd": {
+      "label": "2.5-inch SATA SSD",
+      "material": "metal",
+      "accent": null,
+      "pitch": 1
+    },
+    "acoustic_guitar": {
+      "label": "Acoustic guitar",
+      "material": "wood",
+      "accent": "strings",
+      "pitch": 1
+    },
+    "electric_guitar": {
+      "label": "Electric guitar",
+      "material": "wood",
+      "accent": "strings",
+      "pitch": 1
+    },
+    "bass_guitar": {
+      "label": "Bass guitar",
+      "material": "wood",
+      "accent": "strings",
+      "pitch": 0.84
+    },
+    "violin": {
+      "label": "Violin",
+      "material": "wood",
+      "accent": "strings",
+      "pitch": 1.18
+    },
+    "grand_piano": {
+      "label": "Grand piano",
+      "material": "wood",
+      "accent": "piano",
+      "pitch": 0.84
+    },
+    "digital_keyboard": {
+      "label": "Digital keyboard",
+      "material": "electronics",
+      "accent": "piano",
+      "pitch": 1
+    },
+    "drum_kit": {
+      "label": "Drum kit",
+      "material": "metal",
+      "accent": "drum",
+      "pitch": 0.84
+    },
+    "bongos": {
+      "label": "Bongos",
+      "material": "wood",
+      "accent": "drum",
+      "pitch": 1
+    },
+    "trumpet": {
+      "label": "Trumpet",
+      "material": "metal",
+      "accent": "brass",
+      "pitch": 1
+    },
+    "saxophone": {
+      "label": "Saxophone",
+      "material": "metal",
+      "accent": "brass",
+      "pitch": 1
+    },
+    "concert_flute": {
+      "label": "Concert flute",
+      "material": "metal",
+      "accent": "reeds",
+      "pitch": 1
+    },
+    "accordion": {
+      "label": "Accordion",
+      "material": "electronics",
+      "accent": "reeds",
+      "pitch": 1
+    },
+    "ukulele": {
+      "label": "Ukulele",
+      "material": "wood",
+      "accent": "strings",
+      "pitch": 1.18
+    },
+    "tambourine": {
+      "label": "Tambourine",
+      "material": "wood",
+      "accent": "jingle",
+      "pitch": 1
+    },
+    "pan_flute": {
+      "label": "Pan flute",
+      "material": "wood",
+      "accent": "reeds",
+      "pitch": 1.18
+    },
+    "french_horn": {
+      "label": "French horn",
+      "material": "metal",
+      "accent": "brass",
+      "pitch": 0.84
+    }
+  },
+  "actions": [
+    "pickup",
+    "throw",
+    "swing",
+    "light",
+    "medium",
+    "heavy",
+    "bounce",
+    "settle"
+  ],
+  "materials": [
+    "glass",
+    "ceramic",
+    "wood",
+    "electronics",
+    "plastic",
+    "paper",
+    "metal",
+    "stone",
+    "soft"
+  ],
+  "accents": [
+    "strings",
+    "piano",
+    "jingle",
+    "coins",
+    "splash",
+    "keys",
+    "zap",
+    "drum",
+    "brass",
+    "reeds",
+    "squish",
+    "spring",
+    "screws"
+  ]
+}

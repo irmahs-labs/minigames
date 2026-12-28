@@ -1,10 +1,10 @@
-/** Each id pairs /rage-room/<id>.glb with its own /rage-room/<id>.mp3. */
+/** Model filenames use the catalogue IDs from the sound pack. */
 export const OBJECTS = [
   { id: "vase", en: "vase", fr: "le vase" },
-  { id: "tv", en: "TV", fr: "la télé" },
-  { id: "clock", en: "alarm clock", fr: "le réveil" },
-  { id: "bottle", en: "bottle", fr: "la bouteille" },
-  { id: "pig", en: "piggy bank", fr: "la tirelire" },
+  { id: "crt_television", en: "TV", fr: "la télé" },
+  { id: "alarm_clock", en: "alarm clock", fr: "le réveil" },
+  { id: "ink_bottle", en: "ink bottle", fr: "le flacon d’encre" },
+  { id: "piggy_bank", en: "piggy bank", fr: "la tirelire" },
   { id: "radio", en: "radio", fr: "la radio" },
 ] as const;
 
