@@ -246,3 +246,32 @@ export const ScalesIcon = () => (
     </g>
   </svg>
 );
+
+/** A mallet landing on the lime tile. */
+export const RageRoomIcon = () => (
+  <svg aria-hidden="true" width="40" height="40" viewBox="0 0 40 40">
+    <rect
+      x="3"
+      y="3"
+      width="34"
+      height="34"
+      rx="9"
+      fill="#d4dd9c"
+      stroke="var(--text)"
+      strokeWidth="1.5"
+    />
+    <g
+      stroke="#2f3b34"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <g transform="rotate(-42 20 20)">
+        <rect x="18" y="14" width="4" height="20" rx="2" fill="#afc584" />
+        <rect x="10" y="9" width="20" height="10" rx="2" fill="#fff3cf" />
+        <path d="M14 9v10m12-10v10" />
+      </g>
+      <path d="m9 29 3-2m4 5 1-3m-8-6 2 .3" />
+    </g>
+  </svg>
+);
