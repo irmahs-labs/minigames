@@ -21,38 +21,70 @@ it("uses the same Japanese broth names with local descriptions on every recipe",
   }
 });
 
-it("colours each piece separately without changing the recipe", () => {
+it("keeps each colour and pattern independently without changing the recipe", () => {
   const page = document.createElement("div");
   const root = createRoot(page);
   act(() => root.render(<ComposeYourRamen />));
 
   try {
-    const bowl = page.querySelector(".ramen-scene");
-    const before = bowl?.getAttribute("aria-label");
-    const pieces = page.querySelectorAll("fieldset");
-    expect(pieces).toHaveLength(3);
-    const picks = ["Green", "Pink", "Black"];
+    const scene = page.querySelector(".ramen-scene");
+    const before = scene?.getAttribute("aria-label");
+
+    const pieces = page.querySelectorAll<HTMLButtonElement>(
+      ".ramen-pieces button"
+    );
+
+    const select = page.querySelector(".ramen-pattern select");
+
+    if (!(select instanceof HTMLSelectElement)) {
+      throw new TypeError("Missing pattern picker");
+    }
+
+    expect(pieces).toHaveLength(4);
+
+    const picks = [
+      ["Green", "stars"],
+      ["Pink", "stripes"],
+      ["Black", "blossoms"],
+      ["Blue", "waves"],
+    ] as const;
 
     for (const [i, piece] of pieces.entries()) {
-      const choice = piece.querySelector<HTMLButtonElement>(
-        `button[aria-label="${picks[i]}"]`
+      act(() => piece.click());
+
+      const choice = page.querySelector<HTMLButtonElement>(
+        `.ramen-colors button[aria-label="${picks[i]?.[0]}"]`
       );
 
       act(() => choice?.click());
-      expect(choice?.getAttribute("aria-pressed")).toBe("true");
+
+      const original = scene?.innerHTML;
+
+      act(() => {
+        select.value = picks[i]?.[1] ?? "";
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+
+      expect(scene?.innerHTML).not.toBe(original);
     }
 
-    const colors = [
-      ...page.querySelectorAll<HTMLInputElement>('input[type="color"]'),
-    ].map((input) => input.value);
+    for (const [i, piece] of pieces.entries()) {
+      act(() => piece.click());
 
-    expect(new Set(colors).size).toBe(3);
+      const selected = page.querySelector(
+        '.ramen-colors [aria-pressed="true"]'
+      );
 
-    for (const color of colors) {
-      expect(bowl?.querySelector(`[fill="${color}"]`)).toBeTruthy();
+      const color = page.querySelector<HTMLInputElement>(
+        'input[type="color"]'
+      )?.value;
+
+      expect(selected?.getAttribute("aria-label")).toBe(picks[i]?.[0]);
+      expect(select.value).toBe(picks[i]?.[1]);
+      expect(scene?.querySelector(`[fill="${color}"]`)).toBeTruthy();
     }
 
-    expect(bowl?.getAttribute("aria-label")).toBe(before);
+    expect(scene?.getAttribute("aria-label")).toBe(before);
   } finally {
     act(() => root.unmount());
   }

@@ -3,11 +3,12 @@ import { useId } from "react";
 import { Counter } from "./counter";
 import { INK, OIL, SOUP, TARE } from "./ingredients";
 import { NoodleMound } from "./noodles";
+import { accent, Motif } from "./pattern";
 import type { Bowl, Topping } from "./ramen";
-import type { Tableware } from "./tableware";
+import type { Finish, Tableware } from "./tableware";
 import { FOOD } from "./toppings";
 
-const Porcelain = ({ color }: { color: string }) => (
+const Porcelain = ({ color, design }: Finish) => (
   <g strokeWidth="5">
     <ellipse
       cx="300"
@@ -26,12 +27,24 @@ const Porcelain = ({ color }: { color: string }) => (
       opacity=".2"
       stroke="none"
     />
-    <path
-      d="M153 332C222 390 381 390 447 332"
-      fill="none"
-      stroke="#fff1d2"
-      strokeDasharray="2 12"
-    />
+    {design === "dots" || design === "stripes" ? (
+      <path
+        d="M153 332C222 390 381 390 447 332"
+        fill="none"
+        stroke={accent(color)}
+        strokeDasharray={design === "dots" ? "2 12" : undefined}
+      />
+    ) : null}
+    {design === "blossoms" || design === "stars"
+      ? [-4, -3, -2, -1, 0, 1, 2, 3, 4].map((i) => (
+          <Motif
+            key={i}
+            design={design}
+            color={color}
+            transform={`translate(${300 + 32 * i} ${377 - 1.95 * i * i}) rotate(${-i * 7}) scale(.89)`}
+          />
+        ))
+      : null}
     <ellipse cx="300" cy="205" rx="208" ry="151" fill={color} />
     <ellipse
       cx="300"
@@ -176,7 +189,7 @@ export const RamenBowl = ({
       strokeLinecap="round"
     >
       <Counter tableware={tableware} />
-      <Porcelain color={tableware.bowl} />
+      <Porcelain {...tableware.bowl} />
       <defs>
         <clipPath id={soup}>
           <ellipse cx="300" cy="214" rx="187" ry="124" />
