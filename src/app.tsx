@@ -49,12 +49,11 @@ const NotFound = () => {
 const PageAt = ({ path }: { path: string }): ReactNode => {
   const language = useLanguage();
 
-  // Once any page is open, every game loads while the browser is idle, so
-  // opening one later is instant
+  // Once any page is open, warm up only the games that opt in.
   useEffect(() => {
     const id = window.setTimeout(() => {
       for (const game of GAMES) {
-        game.preload().catch(() => null);
+        game.preload?.().catch(() => null);
       }
     }, 1500);
 

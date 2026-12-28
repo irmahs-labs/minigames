@@ -122,6 +122,17 @@ if (env.staticDir) {
 
     return next();
   });
+  // The Rage Room's models and sounds are megabytes a shelf and rarely change.
+  // Only a file that exists is kept, never the page sent in place of a missing one.
+  app.use(
+    "/rage-room/*",
+    serveStatic({
+      onFound: (_, c) => {
+        c.header("cache-control", "public, max-age=604800");
+      },
+      root,
+    })
+  );
   app.use("*", serveStatic({ root }));
   app.get("*", serveStatic({ path: "index.html", root }));
 }

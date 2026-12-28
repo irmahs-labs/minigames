@@ -6,6 +6,7 @@ import {
   MagicEightBallIcon,
   OukChaktrangIcon,
   QuizzesIcon,
+  RageRoomIcon,
   RamenIcon,
   ScalesIcon,
   SuperTicTacToeIcon,
@@ -46,7 +47,7 @@ export interface GameProps {
 /**
  * Every game on the site. Adding one is an entry here and a folder under
  * src/games/: the hub lists it and the app routes /<slug> to it, titling the
- * tab with its name. Each game loads only when it is opened.
+ * tab with its name. Games can opt into background loading with screenOf.
  */
 export interface Game {
   slug: string;
@@ -72,7 +73,7 @@ export interface Game {
   /** The game itself: drawn at once when its code is in, loaded on demand when not. */
   Screen: ComponentType<GameProps>;
   /** Loads its code ahead of time, so opening it later is instant. */
-  preload: () => Promise<void>;
+  preload?: () => Promise<void>;
 }
 
 /**
@@ -193,6 +194,22 @@ export const GAMES: readonly Game[] = [
     legend: "scales.exe",
     name: { en: "Scales", fr: "Gammes" },
     slug: "scales",
+  },
+  {
+    Icon: RageRoomIcon,
+    // Keep the 3D renderer, models and sounds out of the background preload.
+    Screen: lazy(() => import("./games/rage-room/rage-room")),
+    blurb: {
+      en: "Pick something to smash. We’ll clean up.",
+      fr: "Cassez tout ce que vous voulez. On s’occupe du ménage.",
+    },
+    categories: {
+      kind: KIND.toy,
+      players: PLAYERS.solo,
+    },
+    legend: "rage-room.exe",
+    name: { en: "Rage Room", fr: "Défouloir" },
+    slug: "rage-room",
   },
   {
     Icon: RamenIcon,
