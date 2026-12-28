@@ -1,4 +1,4 @@
-import { OBJECTS } from "./objects";
+import type { Shelf } from "./objects";
 import bank from "./sounds.json";
 
 type CatalogueId = keyof typeof bank.objects;
@@ -20,7 +20,7 @@ export const layersFor = (id: CatalogueId) => {
 };
 
 /** Adapted from the pack's sfx.js. Fetch only the groups on these shelves. */
-export const roomSounds = (signal: AbortSignal) => {
+export const roomSounds = (signal: AbortSignal, shelf: Shelf) => {
   if (!window.AudioContext) {
     return null;
   }
@@ -45,7 +45,7 @@ export const roomSounds = (signal: AbortSignal) => {
   };
 
   const needed = new Set(
-    OBJECTS.flatMap(({ id }) =>
+    shelf.flatMap(({ id }) =>
       layersFor(id).flatMap(({ group }) => groups[group] ?? [])
     )
   );

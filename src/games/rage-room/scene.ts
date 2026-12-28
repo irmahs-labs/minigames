@@ -15,105 +15,153 @@ import {
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 import { shatter } from "./fragments";
-import { OBJECTS } from "./objects";
+import { modelPath } from "./objects";
+import type { Shelf, Palette } from "./objects";
 
-const loadModel = async (id: string, signal: AbortSignal) => {
-  const response = await fetch(`/rage-room/${id}.glb`, { signal });
+// Each compressed GLB pairs the whole and broken scenes with one shared texture.
+const loadModel = async (path: string, signal: AbortSignal) => {
+  const response = await fetch(`/rage-room/${path}`, { signal });
 
-  if (!response.ok) {
-    throw new Error(`Missing model: ${id}`);
+  if (!response.ok || !response.body) {
+    throw new Error(`Missing model: ${path}`);
   }
 
-  const bytes = await response.arrayBuffer();
-  signal.throwIfAborted();
-  const { scene } = await new GLTFLoader().parseAsync(bytes, "");
+  // Vite sends Content-Encoding: gzip. A plain file server can send the
+  // same bytes without that header, leaving decompression to us.
+  const data = await response.arrayBuffer();
 
-  return scene;
+  const bytes =
+    new DataView(data).getUint16(0) === 0x1f_8b
+      ? await new Response(
+          new Blob([data]).stream().pipeThrough(new DecompressionStream("gzip"))
+        ).arrayBuffer()
+      : data;
+
+  signal.throwIfAborted();
+  const { scenes } = await new GLTFLoader().parseAsync(bytes, "");
+
+  return scenes;
 };
 
-/** Centre even a model with its origin outside it, and sit it on the shelf. */
-const fit = (model: Group) => {
+/** Tilt flat things like plates and motherboards so their faces are visible. */
+export const fit = (model: Group) => {
   const box = new Box3().setFromObject(model);
   const size = box.getSize(new Vector3());
+  model.rotation.x = size.y < size.z * 0.6 ? 1 : 0.06;
+  model.rotation.y = size.x > size.z ? -0.22 : 0.21;
+
+  if (size.y > size.x * 5) {
+    model.rotation.z = -0.45;
+  }
+
+  box.setFromObject(model, true);
+  box.getSize(size);
   const center = box.getCenter(new Vector3());
   const scale = Math.min(2.42 / size.x, 1.81 / size.y, 1.67 / size.z);
   model.scale.setScalar(scale);
   model.position.set(-center.x, -box.min.y, -center.z).multiplyScalar(scale);
+  model.updateMatrix();
   model.traverse((part) => {
     part.castShadow = true;
   });
 };
 
-const makeTarget = (model: Group, bay: Group) => {
+const makeTarget = (scenes: Group[], bay: Group) => {
+  const [whole, pieces] = scenes;
+
+  if (!whole || !pieces) {
+    throw new Error("Missing intact or broken scene");
+  }
+
   const root = new Group();
+  const model = whole.clone();
   fit(model);
-  root.add(bay.clone(), model);
+  const broken = shatter(model, pieces.clone());
   const lamp = new PointLight(0xff_f9_d9, 3.8, 2.75);
   lamp.position.set(0, 2, 0.45);
-  root.add(lamp);
-
-  let broken: ReturnType<typeof shatter> | undefined;
+  root.add(bay.clone(), model, broken.debris, lamp);
   let hit = 0;
+  let moving = false;
 
   return {
     root,
     breakApart() {
-      if (!model.visible) {
-        return;
-      }
-
-      if (!broken) {
-        // Work in shelf coordinates, independent of the current screen width.
-        root.remove(model);
-        broken = shatter(model);
-        root.add(model, broken.debris);
-      }
-
       model.visible = false;
       broken.debris.visible = true;
+      moving = true;
       hit = performance.now();
     },
     reset() {
       model.visible = true;
-
-      if (broken) {
-        broken.debris.visible = false;
-      }
+      broken.debris.visible = false;
+      moving = false;
     },
     advance(now: number) {
-      return !model.visible && broken?.advance((now - hit) / 1000);
+      moving &&= broken.advance((now - hit) / 1000);
+
+      return moving;
     },
   };
 };
 
 const release = (scene: Scene) => {
+  // The six bays and repeated objects share geometry, materials and images.
+  const resources = new Set<{ dispose: () => void }>();
+  const images = new Set<ImageBitmap>();
+
   scene.traverse((part) => {
     if (part instanceof Mesh) {
-      part.geometry.dispose();
+      resources.add(part.geometry);
+      resources.add(part.material);
 
       for (const value of Object.values(part.material)) {
         if (value instanceof Texture) {
-          value.dispose();
+          resources.add(value);
+
+          if (
+            typeof ImageBitmap !== "undefined" &&
+            value.image instanceof ImageBitmap
+          ) {
+            images.add(value.image);
+          }
         }
       }
-
-      part.material.dispose();
     }
   });
+
+  for (const resource of resources) {
+    resource.dispose();
+  }
+
+  for (const image of images) {
+    image.close();
+  }
 };
 
 export const openRoom = async (
   canvas: HTMLCanvasElement,
-  signal: AbortSignal
+  signal: AbortSignal,
+  shelf: Shelf,
+  palette: Palette
 ) => {
-  const [bay, models] = await Promise.all([
-    loadModel("bay", signal),
-    Promise.all(OBJECTS.map(({ id }) => loadModel(id, signal))),
+  const paths = shelf.map((item) => modelPath(item, palette));
+
+  const models = new Map(
+    [...new Set(paths)].map((path) => [path, loadModel(path, signal)])
+  );
+
+  const [[bay], ...slots] = await Promise.all([
+    loadModel("bay.glb", signal),
+    ...paths.map((path) => models.get(path) ?? []),
   ]);
+
+  if (!bay) {
+    throw new Error("Missing shelf");
+  }
 
   signal.throwIfAborted();
   const scene = new Scene();
-  const targets = models.map((model) => makeTarget(model, bay));
+  const targets = slots.map((model) => makeTarget(model, bay));
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 40);
   camera.position.set(0, 2, 16);
   camera.lookAt(0, 0, 0);
@@ -204,6 +252,7 @@ export const openRoom = async (
       release(scene);
       sun.shadow.dispose();
       renderer.dispose();
+      renderer.forceContextLoss();
     },
     { once: true }
   );
