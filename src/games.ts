@@ -198,8 +198,8 @@ export const GAMES: readonly Game[] = [
     Icon: RamenIcon,
     ...screenOf(() => import("./games/compose-your-ramen/compose-your-ramen")),
     blurb: {
-      en: "Build your dream bowl or take five orders at the ramen shop.",
-      fr: "Composez le bol de vos rêves ou préparez cinq commandes au bar à ramen.",
+      en: "Choose your ingredients or take five orders at the ramen shop.",
+      fr: "Choisissez vos ingrédients ou préparez cinq commandes au bar à ramen.",
     },
     categories: {
       kind: KIND.simulation,

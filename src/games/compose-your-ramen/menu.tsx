@@ -19,6 +19,20 @@ interface ChoicesProps<T extends Ingredient> {
   pick: (item: T) => void;
 }
 
+const IngredientLabel = ({ label }: { label: string }) => {
+  const split = label.indexOf(" (");
+
+  if (split === -1) {
+    return label;
+  }
+
+  return (
+    <span className="ramen-broth">
+      {label.slice(0, split)} <small>{label.slice(split + 1)}</small>
+    </span>
+  );
+};
+
 const Choices = <T extends Ingredient>({
   options,
   selected,
@@ -37,7 +51,7 @@ const Choices = <T extends Ingredient>({
           onClick={() => pick(item)}
         >
           <IngredientIcon item={item} />
-          {food[item]}
+          <IngredientLabel label={food[item]} />
           {selected.includes(item) ? (
             <span className="ramen-check">
               <Icon name="check" size={14} weight={3} />

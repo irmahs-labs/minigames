@@ -1,30 +1,33 @@
 import { useId } from "react";
 
-const Spoon = () => (
+import type { Tableware } from "./tableware";
+
+const Spoon = ({ color }: { color: string }) => (
   <g transform="translate(63 265) rotate(-13)" strokeWidth="4">
     <path
       d="M-10-113Q0-126 10-113L17-27C66 35 15 77-20 54Q-52 28-17-27Z"
-      fill="#a43729"
+      fill={`color-mix(in oklch, ${color}, black 32%)`}
     />
     <path
       d="M-10-113Q0-126 10-113L17-27C53 24 24 54 0 54S-54 24-17-27Z"
-      fill="#ec5242"
+      fill={color}
     />
     <path
       d="M-20 28Q-27 4 0-23Q22-2 23 23Q17 52-10 42"
-      fill="#ab2e2a"
-      stroke="#85352a"
+      fill={`color-mix(in oklch, ${color}, black 22%)`}
+      strokeOpacity=".6"
     />
     <path
       d="M-4-103v30M-12 30Q-20 18-11 0"
       fill="none"
-      stroke="#ffb57d"
+      stroke="#fff6de"
+      strokeOpacity=".65"
       strokeWidth="6"
     />
   </g>
 );
 
-const Chopsticks = () => (
+const Chopsticks = ({ color }: { color: string }) => (
   <g transform="translate(540 231) rotate(13)" strokeWidth="3.5">
     <rect
       x="-47"
@@ -42,11 +45,11 @@ const Chopsticks = () => (
       <g key={side} transform={`scale(${side} 1) rotate(2)`}>
         <path
           d="M-25-158Q-18-164-11-158L-8 157Q-11 164-15 157Z"
-          fill="#6a342a"
+          fill={`color-mix(in oklch, ${color}, black 32%)`}
         />
-        <path d="M-25-158Q-18-164-11-158L-10-49H-22Z" fill="#e2503e" />
+        <path d="M-25-158Q-18-164-11-158L-10-49H-22Z" fill={color} />
         <path d="M-21-146h6m-6 8h6m-6 8h6" stroke="#ffdf81" strokeWidth="5" />
-        <path d="M-18-114v46" stroke="#ff9769" />
+        <path d="M-18-114v46" stroke="#fff6de" strokeOpacity=".6" />
       </g>
     ))}
   </g>
@@ -76,7 +79,7 @@ const Tea = () => (
 );
 
 /** A wooden counter with a gingham cloth and two lacquered chopsticks. */
-export const Counter = () => {
+export const Counter = ({ tableware }: { tableware: Tableware }) => {
   const cloth = useId();
 
   return (
@@ -128,9 +131,9 @@ export const Counter = () => {
           strokeDasharray="7 7"
         />
       </g>
-      <Spoon />
+      <Spoon color={tableware.spoon} />
       <Tea />
-      <Chopsticks />
+      <Chopsticks color={tableware.chopsticks} />
     </g>
   );
 };

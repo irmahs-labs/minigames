@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { Icon } from "../../lib/icon";
 import { useCopy } from "../../lib/language";
-import { Chef, RamenBowl } from "./bowl";
+import { RamenBowl } from "./bowl";
 import { COPY, MENU, recipe } from "./copy";
 import { Menu } from "./menu";
 import {
@@ -14,6 +14,8 @@ import {
   startShift,
 } from "./ramen";
 import type { Bowl, Result } from "./ramen";
+import { TablewarePicker, DEFAULT_TABLEWARE } from "./tableware";
+import type { Tableware } from "./tableware";
 
 import "./ramen.css";
 
@@ -22,12 +24,9 @@ const Verdict = ({ bowl, result }: { bowl: Bowl; result: Result | null }) => {
   const { food, tasting } = useCopy(MENU);
 
   if (!result) {
-    const [title, comment] = tasting[specialty(bowl)];
-
     return (
       <>
-        <h2 id="served">{title}</h2>
-        <p>{comment}</p>
+        <h2 id="served">{tasting[specialty(bowl)]}</h2>
         <p className="page__sub">{recipe(bowl, food)}</p>
       </>
     );
@@ -60,11 +59,12 @@ const Verdict = ({ bowl, result }: { bowl: Bowl; result: Result | null }) => {
 
 interface ServedProps {
   bowl: Bowl;
+  tableware: Tableware;
   result: Result | null;
   onClose: (newBowl: boolean) => void;
 }
 
-const Served = ({ bowl, result, onClose }: ServedProps) => {
+const Served = ({ bowl, tableware, result, onClose }: ServedProps) => {
   const dialog = useRef<HTMLDialogElement>(null);
   const t = useCopy(COPY);
   const { food } = useCopy(MENU);
@@ -82,10 +82,13 @@ const Served = ({ bowl, result, onClose }: ServedProps) => {
       onClose={(event) => onClose(event.currentTarget.returnValue === "new")}
     >
       <form method="dialog" className="panel result__panel">
-        <span className="legend">chef.log</span>
-        <Chef />
+        <span className="legend">ramen.log</span>
         <Verdict bowl={bowl} result={result} />
-        <RamenBowl bowl={bowl} label={recipe(bowl, food)} />
+        <RamenBowl
+          tableware={tableware}
+          bowl={bowl}
+          label={recipe(bowl, food)}
+        />
         <div className="result__actions">
           {result ? (
             <button type="submit" className="btn btn--primary">
@@ -108,6 +111,7 @@ const Served = ({ bowl, result, onClose }: ServedProps) => {
 };
 
 const ComposeYourRamen = () => {
+  const [tableware, setTableware] = useState(DEFAULT_TABLEWARE);
   const [free, setFree] = useState(STARTER);
   const [shift, setShift] = useState(startShift);
   const [takingOrders, setTakingOrders] = useState(false);
@@ -172,18 +176,18 @@ const ComposeYourRamen = () => {
               </button>
             )}
           </div>
-          <RamenBowl bowl={bowl} label={recipe(bowl, food)} />
-          <div className="ramen-ticket" aria-live="polite">
-            <Chef />
-            <div>
-              <h2>
-                {order
-                  ? t.ticket(shift.index + 1, shift.tickets.length)
-                  : t.chef}
-              </h2>
-              {order ? recipe(order, food) : t.intro}
+          <RamenBowl
+            tableware={tableware}
+            bowl={bowl}
+            label={recipe(bowl, food)}
+          />
+          <TablewarePicker value={tableware} onChange={setTableware} />
+          {order ? (
+            <div className="ramen-ticket" aria-live="polite">
+              <h2>{t.ticket(shift.index + 1, shift.tickets.length)}</h2>
+              <div>{recipe(order, food)}</div>
             </div>
-          </div>
+          ) : null}
         </section>
         <Menu
           bowl={bowl}
@@ -191,7 +195,14 @@ const ComposeYourRamen = () => {
           onServe={() => setServed(true)}
         />
       </div>
-      {served ? <Served bowl={bowl} result={result} onClose={finish} /> : null}
+      {served ? (
+        <Served
+          tableware={tableware}
+          bowl={bowl}
+          result={result}
+          onClose={finish}
+        />
+      ) : null}
     </main>
   );
 };

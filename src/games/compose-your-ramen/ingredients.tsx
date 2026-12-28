@@ -34,7 +34,7 @@ export const OIL = {
   sesameOil: "#c7610d",
   scallionOil: "#79b438",
   chickenFat: "#ffe95a",
-  backfat: "#fff0d3",
+  porkFat: "#fff0d3",
   shrimpOil: "#f65726",
   gingerOil: "#ffbc1c",
   yuzuOil: "#d8da20",
@@ -122,7 +122,7 @@ const STRANDS = {
   },
 };
 
-export const Strands = ({ noodles }: { noodles: Base["noodles"] }) => {
+const Strands = ({ noodles }: { noodles: Base["noodles"] }) => {
   const { d, width } = STRANDS[noodles];
 
   return (

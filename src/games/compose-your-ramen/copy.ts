@@ -3,22 +3,22 @@ import type { Bowl, Ingredient, specialty } from "./ramen";
 
 interface Menu {
   food: Record<Ingredient, string>;
-  tasting: Record<ReturnType<typeof specialty>, [string, string]>;
+  tasting: Record<ReturnType<typeof specialty>, string>;
 }
 
 export const MENU: Record<Language, Menu> = {
   en: {
     food: {
-      tonkotsu: "Tonkotsu",
-      paitan: "Tori paitan",
-      chintan: "Chintan",
-      gyokai: "Gyokai",
-      niboshi: "Niboshi",
-      beefBone: "Beef bone",
-      mushroom: "Mushroom",
-      vegetable: "Vegetable",
-      kombuStock: "Kombu broth",
-      duck: "Duck",
+      tonkotsu: "Tonkotsu (pork bones)",
+      paitan: "Tori paitan (creamy chicken broth)",
+      chintan: "Tori chintan (clear chicken broth)",
+      gyokai: "Gyokai (seafood)",
+      niboshi: "Niboshi (dried sardines)",
+      beefBone: "Gyūkotsu (beef bones)",
+      mushroom: "Kinoko dashi (mushrooms)",
+      vegetable: "Yasai dashi (vegetables)",
+      kombuStock: "Kombu dashi (kelp)",
+      duck: "Kamo dashi (duck)",
       shoyu: "Shoyu",
       shio: "Shio",
       whiteMiso: "White miso",
@@ -45,7 +45,7 @@ export const MENU: Record<Language, Menu> = {
       sesameOil: "Sesame oil",
       scallionOil: "Scallion oil",
       chickenFat: "Chicken fat",
-      backfat: "Pork backfat",
+      porkFat: "Pork fat",
       shrimpOil: "Shrimp oil",
       gingerOil: "Ginger oil",
       yuzuOil: "Yuzu oil",
@@ -97,56 +97,29 @@ export const MENU: Record<Language, Menu> = {
       kimchi: "Kimchi",
     },
     tasting: {
-      house: [
-        "House special",
-        "I was going to share, but somehow I’m down to the last noodle!",
-      ],
-      everything: [
-        "The works",
-        "I had to dig for the noodles. Good thing I brought both paws!",
-      ],
-      sunny: [
-        "Double sunshine",
-        "Golden corn and a jammy yolk. Two little suns in one bowl!",
-      ],
-      garden: [
-        "The secret garden",
-        "A crunchy leaf, a juicy mushroom… did you grow these yourself?",
-      ],
-      sea: [
-        "Little whirlpool",
-        "A pink swirl in a sea of nori! I could fish in here all day.",
-      ],
-      shoyu: [
-        "Midnight shoyu",
-        "That soy seasoning tastes just like the last bowl of the night at my favourite shop.",
-      ],
-      miso: [
-        "Miso’s favourite",
-        "Warm, rich miso. I’m saving the last spoonful for a rainy day.",
-      ],
-      spicy: [
-        "Fire whiskers",
-        "My whiskers are tingling! Pass the water… and another bowl.",
-      ],
-      tonkotsu: [
-        "Cloud nine",
-        "I could curl up and take a nap on that creamy broth.",
-      ],
+      house: "House special",
+      everything: "The works",
+      sunny: "Double sunshine",
+      garden: "The secret garden",
+      sea: "Little whirlpool",
+      shoyu: "Midnight shoyu",
+      miso: "Golden miso",
+      spicy: "Chili blaze",
+      tonkotsu: "Cloud nine",
     },
   },
   fr: {
     food: {
-      tonkotsu: "Tonkotsu",
-      paitan: "Tori paitan",
-      chintan: "Chintan",
-      gyokai: "Gyokai",
-      niboshi: "Niboshi",
-      beefBone: "Os de bœuf",
-      mushroom: "Champignons",
-      vegetable: "Légumes",
-      kombuStock: "Bouillon kombu",
-      duck: "Canard",
+      tonkotsu: "Tonkotsu (os de porc)",
+      paitan: "Tori paitan (bouillon crémeux de poulet)",
+      chintan: "Tori chintan (bouillon clair de poulet)",
+      gyokai: "Gyokai (poisson et fruits de mer)",
+      niboshi: "Niboshi (sardines séchées)",
+      beefBone: "Gyūkotsu (os de bœuf)",
+      mushroom: "Kinoko dashi (champignons)",
+      vegetable: "Yasai dashi (légumes)",
+      kombuStock: "Kombu dashi (algue kombu)",
+      duck: "Kamo dashi (canard)",
       shoyu: "Shoyu",
       shio: "Shio",
       whiteMiso: "Miso blanc",
@@ -173,7 +146,7 @@ export const MENU: Record<Language, Menu> = {
       sesameOil: "Huile de sésame",
       scallionOil: "Huile de cébette",
       chickenFat: "Graisse de poulet",
-      backfat: "Lard gras",
+      porkFat: "Graisse de porc",
       shrimpOil: "Huile de crevette",
       gingerOil: "Huile de gingembre",
       yuzuOil: "Huile de yuzu",
@@ -225,42 +198,15 @@ export const MENU: Record<Language, Menu> = {
       kimchi: "Kimchi",
     },
     tasting: {
-      house: [
-        "Spécialité maison",
-        "Je voulais partager, mais il ne reste déjà plus qu’une nouille !",
-      ],
-      everything: [
-        "La totale",
-        "J’ai dû creuser pour trouver les nouilles. Heureusement que j’ai deux pattes !",
-      ],
-      sunny: [
-        "Double soleil",
-        "Du maïs doré et un jaune coulant. Deux petits soleils dans un bol !",
-      ],
-      garden: [
-        "Jardin secret",
-        "Une feuille croquante, un champignon juteux… ça vient de votre jardin ?",
-      ],
-      sea: [
-        "Petit tourbillon",
-        "Une spirale rose dans une mer de nori ! Je pourrais y pêcher toute la journée.",
-      ],
-      shoyu: [
-        "Shoyu de minuit",
-        "Ce goût de soja me rappelle le dernier bol de la soirée dans ma cantine préférée.",
-      ],
-      miso: [
-        "Le préféré de Miso",
-        "Un bon miso bien chaud. Je garde la dernière cuillerée pour un jour de pluie.",
-      ],
-      spicy: [
-        "Moustaches en feu",
-        "Ça me pique les moustaches ! De l’eau, vite… et un autre bol.",
-      ],
-      tonkotsu: [
-        "Sur un nuage",
-        "Ce bouillon est si crémeux que j’y ferais bien une sieste.",
-      ],
+      house: "Spécialité maison",
+      everything: "La totale",
+      sunny: "Double soleil",
+      garden: "Jardin secret",
+      sea: "Petit tourbillon",
+      shoyu: "Shoyu de minuit",
+      miso: "Miso doré",
+      spicy: "Piment de feu",
+      tonkotsu: "Sur un nuage",
     },
   },
 };
@@ -275,8 +221,6 @@ export const COPY = {
     free: "Free play",
     orders: "Orders",
     random: "Surprise me",
-    chef: "Chef Miso",
-    intro: "Build your dream bowl. I’ll be the taste tester!",
     broth: "Broth",
     tare: "Tare",
     oil: "Aroma oil",
@@ -316,8 +260,6 @@ export const COPY = {
     free: "Jeu libre",
     orders: "Commandes",
     random: "Au hasard",
-    chef: "Chef Miso",
-    intro: "Composez le bol de vos rêves. Je m’occupe de la dégustation !",
     broth: "Bouillon",
     tare: "Tare",
     oil: "Huile aromatique",

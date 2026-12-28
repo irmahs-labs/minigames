@@ -42,7 +42,7 @@ export const BASE = {
     "sesameOil",
     "scallionOil",
     "chickenFat",
-    "backfat",
+    "porkFat",
     "shrimpOil",
     "gingerOil",
     "yuzuOil",
@@ -191,7 +191,7 @@ const changes = (bowl: Bowl, order: Bowl) => {
   return { add, correct: add.length === 0 && remove.length === 0, remove };
 };
 
-/** What catches Chef Miso's eye first. */
+/** Pick a name for the finished bowl. */
 export const specialty = ({ broth, tare, oil, toppings }: Bowl) => {
   if (toppings.length >= 8) {
     return "everything";

@@ -1,11 +1,13 @@
 import { useId } from "react";
 
 import { Counter } from "./counter";
-import { INK, OIL, SOUP, Strands, TARE } from "./ingredients";
+import { INK, OIL, SOUP, TARE } from "./ingredients";
+import { NoodleMound } from "./noodles";
 import type { Bowl, Topping } from "./ramen";
+import type { Tableware } from "./tableware";
 import { FOOD } from "./toppings";
 
-const Porcelain = () => (
+const Porcelain = ({ color }: { color: string }) => (
   <g strokeWidth="5">
     <ellipse
       cx="300"
@@ -16,11 +18,12 @@ const Porcelain = () => (
       opacity=".27"
       stroke="none"
     />
-    <rect x="213" y="338" width="174" height="65" rx="28" fill="#305480" />
-    <path d="M92 205C92 462 508 462 508 205Z" fill="#ffefce" />
+    <rect x="213" y="338" width="174" height="65" rx="28" fill={color} />
+    <path d="M92 205C92 462 508 462 508 205Z" fill={color} />
     <path
-      d="M105 266C152 418 448 418 495 266Q301 443 105 266"
-      fill="#385e89"
+      d="M102 261C149 438 451 438 498 261Q301 450 102 261"
+      fill="#362034"
+      opacity=".2"
       stroke="none"
     />
     <path
@@ -29,15 +32,15 @@ const Porcelain = () => (
       stroke="#fff1d2"
       strokeDasharray="2 12"
     />
-    <ellipse cx="300" cy="205" rx="208" ry="151" fill="#fffbeb" />
+    <ellipse cx="300" cy="205" rx="208" ry="151" fill={color} />
     <ellipse
       cx="300"
       cy="205"
       rx="198"
       ry="141"
       fill="#ffe4c1"
-      stroke="#416089"
-      strokeWidth="4"
+      stroke="#fff9df"
+      strokeWidth="6"
     />
     <ellipse
       cx="300"
@@ -151,7 +154,15 @@ const Sparkles = () => (
   </g>
 );
 
-export const RamenBowl = ({ bowl, label }: { bowl: Bowl; label: string }) => {
+export const RamenBowl = ({
+  bowl,
+  label,
+  tableware,
+}: {
+  bowl: Bowl;
+  label: string;
+  tableware: Tableware;
+}) => {
   const soup = useId();
 
   return (
@@ -164,8 +175,8 @@ export const RamenBowl = ({ bowl, label }: { bowl: Bowl; label: string }) => {
       strokeLinejoin="round"
       strokeLinecap="round"
     >
-      <Counter />
-      <Porcelain />
+      <Counter tableware={tableware} />
+      <Porcelain color={tableware.bowl} />
       <defs>
         <clipPath id={soup}>
           <ellipse cx="300" cy="214" rx="187" ry="124" />
@@ -220,18 +231,7 @@ export const RamenBowl = ({ bowl, label }: { bowl: Bowl; label: string }) => {
             strokeWidth="2"
           />
         ))}
-        <g key={bowl.noodles} className="ramen-drop">
-          {[
-            "translate(229 197) rotate(35)",
-            "translate(363 222) rotate(-38)",
-            "translate(291 259) rotate(10)",
-            "translate(284 159) rotate(-12)",
-          ].map((transform) => (
-            <g key={transform} transform={transform}>
-              <Strands noodles={bowl.noodles} />
-            </g>
-          ))}
-        </g>
+        <NoodleMound key={bowl.noodles} noodles={bowl.noodles} />
       </g>
       {arrange(bowl.toppings).map(([item, place]) => (
         <Garnish
@@ -254,30 +254,3 @@ export const RamenBowl = ({ bowl, label }: { bowl: Bowl; label: string }) => {
     </svg>
   );
 };
-
-export const Chef = () => (
-  <svg
-    aria-hidden="true"
-    viewBox="0 0 80 80"
-    width="60"
-    height="60"
-    stroke={INK}
-    strokeWidth="3"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <path d="M20 74Q12 56 40 56T60 74" fill="#e5543a" />
-    <path
-      d="M11 33Q4 4 14 8L30 18Q41 15 50 18L66 8Q76 4 69 33C88 75-8 75 11 33Z"
-      fill="#fff7e2"
-    />
-    <path d="M31 19Q20 38 12 33Q6 1 17 11Z" fill="#f3a347" stroke="none" />
-    <path d="M53 22l13-8-2 14" fill="#ffa783" stroke="none" />
-    <path
-      d="M22 39q4-6 8 0m20 0q4-6 8 0M33 46q3 6 7 0 4 6 7 0M39 44h2M4 44l10 1M5 53l10-3m50-5 10-1m-10 6 10 3"
-      fill="none"
-    />
-    <path d="M23 47h3m28 0h3" stroke="#ff9e7d" strokeWidth="6" />
-    <circle cx="40" cy="67" r="6" fill="#ffc933" />
-  </svg>
-);
