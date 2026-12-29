@@ -7,6 +7,7 @@ import {
   OukChaktrangIcon,
   QuizzesIcon,
   RageRoomIcon,
+  RamenIcon,
   ScalesIcon,
   SuperTicTacToeIcon,
   WheelIcon,
@@ -209,6 +210,21 @@ export const GAMES: readonly Game[] = [
     legend: "rage-room.exe",
     name: { en: "Rage Room", fr: "Défouloir" },
     slug: "rage-room",
+  },
+  {
+    Icon: RamenIcon,
+    ...screenOf(() => import("./games/compose-your-ramen/compose-your-ramen")),
+    blurb: {
+      en: "Choose your ingredients or take five orders at the ramen shop.",
+      fr: "Choisissez vos ingrédients ou préparez cinq commandes au bar à ramen.",
+    },
+    categories: {
+      kind: KIND.simulation,
+      players: PLAYERS.solo,
+    },
+    legend: "compose-your-ramen.exe",
+    name: { en: "Compose Your Ramen", fr: "Composez votre ramen" },
+    slug: "compose-your-ramen",
   },
   {
     Icon: QuizzesIcon,

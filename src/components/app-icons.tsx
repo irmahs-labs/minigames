@@ -275,3 +275,33 @@ export const RageRoomIcon = () => (
     </g>
   </svg>
 );
+
+/** Ramen with a soft-boiled egg and a pair of chopsticks. */
+export const RamenIcon = () => (
+  <svg aria-hidden="true" width="40" height="40" viewBox="0 0 40 40">
+    <rect
+      x="3"
+      y="3"
+      width="34"
+      height="34"
+      rx="9"
+      fill="#d4dd9c"
+      stroke="var(--text)"
+      strokeWidth="1.5"
+    />
+    <g stroke="#2f3b34" strokeWidth="1.6" strokeLinecap="round" fill="none">
+      <path d="M19 19 29 8M23 19l9-7M14 30h12" />
+      <ellipse
+        cx="15"
+        cy="17"
+        rx="5"
+        ry="6"
+        fill="#fff3cf"
+        transform="rotate(-30 15 17)"
+      />
+      <circle cx="15" cy="17" r="1.7" fill="#afc584" />
+      <path d="M8 19h24c-1 6-5 10-12 10S9 25 8 19Z" fill="#fff3cf" />
+      <path d="M10 22h20" />
+    </g>
+  </svg>
+);
