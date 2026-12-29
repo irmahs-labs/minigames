@@ -9,25 +9,27 @@ interface Layer {
   group: string;
   pitch: number;
   gain: number;
-  delay: number;
 }
 
-/** Each smash gets a material, an optional accent and a quieter landing. */
+/** The material and any accent hit together. */
 export const layersFor = (id: CatalogueId): Layer[] => {
   const { material, accent, pitch } = bank.objects[id];
-  const layers = [{ group: material, pitch, gain: 1, delay: 0 }];
+  const layers = [{ group: material, pitch, gain: 1 }];
 
   if (accent) {
-    layers.push({ group: accent, pitch, gain: 0.86, delay: 0.048 });
+    layers.push({ group: accent, pitch, gain: 0.86 });
   }
-
-  layers.push({ group: "settle", pitch: 1, gain: 0.25, delay: 0.42 });
 
   return layers;
 };
 
 /** The frying pan rings on whatever it hits, so its metal is always there. */
-const RING: Layer = { group: "metal", pitch: 1.5, gain: 0.7, delay: 0 };
+const RING: Layer = { group: "metal", pitch: 1.5, gain: 0.7 };
+const THUD: Layer = { group: "settle", pitch: 0.8, gain: 0.7 };
+
+// Some recordings include later crashes. Fade out after the initial impact.
+const IMPACT_SECONDS = 0.18;
+const FADE_SECONDS = 0.06;
 
 /** Adapted from the pack's sfx.js. Fetch only the groups this room uses. */
 export const roomSounds = (signal: AbortSignal, stock: Stock) => {
@@ -55,7 +57,7 @@ export const roomSounds = (signal: AbortSignal, stock: Stock) => {
   };
 
   const needed = new Set(
-    [RING, ...stock.flatMap(({ id }) => layersFor(id))].flatMap(
+    [RING, THUD, ...stock.flatMap(({ id }) => layersFor(id))].flatMap(
       ({ group }) => groups[group] ?? []
     )
   );
@@ -113,17 +115,24 @@ export const roomSounds = (signal: AbortSignal, stock: Stock) => {
     }
 
     const current = round;
+    const impact = context.currentTime;
     const buffers = layers.map(({ group }) => pick(group));
     const ready = await Promise.all(buffers);
 
-    // Whatever broke before the sound was let out stays silent.
-    if (round !== current || context.state !== "running") {
+    const now = context.currentTime;
+
+    // Skip a missed impact if the clips were still loading.
+    if (
+      round !== current ||
+      context.state !== "running" ||
+      now - impact > 0.03
+    ) {
       return;
     }
 
-    const now = context.currentTime;
+    const end = now + IMPACT_SECONDS;
 
-    for (const [index, { delay, gain, pitch }] of layers.entries()) {
+    for (const [index, { gain, pitch }] of layers.entries()) {
       const buffer = ready[index];
 
       if (!buffer) {
@@ -135,7 +144,10 @@ export const roomSounds = (signal: AbortSignal, stock: Stock) => {
       const position = context.createStereoPanner();
       source.buffer = buffer;
       source.playbackRate.value = pitch * (0.965 + 0.07 * Math.random());
-      level.gain.value = gain * (0.9 + 0.1 * Math.random());
+      const volume = gain * (0.9 + 0.1 * Math.random());
+      level.gain.setValueAtTime(volume, now);
+      level.gain.setValueAtTime(volume, end - FADE_SECONDS);
+      level.gain.linearRampToValueAtTime(0, end);
       position.pan.value = pan;
       source.connect(level).connect(position).connect(bus);
       source.addEventListener(
@@ -150,7 +162,8 @@ export const roomSounds = (signal: AbortSignal, stock: Stock) => {
       );
 
       playing.add(source);
-      source.start(now + delay);
+      source.start(now);
+      source.stop(end);
     }
   };
 
@@ -178,15 +191,11 @@ export const roomSounds = (signal: AbortSignal, stock: Stock) => {
       const { material, pitch } = bank.objects[id];
       const gain = Math.min(0.5, speed / 18);
 
-      return play(
-        [{ delay: 0, gain, group: material, pitch: pitch * 0.86 }],
-        pan
-      );
+      return play([{ gain, group: material, pitch: pitch * 0.86 }], pan);
     },
 
     /** A weapon on the walls or the furniture. */
-    thud: (pan: number) =>
-      play([{ delay: 0, gain: 0.7, group: "settle", pitch: 0.8 }], pan),
+    thud: (pan: number) => play([THUD], pan),
 
     ring: (pan: number) => play([RING], pan),
   };

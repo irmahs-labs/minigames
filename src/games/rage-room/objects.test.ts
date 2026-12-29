@@ -53,27 +53,25 @@ describe("Rage Room's objects", () => {
     expect(room?.preload).toBeUndefined();
   });
 
-  it("use the pack’s material, pitch and delayed accent for each hit", () => {
+  it("play only the material and optional accent on impact", () => {
     expect(layersFor("crt_television")).toEqual([
-      { group: "electronics", gain: 1, pitch: 0.84, delay: 0 },
-      { group: "zap", gain: 0.86, pitch: 0.84, delay: 0.048 },
-      { group: "settle", gain: 0.25, pitch: 1, delay: 0.42 },
+      { group: "electronics", gain: 1, pitch: 0.84 },
+      { group: "zap", gain: 0.86, pitch: 0.84 },
     ]);
     expect(layersFor("piggy_bank").map((layer) => layer.group)).toEqual([
       "ceramic",
       "coins",
-      "settle",
     ]);
-    expect(layersFor("vase").map((layer) => layer.group)).toEqual([
-      "ceramic",
-      "settle",
+    expect(layersFor("vase")).toEqual([
+      { group: "ceramic", gain: 1, pitch: 1 },
     ]);
   });
 
   it("ship exactly the sounds they use, all of them MP3s", async () => {
-    const used = new Set(
-      OBJECTS.flatMap(({ id }) => layersFor(id).map(({ group }) => group))
-    );
+    const used = new Set([
+      ...bank.actions,
+      ...OBJECTS.flatMap(({ id }) => layersFor(id).map(({ group }) => group)),
+    ]);
 
     expect(new Set(Object.keys(bank.groups))).toEqual(used);
 
