@@ -1,0 +1,269 @@
+// @vitest-environment node
+import { describe, expect, it, vi } from "vitest";
+
+import type { ObjectId } from "./objects";
+import { arrange, ROOM, SPOTS } from "./room";
+import { aimAt, fling, GRAVITY, sizeInRoom, wear } from "./rules";
+import { openSimulation } from "./simulation";
+import type { Simulation } from "./simulation";
+import { WEAPON_IDS, WEAPONS } from "./weapons";
+
+const cube = (side: number) => ({ x: side, y: side, z: side });
+
+const FORWARD = { x: 0, z: -1 };
+
+/** A room with only these in it, each a 20 cm cube that breaks into eight. */
+const roomWith = (
+  ...things: [id: ObjectId, at: [x: number, y: number, z: number]][]
+) => {
+  const heard = { broke: vi.fn(), held: vi.fn(), marked: vi.fn() };
+
+  const pieces = [-0.05, 0.05].flatMap((x) =>
+    [-0.05, 0.05].flatMap((y) =>
+      [-0.05, 0.05].map((z) => ({ at: { x, y, z }, size: cube(0.1) }))
+    )
+  );
+
+  const simulation = openSimulation(
+    things.map(([id, [x, y, z]]) => ({
+      at: { x, y: y + 0.1, z },
+      id,
+      pieces,
+      size: cube(0.2),
+    })),
+    heard
+  );
+
+  return { heard, simulation };
+};
+
+const FLOOR: [number, number, number] = [0, 0, 1.4];
+const TABLE: [number, number, number] = [0, 0.74, 0.35];
+
+const settle = (simulation: Simulation) => {
+  let seconds = 0;
+
+  while (simulation.isMoving() && seconds < 12) {
+    simulation.advance(0.1);
+    seconds += 0.1;
+  }
+
+  return seconds;
+};
+
+const throwFrom = (
+  simulation: Simulation,
+  index: number,
+  to: { x: number; y: number; z: number }
+) => {
+  simulation.pickUp(index);
+  simulation.advance(0.5);
+  const from = simulation.things[index]?.body.position ?? to;
+  simulation.throwAt(aimAt(from, to, 11));
+};
+
+/** A drag away from the camera, by this much every frame. */
+const drag = (step: number) =>
+  Array.from({ length: 8 }, (_, index) => ({
+    at: index * 16,
+    x: 0,
+    z: -index * step,
+  }));
+
+describe("throwing", () => {
+  it("breaks a vase on a wall, marks the wall and leaves the bits in the room", () => {
+    const { heard, simulation } = roomWith(["vase", FLOOR]);
+    throwFrom(simulation, 0, { x: -ROOM.width / 2, y: 1.6, z: 0 });
+    expect(settle(simulation)).toBeLessThan(8);
+
+    expect(heard.broke).toHaveBeenCalledOnce();
+    expect(heard.marked.mock.calls[0]?.[0]).toBe("left");
+    const [vase] = simulation.things;
+    expect(vase?.state).toBe("broken");
+    expect(vase?.shards).toHaveLength(8);
+
+    for (const { position } of vase?.shards ?? []) {
+      expect(position.y).toBeGreaterThan(0.03);
+      expect(position.y).toBeLessThan(1);
+      expect(Math.abs(position.x)).toBeLessThan(ROOM.width / 2);
+      expect(Math.abs(position.z)).toBeLessThan(ROOM.depth / 2);
+    }
+  });
+
+  it("breaks one object on another, and both of them when both are fragile", () => {
+    const { heard, simulation } = roomWith(["mug", FLOOR], ["vase", TABLE]);
+    throwFrom(simulation, 0, { x: 0, y: 0.84, z: 0.35 });
+    settle(simulation);
+    expect(new Set(heard.broke.mock.calls.map(([index]) => index))).toEqual(
+      new Set([0, 1])
+    );
+  });
+
+  it("only bounces a rubber duck, however often it is thrown", () => {
+    const { heard, simulation } = roomWith(["rubber_duck", FLOOR]);
+
+    for (let go = 0; go < 5; go += 1) {
+      throwFrom(simulation, 0, { x: 0, y: 1.2, z: -ROOM.depth / 2 });
+      settle(simulation);
+    }
+
+    expect(heard.broke).not.toHaveBeenCalled();
+    expect(heard.held).toHaveBeenCalled();
+    expect(simulation.things[0]?.state).toBe("whole");
+  });
+
+  it("lands where it was aimed", () => {
+    const from = { x: 1, y: 1.2, z: 1 };
+    const to = { x: -1.5, y: 1.9, z: -1.8 };
+    const velocity = aimAt(from, to, 11);
+    const time = (to.x - from.x) / velocity.x;
+    expect(from.z + velocity.z * time).toBeCloseTo(to.z);
+    expect(from.y + velocity.y * time - (GRAVITY * time ** 2) / 2).toBeCloseTo(
+      to.y
+    );
+  });
+});
+
+describe("the hand", () => {
+  it("throws on a flick, and puts down when it has stopped", () => {
+    const thrown = fling(drag(0.08));
+    expect(thrown?.z).toBeLessThan(-6);
+    expect(thrown?.x).toBeCloseTo(0);
+    expect(fling(drag(0.004))).toBeNull();
+    expect(fling([])).toBeNull();
+    expect(fling([{ at: 0, x: 0, z: 0 }])).toBeNull();
+    // However wild the drag, a throw stays one the room can take.
+    expect(Math.abs(fling(drag(3))?.z ?? 0)).toBeLessThanOrEqual(13);
+  });
+
+  it("still throws on a device too slow to see much of the flick", () => {
+    const samples = [0, 200, 400].map((at) => ({ at, x: 0, z: at * -0.004 }));
+    expect(fling(samples)?.z).toBeLessThan(-5);
+  });
+
+  it("puts a vase down on the table unharmed, but drops it on the floor", () => {
+    const { heard, simulation } = roomWith(["vase", TABLE]);
+    simulation.pickUp(0);
+    simulation.moveTo({ x: 0.3, z: 0.35 }, 0);
+    simulation.advance(0.6);
+    expect(simulation.drop(1000)).toBe(false);
+    settle(simulation);
+    expect(heard.broke).not.toHaveBeenCalled();
+    expect(simulation.things[0]?.body.position.y).toBeCloseTo(0.84, 1);
+
+    simulation.pickUp(0);
+    simulation.moveTo({ x: 0.3, z: 1.4 }, 2000);
+    simulation.advance(0.6);
+    simulation.drop(3000);
+    settle(simulation);
+    expect(heard.broke).toHaveBeenCalledOnce();
+  });
+
+  it("throws at the wall when a fast drag runs into it", () => {
+    const { heard, simulation } = roomWith(["vase", FLOOR]);
+    simulation.pickUp(0);
+    let isThrown = false;
+
+    for (let step = 0; step < 12 && !isThrown; step += 1) {
+      isThrown = simulation.moveTo({ x: step * 0.3, z: 1 }, step * 16);
+      simulation.advance(0.016);
+    }
+
+    expect(isThrown).toBe(true);
+    settle(simulation);
+    expect(heard.marked.mock.calls[0]?.[0]).toBe("right");
+    expect(heard.broke).toHaveBeenCalledOnce();
+  });
+
+  it("can't pick up what is broken", () => {
+    const { simulation } = roomWith(["vase", TABLE]);
+    simulation.hit(0, "hammer", FORWARD);
+    simulation.pickUp(0);
+    expect(simulation.things[0]?.state).toBe("broken");
+  });
+});
+
+describe("the armory", () => {
+  it.each(WEAPON_IDS)("breaks glass in one blow with the %s", (weapon) => {
+    const { heard, simulation } = roomWith(["wine_glass", TABLE]);
+    simulation.hit(0, weapon, FORWARD);
+    expect(heard.broke).toHaveBeenCalledOnce();
+  });
+
+  it("needs a second blow of the hammer for metal", () => {
+    const { heard, simulation } = roomWith(["trophy", FLOOR]);
+    simulation.hit(0, "hammer", FORWARD);
+    expect(heard.held).toHaveBeenCalledOnce();
+    expect(heard.broke).not.toHaveBeenCalled();
+    simulation.hit(0, "hammer", FORWARD);
+    expect(heard.broke).toHaveBeenCalledOnce();
+  });
+
+  it("gets through the rubber duck with the axe alone", () => {
+    for (const weapon of WEAPON_IDS) {
+      expect(wear("rubber_duck", WEAPONS[weapon].speed)).toBe(0);
+      const { heard, simulation } = roomWith(["rubber_duck", TABLE]);
+      simulation.hit(0, weapon, FORWARD);
+      expect(heard.broke).toHaveBeenCalledTimes(weapon === "axe" ? 1 : 0);
+    }
+  });
+
+  it("bats a book across the room into the wall", () => {
+    const { heard, simulation } = roomWith(["thick_novel", TABLE]);
+    simulation.hit(0, "bat", { x: 1, z: 0 });
+    expect(heard.broke).not.toHaveBeenCalled();
+    settle(simulation);
+    expect(heard.marked.mock.calls[0]?.[0]).toBe("right");
+    expect(heard.broke).toHaveBeenCalledOnce();
+  });
+
+  it("reaches the neighbours with the sledgehammer, not with the hammer", () => {
+    const beside: [number, number, number] = [0.5, 0.74, 0.35];
+
+    const hammered = roomWith(["vase", TABLE], ["mug", beside]);
+    hammered.simulation.hit(0, "hammer", FORWARD);
+    expect(hammered.heard.broke).toHaveBeenCalledOnce();
+
+    const flattened = roomWith(["vase", TABLE], ["mug", beside]);
+    flattened.simulation.hit(0, "sledgehammer", FORWARD);
+    expect(flattened.heard.broke).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("the room", () => {
+  it("is put back as it was, with nothing left moving", () => {
+    const { heard, simulation } = roomWith(["vase", TABLE], ["mug", FLOOR]);
+    simulation.hit(0, "sledgehammer", FORWARD);
+    simulation.pickUp(1);
+    simulation.advance(0.2);
+    simulation.putBack();
+
+    expect(simulation.isMoving()).toBe(false);
+
+    for (const { at, body, damage, shards, state } of simulation.things) {
+      expect(state).toBe("whole");
+      expect(damage).toBe(0);
+      expect(shards).toHaveLength(0);
+      expect(body.position.y).toBeCloseTo(at.y);
+    }
+
+    simulation.hit(0, "hammer", FORWARD);
+    expect(heard.broke).toHaveBeenLastCalledWith(0, WEAPONS.hammer.speed);
+  });
+
+  it("gives the longest objects the roomiest spots", () => {
+    const sizes = SPOTS.map((_, index) => 0.2 + ((index * 7) % 20) * 0.05);
+    const places = arrange(sizes);
+    expect(new Set(places).size).toBe(SPOTS.length);
+    const longest = places[sizes.indexOf(Math.max(...sizes))];
+    expect(SPOTS[longest ?? -1]?.longest).toBe(
+      Math.max(...SPOTS.map((spot) => spot.longest))
+    );
+  });
+
+  it("shows a pencil bigger and a piano smaller than they are", () => {
+    expect(sizeInRoom(0.18)).toBeGreaterThan(0.18);
+    expect(sizeInRoom(1.6)).toBeLessThan(1.6);
+    expect(sizeInRoom(1.6)).toBeGreaterThan(sizeInRoom(0.18));
+  });
+});

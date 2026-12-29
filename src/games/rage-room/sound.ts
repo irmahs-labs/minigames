@@ -1,12 +1,19 @@
-import type { Shelf } from "./objects";
+import type { Stock } from "./objects";
 import bank from "./sounds.json";
 
 type CatalogueId = keyof typeof bank.objects;
 
 const groups: Record<string, string[]> = bank.groups;
 
+interface Layer {
+  group: string;
+  pitch: number;
+  gain: number;
+  delay: number;
+}
+
 /** Each smash gets a material, an optional accent and a quieter landing. */
-export const layersFor = (id: CatalogueId) => {
+export const layersFor = (id: CatalogueId): Layer[] => {
   const { material, accent, pitch } = bank.objects[id];
   const layers = [{ group: material, pitch, gain: 1, delay: 0 }];
 
@@ -19,8 +26,11 @@ export const layersFor = (id: CatalogueId) => {
   return layers;
 };
 
-/** Adapted from the pack's sfx.js. Fetch only the groups on these shelves. */
-export const roomSounds = (signal: AbortSignal, shelf: Shelf) => {
+/** The frying pan rings on whatever it hits, so its metal is always there. */
+const RING: Layer = { group: "metal", pitch: 1.5, gain: 0.7, delay: 0 };
+
+/** Adapted from the pack's sfx.js. Fetch only the groups this room uses. */
+export const roomSounds = (signal: AbortSignal, stock: Stock) => {
   if (!window.AudioContext) {
     return null;
   }
@@ -45,8 +55,8 @@ export const roomSounds = (signal: AbortSignal, shelf: Shelf) => {
   };
 
   const needed = new Set(
-    shelf.flatMap(({ id }) =>
-      layersFor(id).flatMap(({ group }) => groups[group] ?? [])
+    [RING, ...stock.flatMap(({ id }) => layersFor(id))].flatMap(
+      ({ group }) => groups[group] ?? []
     )
   );
 
@@ -57,6 +67,7 @@ export const roomSounds = (signal: AbortSignal, shelf: Shelf) => {
   const last = new Map<string, string>();
   const playing = new Set<AudioBufferSourceNode>();
   let round = 0;
+  let isOn = true;
 
   const silence = () => {
     round += 1;
@@ -96,15 +107,17 @@ export const roomSounds = (signal: AbortSignal, shelf: Shelf) => {
     return clips.get(file);
   };
 
-  const smash = async (id: CatalogueId, pan: number) => {
-    // Unlock on the first gesture, even if a sample is still decoding.
+  const play = async (layers: readonly Layer[], pan: number) => {
+    if (!isOn) {
+      return;
+    }
+
     const current = round;
-    const layers = layersFor(id);
     const buffers = layers.map(({ group }) => pick(group));
-    await context.resume();
     const ready = await Promise.all(buffers);
 
-    if (round !== current) {
+    // Whatever broke before the sound was let out stays silent.
+    if (round !== current || context.state !== "running") {
       return;
     }
 
@@ -141,5 +154,40 @@ export const roomSounds = (signal: AbortSignal, shelf: Shelf) => {
     }
   };
 
-  return { silence, smash };
+  return {
+    silence,
+
+    turn(next: boolean) {
+      isOn = next;
+
+      if (!isOn) {
+        silence();
+      }
+    },
+
+    /** Let the sound out: browsers only allow it from a press or a key, and a
+     * throw lands after both. */
+    wake() {
+      void context.resume();
+    },
+
+    smash: (id: CatalogueId, pan: number) => play(layersFor(id), pan),
+
+    /** A hit it survived: the same material, duller and quieter. */
+    knock(id: CatalogueId, pan: number, speed: number) {
+      const { material, pitch } = bank.objects[id];
+      const gain = Math.min(0.5, speed / 18);
+
+      return play(
+        [{ delay: 0, gain, group: material, pitch: pitch * 0.86 }],
+        pan
+      );
+    },
+
+    /** A weapon on the walls or the furniture. */
+    thud: (pan: number) =>
+      play([{ delay: 0, gain: 0.7, group: "settle", pitch: 0.8 }], pan),
+
+    ring: (pan: number) => play([RING], pan),
+  };
 };
