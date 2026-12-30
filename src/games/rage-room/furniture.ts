@@ -2,6 +2,7 @@ import type { ObjectId } from "./objects";
 import type { Block } from "./room";
 
 export const ROOMS = {
+  grocery: { en: "Grocery store", fr: "Épicerie" },
   kitchen: { en: "Kitchen", fr: "Cuisine" },
   living: { en: "Living room", fr: "Salon" },
   bedroom: { en: "Bedroom", fr: "Chambre" },
@@ -15,6 +16,7 @@ export const ROOMS = {
 export type Layout = keyof typeof ROOMS;
 
 export const finishes = {
+  grocery: { wall: "#f1ede4", accent: "#45836b", wood: "#c68952" },
   office: { wall: "#f1ede4", accent: "#536e80", wood: "#b88e61" },
   museum: { wall: "#f1ede4", accent: "#486962", wood: "#ba935b" },
   computer: { wall: "#f1ede4", accent: "#445774", wood: "#6eaaa6" },
@@ -32,6 +34,9 @@ export type FrameKind =
   | "bed"
   | "shelf"
   | "counter"
+  | "storage"
+  | "appliance"
+  | "decoration"
   | "plinth"
   | "swivel";
 
@@ -117,20 +122,32 @@ export const cabinet = (
   n: number,
   color: string,
   top: string
-) => [
-  part(color, [w, h - 0.06, d], [x, h / 2 - 0.03, z]),
-  part(top, [w + 0.035, 0.06, d + 0.035], [x, h - 0.03, z], 0.023),
-  ...Array.from({ length: n }, (_, i) => {
-    const cx = x + w * ((i + 0.5) / n - 0.5);
+) =>
+  assemble("counter", [
+    part(color, [w, h - 0.06, 0.048], [x, h / 2 - 0.03, z - d / 2 + 0.024]),
+    part(color, [w, 0.06, d - 0.048], [x, 0.03, z + 0.024]),
+    ...sides.map((side) =>
+      part(
+        color,
+        [0.04, h - 0.12, d - 0.07],
+        [x + side * (w / 2 - 0.02), h / 2, z + 0.018]
+      )
+    ),
 
-    return [
-      part(color, [w / n - 0.026, h - 0.15, 0.035], [cx, h / 2, z + d / 2]),
-      ...(h > 1
-        ? []
-        : [part(gold, [0.12, 0.025, 0.04], [cx, h - 0.16, z + d / 2 + 0.03])]),
-    ];
-  }).flat(),
-];
+    part(top, [w + 0.035, 0.06, d + 0.035], [x, h - 0.03, z], 0.023),
+    ...Array.from({ length: n }, (_, i) => {
+      const cx = x + w * ((i + 0.5) / n - 0.5);
+
+      return [
+        part(color, [w / n - 0.026, h - 0.15, 0.035], [cx, h / 2, z + d / 2]),
+        ...(h > 1
+          ? []
+          : [
+              part(gold, [0.12, 0.025, 0.04], [cx, h - 0.16, z + d / 2 + 0.03]),
+            ]),
+      ];
+    }).flat(),
+  ]);
 
 export const shelving = (
   x: number,
@@ -147,6 +164,15 @@ export const shelving = (
 
 // The front of each cabinet is a separate hinged body in the simulation.
 export const storage = {
+  grocery: {
+    x: 1.55,
+    z: -1.45,
+    width: 0.94,
+    height: 2.07,
+    depth: 0.06,
+    shelves: [0.22, 0.83, 1.44],
+    color: finishes.grocery.accent,
+  },
   office: {
     x: 1.5,
     z: -1.45,
@@ -249,12 +275,24 @@ export const storageSpots = (layout: Layout) => {
   );
 };
 
+export const storageUnit = (
+  layout: Layout,
+  panels: ReturnType<typeof part>[]
+) => {
+  const { color, width, height, depth, x, z } = storage[layout];
+
+  return assemble("storage", [
+    part(color, [width, height, depth], [x + width / 2, height / 2, z], 0.046),
+    ...panels,
+  ]);
+};
+
 export const cupboard = (layout: Layout, top: string) => {
   const { x, z, width, height, shelves, color } = storage[layout];
   const mid = x + width / 2;
   const depth = 0.49;
 
-  return [
+  return storageUnit(layout, [
     part(color, [width, height, 0.04], [mid, height / 2, z - depth]),
     ...sides.map((side) =>
       part(
@@ -275,5 +313,5 @@ export const cupboard = (layout: Layout, top: string) => {
       [width + 0.03, 0.06, depth + 0.045],
       [mid, height + 0.03, z - depth / 2]
     ),
-  ];
+  ]);
 };

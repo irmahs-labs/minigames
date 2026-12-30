@@ -2,9 +2,12 @@ import { Group, Plane, Vector3 } from "three";
 import type { Object3D, Ray } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
+import { openBlasts } from "./blast";
 import type { Colors } from "./colors";
 import { heldWeapon, loadDrawings } from "./cutouts";
 import { buildDecor } from "./decor";
+import { objectFuel, fixtureFuel } from "./fuel";
+import type { Fuel } from "./fuel";
 import { openHeat } from "./heat";
 import { planFor, storageSpots, insideStorage } from "./homes";
 import type { Layout } from "./homes";
@@ -26,6 +29,8 @@ import type { WindowWall } from "./windows";
 /** What the page hears from the room. `pan` is where on the screen, from -0.5
  * on the left to 0.5 on the right. */
 export interface RoomEvents {
+  burning: (active: boolean) => void;
+  explosion: (radius: number, pan: number) => void;
   cabinet: (open: boolean) => void;
   bounced: (index: number, pan: number, speed: number) => void;
   blackout: (active: boolean, pan: number) => void;
@@ -156,19 +161,23 @@ export const openRoom = async (
   const {
     group: decor,
     fixtures,
+    parts,
+    mounted,
+    ground,
     walls,
-    door,
     repaint,
   } = buildDecor(
     layout,
     colors,
     things.flatMap(({ model, id }, i) =>
-      id === "watermelon" ? [] : [model, ...(shards[i] ? [shards[i]] : [])]
+      id === "watermelon" || stock[i]?.category === "groceries"
+        ? []
+        : [model, ...(shards[i] ? [shards[i]] : [])]
     )
   );
 
   const rips = upholstery();
-  const { parts } = planFor(layout);
+  const { doorIndex } = planFor(layout);
   let tool: Tool = "hands";
   let carried: number | null = null;
   let lit: number | null = null;
@@ -180,6 +189,7 @@ export const openRoom = async (
     things[index]?.model.position ?? new Vector3();
 
   let cabinetOpen = false;
+  let doorAngle = 0;
 
   const setCabinet = (open: boolean) => {
     cabinetOpen = open;
@@ -188,8 +198,12 @@ export const openRoom = async (
   };
 
   const moveDoor = (seconds: number) => {
+    if (simulation.furniture.loose.has(doorIndex)) {
+      return false;
+    }
+
     const end = cabinetOpen ? -Math.PI * 0.57 : 0;
-    const delta = end - door.rotation.y;
+    const delta = end - doorAngle;
 
     if (delta === 0) {
       return false;
@@ -199,11 +213,12 @@ export const openRoom = async (
       ? Math.abs(delta)
       : Math.min(Math.abs(delta), seconds * 4.8);
 
-    door.rotation.y += Math.sign(delta) * travel;
-    simulation.setDoor(door.rotation.y);
+    doorAngle += Math.sign(delta) * travel;
+    simulation.setDoor(doorAngle);
+    isStale = true;
     stage.redrawShadows();
 
-    return door.rotation.y !== end;
+    return doorAngle !== end;
   };
 
   let collapsing = false;
@@ -213,16 +228,20 @@ export const openRoom = async (
       return;
     }
 
+    releasePan();
     collapsing = true;
     const pan = stage.panOf(point);
+    events.burning(false);
     events.blackout(true, pan);
     weaponInHand.group.visible = false;
     stage.collapse(point, reducedMotion(), () => {
       simulation.putBack();
+      doorAngle = 0;
       rips.clear();
       setCabinet(false);
       marks.clear();
       heat.clear();
+      blasts.clear();
       setCarried(null);
       light(null);
       isStale = true;
@@ -270,7 +289,8 @@ export const openRoom = async (
         }
       },
     },
-    layout
+    layout,
+    parts
   );
 
   const available = (index: number) => {
@@ -321,7 +341,7 @@ export const openRoom = async (
     }
   };
 
-  const stage = openStage(canvas, signal, (now, seconds) => {
+  const stage = openStage(canvas, signal, (now, seconds, elapsed) => {
     const swingingDoor = moveDoor(seconds);
     const isSwinging = weaponInHand.advance(now);
 
@@ -341,6 +361,12 @@ export const openRoom = async (
       wall.visible = wall.worldToLocal(stage.camera.position.clone()).z > 0;
     }
 
+    for (const [fixture, wall] of mounted) {
+      fixture.visible =
+        wall.visible ||
+        simulation.furniture.loose.has(fixture.userData.fixture);
+    }
+
     const { group } = weaponInHand;
     const distance = stage.camera.position.distanceTo(group.position);
     const tall = 2 * distance * Math.tan((stage.camera.fov * Math.PI) / 360);
@@ -348,12 +374,14 @@ export const openRoom = async (
     group.quaternion.copy(stage.camera.quaternion);
     group.scale.setScalar(tall * 0.15);
     const hasBurst = marks.advance(now);
-    const smoking = heat.advance(seconds);
+    const smoking = heat.advance(elapsed);
+    const exploding = blasts.advance(elapsed);
 
     return (
       swingingDoor ||
       isSwinging ||
       smoking ||
+      exploding ||
       hasBurst ||
       simulation.isMoving() ||
       carried !== null ||
@@ -363,7 +391,60 @@ export const openRoom = async (
 
   signal.addEventListener("abort", rips.clear, { once: true });
   const marks = openMarks(stage.scene);
-  const heat = openHeat(stage.scene);
+  const blasts = openBlasts(stage.scene, canvas);
+  signal.addEventListener("abort", () => blasts.dispose(), { once: true });
+  const fuel = new Map<Object3D, Fuel>();
+
+  for (const [index, mesh] of fixtures.entries()) {
+    const piece = parts[index];
+    const material = piece && fixtureFuel(piece, layout);
+
+    if (material) {
+      fuel.set(mesh, material);
+    }
+  }
+
+  for (const { model, id } of things) {
+    const material = objectFuel(id);
+
+    if (material) {
+      fuel.set(model, material);
+    }
+  }
+
+  const heat = openHeat(stage.scene, {
+    fuel,
+    burning: events.burning,
+    explode(device) {
+      const index = device.userData.thing;
+      const point = device.position.clone();
+      const radius = simulation.explode(index);
+
+      if (!radius) {
+        return;
+      }
+
+      if (carried !== null && simulation.things[carried]?.state === "broken") {
+        setCarried(null);
+      }
+
+      if (simulation.furniture.loose.has(doorIndex)) {
+        setCabinet(true);
+      }
+
+      if (panPressed) {
+        releasePan();
+      }
+
+      blasts.burst(point, radius, reducedMotion());
+      events.explosion(radius, stage.panOf(point));
+      isStale = true;
+      follow();
+      stage.redrawShadows();
+      stage.wake();
+    },
+  });
+
   signal.addEventListener("abort", heat.dispose, { once: true });
   signal.addEventListener("abort", marks.dispose, { once: true });
   stage.scene.add(
@@ -394,7 +475,24 @@ export const openRoom = async (
     }
   };
 
+  let pendingHeat = 0;
+  let panPressed = false;
+
+  const releasePan = () => {
+    window.clearTimeout(pendingHeat);
+    weaponInHand.release(performance.now());
+
+    if (!signal.aborted) {
+      stage.wake();
+    }
+
+    heat.release();
+  };
+
+  signal.addEventListener("abort", releasePan, { once: true });
+
   const setTool = (next: Tool) => {
+    releasePan();
     tool = next;
 
     if (carried !== null && next !== "hands") {
@@ -436,7 +534,9 @@ export const openRoom = async (
 
     const pane = hit.object.userData.pane === true;
 
-    const cabinet = hit.object.userData.cabinet === true;
+    const cabinet =
+      hit.object.userData.cabinet === true &&
+      !simulation.furniture.loose.has(doorIndex);
 
     if (
       thing === undefined &&
@@ -488,6 +588,11 @@ export const openRoom = async (
     }
 
     const damage = simulation.furniture.strike(index, weapon, away);
+
+    if (simulation.furniture.loose.has(doorIndex) && !cabinetOpen) {
+      setCabinet(true);
+    }
+
     const piece = parts[index];
 
     if (damage === "tear" && piece) {
@@ -499,7 +604,39 @@ export const openRoom = async (
       stage.redrawShadows();
     }
 
+    if (
+      damage === "snap" &&
+      piece?.joint?.frame.kind === "storage" &&
+      (layout === "kitchen" || layout === "grocery")
+    ) {
+      return "metal";
+    }
+
     return damage;
+  };
+
+  const burnTarget = (
+    surface: Object3D | undefined,
+    index: number | undefined
+  ) => {
+    if (index !== undefined) {
+      return things[index]?.model;
+    }
+
+    return surface?.userData.fixture === undefined
+      ? (surface?.parent ?? surface)
+      : fixtures[surface.userData.fixture];
+  };
+
+  const holdPan = (point: Vector3, index?: number, surface?: Object3D) => {
+    const target = burnTarget(surface, index);
+
+    if (target && tool === "pan" && !collapsing) {
+      weaponInHand.group.position.copy(point);
+      hideAt = Infinity;
+      heat.hold(target, point, stage.camera.position, !reducedMotion());
+      stage.wake();
+    }
   };
 
   const swingAt = (
@@ -515,24 +652,18 @@ export const openRoom = async (
     const weapon = tool;
     const away = point.clone().sub(stage.camera.position).setY(0).normalize();
     weaponInHand.group.position.copy(point);
-    weaponInHand.swing(performance.now(), () => {
+
+    const land = () => {
       if (pane) {
         collapse(point);
 
         return;
       }
 
-      const target = index === undefined ? surface : things[index]?.model;
+      const target = burnTarget(surface, index);
 
       if (weapon === "pan" && target) {
-        heat.scorch(
-          index === undefined && target.userData.fixture === undefined
-            ? (target.parent ?? target)
-            : target,
-          point,
-          stage.camera.position,
-          !reducedMotion()
-        );
+        heat.scorch(target, point, stage.camera.position, !reducedMotion());
       }
 
       if (index !== undefined) {
@@ -545,8 +676,24 @@ export const openRoom = async (
 
       if (damage) {
         events.furnitureHit(damage, stage.panOf(point));
+      } else if (weapon !== "pan" && surface?.parent) {
+        const { parent } = surface;
+
+        if (
+          parent === ground ||
+          [...walls.values()].some((wall) => wall === parent)
+        ) {
+          marks.crack(parent, point, parent === ground);
+        }
       }
-    });
+    };
+
+    if (weapon === "pan" && panPressed) {
+      land();
+    } else {
+      weaponInHand.swing(performance.now(), land);
+    }
+
     stage.wake();
   };
 
@@ -605,7 +752,7 @@ export const openRoom = async (
   /** What a press on this does at once: swing the one in hand,
    * or grab an object. A press on the room itself only looks around. */
   const pressOn = (event: PointerEvent, found: ReturnType<typeof pick>) => {
-    if (found?.thing === undefined) {
+    if (tool === "pan" || found?.thing === undefined) {
       return "look";
     }
 
@@ -627,12 +774,31 @@ export const openRoom = async (
     const { button, clientX: x, clientY: y, pointerId: pointer } = event;
 
     if (press) {
+      releasePan();
       // A second finger is a pinch, never a tap.
       press.isDrag = true;
     } else if (button === 0) {
       const wasHeld = carried !== null;
-      const kind = pressOn(event, pick(x, y));
+      const found = pick(x, y);
+      const kind = pressOn(event, found);
       press = { isDrag: false, kind, pointer, wasHeld, x, y };
+
+      if (tool === "pan" && found) {
+        showWeapon(event);
+        weaponInHand.group.position.copy(found.point);
+        weaponInHand.press(performance.now());
+        panPressed = true;
+        stage.wake();
+      }
+
+      if (tool === "pan" && found && !found.pane) {
+        pendingHeat = window.setTimeout(() => {
+          if (press?.pointer === pointer && !press.isDrag && !collapsing) {
+            press.kind = "done";
+            holdPan(found.point, found.thing, found.surface);
+          }
+        }, 300);
+      }
 
       if (kind !== "look") {
         stage.controls.enabled = false;
@@ -679,6 +845,10 @@ export const openRoom = async (
 
     press.isDrag ||= Math.hypot(x - press.x, y - press.y) > SLOP;
 
+    if (press.isDrag && tool === "pan") {
+      releasePan();
+    }
+
     if (press.kind === "carry" && press.isDrag) {
       if (simulation.moveTo(handAt(stage.lookThrough(x, y).ray), timeStamp)) {
         press.kind = "done";
@@ -692,6 +862,12 @@ export const openRoom = async (
   const onUp = (event: PointerEvent) => {
     if (press?.pointer !== event.pointerId) {
       return;
+    }
+
+    releasePan();
+
+    if (event.pointerType !== "mouse" && tool === "pan") {
+      hideAt = event.timeStamp + 450;
     }
 
     const { isDrag, kind, wasHeld } = press;
@@ -712,6 +888,8 @@ export const openRoom = async (
         act(found.point, found.thing, found.pane, found.surface);
       }
     }
+
+    panPressed = false;
   };
 
   const listen = { capture: true, signal };
@@ -719,6 +897,8 @@ export const openRoom = async (
   canvas.addEventListener("pointermove", onMove, listen);
   canvas.addEventListener("pointerup", onUp, listen);
   canvas.addEventListener("pointercancel", onUp, listen);
+  canvas.addEventListener("lostpointercapture", onUp, listen);
+  window.addEventListener("blur", releasePan, { signal });
   canvas.addEventListener(
     "pointerleave",
     () => {
@@ -746,8 +926,11 @@ export const openRoom = async (
 
     /** What a tap would do, for the keyboard and screen readers. */
     available,
+    doorBroken: () => simulation.furniture.loose.has(doorIndex),
     toggleCabinet() {
-      setCabinet(!cabinetOpen);
+      if (!simulation.furniture.loose.has(doorIndex)) {
+        setCabinet(!cabinetOpen);
+      }
     },
     furniture: parts.flatMap(({ joint }, index) =>
       joint && joint.slot >= 0
@@ -755,16 +938,25 @@ export const openRoom = async (
         : []
     ),
     windows: windowsFor(layout),
-    use(target: Target) {
+    releasePan,
+    use(target: Target, hold = false) {
       if (collapsing) {
         return;
+      }
+
+      if (hold && tool === "pan") {
+        weaponInHand.press(performance.now());
       }
 
       hideAt = performance.now() + 700;
 
       if ("thing" in target) {
         if (isThere(target.thing)) {
-          act(placeOf(target.thing), target.thing);
+          if (hold) {
+            holdPan(placeOf(target.thing), target.thing);
+          } else {
+            act(placeOf(target.thing), target.thing);
+          }
         }
       } else if ("fixture" in target) {
         const fixture = fixtures[target.fixture];
@@ -772,10 +964,14 @@ export const openRoom = async (
         if (fixture && tool !== "hands") {
           const at = stage.onPage(fixture.position);
           const ray = stage.lookThrough(at.x, at.y);
-          const [hit] = ray.intersectObject(fixture, false);
+          const [hit] = ray.intersectObject(fixture, true);
 
           if (hit) {
-            swingAt(hit.point, undefined, false, fixture);
+            if (hold) {
+              holdPan(hit.point, undefined, fixture);
+            } else {
+              swingAt(hit.point, undefined, false, fixture);
+            }
           }
         }
       } else if ("pane" in target) {
@@ -798,11 +994,14 @@ export const openRoom = async (
     },
 
     putBack() {
+      releasePan();
       simulation.putBack();
+      doorAngle = 0;
       rips.clear();
       setCabinet(false);
       marks.clear();
       heat.clear();
+      blasts.clear();
       setCarried(null);
       isStale = true;
       stage.wake();

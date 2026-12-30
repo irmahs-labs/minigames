@@ -247,6 +247,7 @@ describe("Rage Room's objects", () => {
   it.each(
     (
       [
+        "grocery",
         "kitchen",
         "bedroom",
         "living",

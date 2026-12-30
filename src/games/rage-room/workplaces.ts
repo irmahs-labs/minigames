@@ -256,18 +256,22 @@ const pottery = () => {
       ),
     ]),
     // Wheel, foot pedal and stool.
-    part(accent, [0.62, 0.49, 0.62], [-1.28, 0.245, -0.476], 0.11, true),
-    part(ivory, [0.78, 0.114, 0.78], [-1.28, 0.547, -0.476], 0.055, true),
-    part(steel, [0.45, 0.036, 0.45], [-1.28, 0.622, -0.476], 0.017, true),
-    part(dark, [0.21, 0.055, 0.26], [-1.02, 0.028, 0.052]),
+    ...assemble("appliance", [
+      part(accent, [0.62, 0.49, 0.62], [-1.28, 0.245, -0.476], 0.11, true),
+      part(ivory, [0.78, 0.114, 0.78], [-1.28, 0.547, -0.476], 0.055, true),
+      part(steel, [0.45, 0.036, 0.45], [-1.28, 0.622, -0.476], 0.017, true),
+      part(dark, [0.21, 0.055, 0.26], [-1.02, 0.028, 0.052]),
+    ]),
     ...table(wood, -1.37, 0.519, 0.45, 0.5, 0.45),
     // Front-loading kiln with an insulated surround and control panel.
-    part(steel, [0.86, 1.164, 0.86], [2.012, 0.68, 0.45], 0.065),
-    part(dark, [0.79, 0.138, 0.76], [2.012, 0.069, 0.45]),
-    part(ivory, [0.74, 0.74, 0.082], [2.012, 0.762, 0.91], 0.04),
-    part(dark, [0.48, 0.152, 0.04], [2.012, 0.275, 0.902]),
-    part("#ef926d", [0.172, 0.075, 0.026], [1.932, 0.275, 0.934]),
-    part(steel, [0.045, 0.34, 0.068], [2.321, 0.762, 0.973]),
+    ...assemble("appliance", [
+      part(steel, [0.86, 1.164, 0.86], [2.012, 0.68, 0.45], 0.065),
+      part(dark, [0.79, 0.138, 0.76], [2.012, 0.069, 0.45]),
+      part(ivory, [0.74, 0.74, 0.082], [2.012, 0.762, 0.91], 0.04),
+      part(dark, [0.48, 0.152, 0.04], [2.012, 0.275, 0.902]),
+      part("#ef926d", [0.172, 0.075, 0.026], [1.932, 0.275, 0.934]),
+      part(steel, [0.045, 0.34, 0.068], [2.321, 0.762, 0.973]),
+    ]),
   ];
 
   const spots = [
@@ -333,7 +337,110 @@ const pottery = () => {
   return { parts, spots };
 };
 
+const grocery = () => {
+  const { accent, wood } = finishes.grocery;
+  const levels = [0.34, 0.83, 1.32, 1.81];
+
+  const parts = [
+    ...cupboard("grocery", ivory),
+    // Pantry shelving with contrasting price rails.
+    ...assemble("shelf", [
+      ...levels.flatMap((y) => [
+        part(wood, [2.08, 0.054, 0.47], [0.28, y - 0.027, -1.81]),
+        part(accent, [2.1, 0.09, 0.024], [0.28, y - 0.041, -1.568]),
+        ...[-0.49, 0.02, 0.53, 1.04].map((x) =>
+          part(ivory, [0.14, 0.055, 0.01], [x, y - 0.041, -1.55])
+        ),
+      ]),
+      ...sides.map((side) =>
+        part(accent, [0.05, 2.1, 0.47], [0.28 + side * 1.065, 1.05, -1.81])
+      ),
+    ]),
+    ...cabinet(-1.67, -1.74, 1.58, 0.81, 0.65, 3, accent, wood),
+    // Fresh produce bins under a striped market awning.
+    ...assemble("counter", [
+      part(wood, [1.02, 0.58, 2.16], [-1.85, 0.29, 0.12]),
+      ...[-0.96, 0.12, 1.2].map((z) =>
+        part(wood, [1.05, 0.17, 0.036], [-1.85, 0.64, z])
+      ),
+      ...sides.flatMap((side) => [
+        part(wood, [0.035, 0.16, 2.12], [-1.85 + side * 0.51, 0.64, 0.12]),
+        part(accent, [0.06, 1.53, 0.06], [-2.33, 1.33, 0.12 + side * 1.04]),
+      ]),
+      ...Array.from({ length: 11 }, (_, i) => [
+        part(
+          i % 2 ? ivory : accent,
+          [0.71, 0.072, 0.205],
+          [-2.06, 2.1, -0.905 + i * 0.205]
+        ),
+        part(
+          i % 2 ? ivory : accent,
+          [0.057, 0.15, 0.205],
+          [-1.737, 2, -0.905 + i * 0.205],
+          0.022
+        ),
+      ]).flat(),
+    ]),
+    // Till, customer display and a rubber conveyor belt.
+    ...assemble("counter", [
+      ...cabinet(0.69, 0.78, 2.2, 0.82, 0.86, 3, accent, wood),
+      part(dark, [1.29, 0.022, 0.67], [1.04, 0.831, 0.78]),
+    ]),
+    ...assemble("appliance", [
+      part(steel, [0.53, 0.11, 0.44], [-0.045, 0.875, 0.79]),
+      part(dark, [0.082, 0.27, 0.078], [-0.045, 1.04, 0.84]),
+      part(dark, [0.48, 0.275, 0.065], [-0.045, 1.21, 0.84], 0.025),
+      part("#8bcfcc", [0.424, 0.223, 0.01], [-0.045, 1.21, 0.878]),
+      ...[0, 1, 2].map((i) =>
+        part(
+          ivory,
+          [0.24 - i * 0.03, 0.016, 0.009],
+          [-0.102, 1.26 - 0.052 * i, 0.886]
+        )
+      ),
+    ]),
+  ];
+
+  const spots = [
+    ...levels.flatMap((y, i) =>
+      row(
+        i % 2
+          ? ["cereal_box", "cereal_box", "cereal_box", "cereal_box"]
+          : ["soup_can", "soup_can", "mason_jar", "mason_jar"],
+        -0.49,
+        y,
+        -1.809,
+        0.51,
+        0.34
+      )
+    ),
+    ...row(
+      ["milk_carton", "milk_carton", "yoghurt", "yoghurt"],
+      -2.22,
+      0.81,
+      -1.74,
+      0.36,
+      0.29
+    ),
+    ...[-2.16, -1.85, -1.54].flatMap((x) => [
+      ...sideRow(["apple", "apple", "apple"], x, 0.58, -0.775, 0.35, 0.258),
+      ...sideRow(["orange", "orange", "orange"], x, 0.58, 0.315, 0.345, 0.258),
+    ]),
+    ...row(
+      ["watermelon", "soup_can", "cereal_box"],
+      0.62,
+      0.842,
+      0.78,
+      0.42,
+      0.368
+    ),
+  ];
+
+  return { parts, spots };
+};
+
 export const workplaces = {
+  grocery: grocery(),
   office: office(),
   museum: museum(),
   computer: computer(),

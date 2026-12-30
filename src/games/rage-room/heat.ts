@@ -11,6 +11,9 @@ import {
 import type { Object3D, Scene } from "three";
 import { DecalGeometry } from "three/addons/geometries/DecalGeometry.js";
 
+import type { Combustion } from "./fire";
+import { openFire } from "./fire";
+
 const RADIUS = 0.34;
 const DIAMETER = 2 * RADIUS;
 const CLOUD_TIME = 1.3;
@@ -118,7 +121,7 @@ const stainAt = (
   return stain;
 };
 
-export const openHeat = (scene: Scene) => {
+export const openHeat = (scene: Scene, combustion?: Combustion) => {
   const soot = sootMaterial();
   const ball = new SphereGeometry(1, 20, 14);
   const burns: Group[] = [];
@@ -141,7 +144,50 @@ export const openHeat = (scene: Scene) => {
     puff?.material.dispose();
   };
 
+  const stain = (target: Object3D, point: Vector3) => {
+    burns.push(stainAt(target, point, soot));
+
+    if (burns.length > LIMIT) {
+      removeBurn();
+    }
+  };
+
+  const fire = openFire(scene, combustion, (target, point, moving) => {
+    stain(target, point);
+
+    if (moving && clouds.length < 8) {
+      smoke(point);
+    }
+  });
+
+  let holding: {
+    point: Vector3;
+    target: Object3D;
+    moving: boolean;
+    elapsed: number;
+    next: number;
+    fire: ReturnType<typeof fire.ignite> | null;
+  } | null = null;
+
+  const smoke = (point: Vector3) => {
+    const material = smokeMaterial();
+    const cloud = new Group();
+    cloud.position.copy(point);
+
+    for (let i = 0; i < 7; i += 1) {
+      const lobe = new Mesh(ball, material);
+      lobe.scale.setScalar(0.035);
+      cloud.add(lobe);
+    }
+
+    scene.add(cloud);
+    clouds.push({ cloud, material, age: 0 });
+  };
+
   const clear = () => {
+    holding = null;
+    fire.clear();
+
     while (burns.length) {
       removeBurn();
     }
@@ -154,28 +200,30 @@ export const openHeat = (scene: Scene) => {
   return {
     clear,
     scorch(target: Object3D, point: Vector3, eye: Vector3, moving: boolean) {
-      burns.push(stainAt(target, point, soot));
-
-      if (burns.length > LIMIT) {
-        removeBurn();
-      }
+      stain(target, point);
 
       if (!moving) {
         return;
       }
 
-      const material = smokeMaterial();
-      const cloud = new Group();
-      cloud.position
-        .copy(point)
-        .addScaledVector(eye.clone().sub(point).normalize(), 0.11);
-
-      for (let i = 0; i < 7; i += 1) {
-        cloud.add(new Mesh(ball, material));
-      }
-
-      scene.add(cloud);
-      clouds.push({ cloud, material, age: 0 });
+      smoke(
+        point.clone().addScaledVector(eye.clone().sub(point).normalize(), 0.11)
+      );
+    },
+    hold(target: Object3D, point: Vector3, eye: Vector3, moving: boolean) {
+      this.scorch(target, point, eye, moving);
+      const offset = eye.clone().sub(point).normalize().multiplyScalar(0.11);
+      holding = {
+        point: point.clone().add(offset),
+        target,
+        moving,
+        elapsed: 0,
+        next: 0.36,
+        fire: null,
+      };
+    },
+    release() {
+      holding = null;
     },
     advance(seconds: number) {
       for (const puff of clouds) {
@@ -206,10 +254,34 @@ export const openHeat = (scene: Scene) => {
         }
       }
 
-      return clouds.length > 0;
+      if (holding) {
+        holding.elapsed += seconds;
+
+        if (holding.elapsed >= holding.next && holding.moving) {
+          smoke(holding.point);
+          holding.next = holding.elapsed + (holding.fire?.life ? 0.44 : 0.28);
+        }
+
+        if (
+          holding.elapsed >= 1.65 &&
+          (!combustion || combustion.fuel.has(holding.target))
+        ) {
+          holding.fire ??= fire.ignite(
+            holding.point,
+            holding.moving,
+            holding.target
+          );
+          holding.fire.life = 4;
+        }
+      }
+
+      const flaming = fire.advance(seconds);
+
+      return flaming || holding !== null || clouds.length > 0;
     },
     dispose() {
       clear();
+      fire.dispose();
       soot.dispose();
       ball.dispose();
     },

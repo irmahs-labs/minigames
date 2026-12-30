@@ -1,5 +1,6 @@
 import {
   BoxGeometry,
+  Box3,
   QuadraticBezierCurve3,
   Vector3,
   TubeGeometry,
@@ -16,10 +17,12 @@ import {
   RepeatWrapping,
   SRGBColorSpace,
 } from "three";
+import type { Object3D } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
 import { tones } from "./colors";
 import type { Colors } from "./colors";
+import { part, assemble } from "./furniture";
 import { finishes, planFor, storage } from "./homes";
 import type { Layout } from "./homes";
 import { ROOM, WALL_IDS, WALLS } from "./room";
@@ -646,7 +649,9 @@ const addDetails = (group: Group, layout: Layout) => {
 const furniture = (layout: Layout) => {
   const group = new Group();
 
-  const pieces = planFor(layout).parts.map(
+  const { parts, doorIndex } = planFor(layout);
+
+  const pieces = parts.map(
     ({ at, size, color, radius, round, joint }, index) => {
       const mesh = new Mesh(
         round
@@ -654,6 +659,10 @@ const furniture = (layout: Layout) => {
           : new RoundedBoxGeometry(...size, 2, radius),
         matte(color)
       );
+
+      if (index === doorIndex) {
+        cabinetDoor(layout, mesh);
+      }
 
       if (joint) {
         mesh.userData.fixture = index;
@@ -670,6 +679,29 @@ const furniture = (layout: Layout) => {
 
   addDetails(group, layout);
   workplaceDetails(group, layout);
+
+  // Small trim follows the panel it is mounted on.
+  for (const detail of [...group.children].slice(pieces.length)) {
+    if (layout === "pottery" || layout === "kitchen") {
+      const support = pieces.find(({ position: p }) => {
+        if (layout === "pottery") {
+          return p.z === 0.91 && p.x === 2.012;
+        }
+
+        return detail.position.x < 0
+          ? p.x === -0.46 && p.y === 0.88
+          : p.x === 0.26 && p.y === 0.922;
+      });
+
+      support?.attach(detail);
+    }
+  }
+
+  for (const mesh of pieces) {
+    mesh.traverse((child) => {
+      child.userData.fixture = mesh.userData.fixture;
+    });
+  }
 
   return { group, pieces };
 };
@@ -830,6 +862,12 @@ const wall = (id: WallId, layout: Layout) => {
 
   decorateWall(group, id, layout, trim);
 
+  for (const detail of group.children) {
+    if (!detail.children.some((child) => child.userData.pane)) {
+      detail.userData.decoration = true;
+    }
+  }
+
   if (id === "back" && layout === "kitchen") {
     const map = tiles();
     map.repeat.set(ROOM.width / 0.46, ROOM.height / 0.23);
@@ -863,8 +901,8 @@ const wall = (id: WallId, layout: Layout) => {
   // The sun comes in over the walls: only the back one, facing it, has things
   // on it that throw a shadow.
   if (id !== "back") {
-    group.traverse((part) => {
-      part.castShadow = false;
+    group.traverse((panel) => {
+      panel.castShadow = false;
     });
   }
 
@@ -880,6 +918,7 @@ const floor = (layout: Layout) => {
     layout === "museum" ||
     layout === "computer" ||
     layout === "office" ||
+    layout === "grocery" ||
     layout === "pottery";
 
   const map = commercial
@@ -887,6 +926,7 @@ const floor = (layout: Layout) => {
         const colors = {
           museum: ["#e5daca", "#faf5e8"],
           office: ["#697780", "#6d7e88"],
+          grocery: ["#dce4dc", "#fbf1db"],
           pottery: ["#b56c50", "#c77d5d"],
           computer: ["#b6c1c6", "#c9d2d7"],
         } as const;
@@ -977,19 +1017,9 @@ const floor = (layout: Layout) => {
   return group;
 };
 
-const cabinetDoor = (layout: Layout) => {
+const cabinetDoor = (layout: Layout, door: Mesh) => {
   const hinge = storage[layout];
-  const door = new Group();
-  door.position.set(hinge.x, 0, hinge.z);
-
-  const face = new Mesh(
-    new RoundedBoxGeometry(hinge.width, hinge.height, hinge.depth, 3, 0.046),
-    matte(hinge.color)
-  );
-
-  face.position.set(hinge.width / 2, hinge.height / 2, 0);
-  face.castShadow = true;
-  door.add(face);
+  door.userData.cabinet = true;
 
   if (layout === "kitchen") {
     door.add(
@@ -1035,10 +1065,10 @@ const cabinetDoor = (layout: Layout) => {
   }
 
   for (const mesh of door.children) {
+    mesh.position.x -= hinge.width / 2;
+    mesh.position.y -= hinge.height / 2;
     mesh.userData.cabinet = true;
   }
-
-  return door;
 };
 
 // The models bake paint, highlights and shadows into the same texture.
@@ -1075,9 +1105,65 @@ export const buildDecor = (
   const base = finishes[layout];
   const walls = new Map(WALL_IDS.map((id) => [id, wall(id, layout)]));
   const group = new Group();
-  const door = cabinetDoor(layout);
+
   const furnitureSet = furniture(layout);
-  group.add(floor(layout), furnitureSet.group, ...walls.values(), door);
+  const ground = floor(layout);
+  group.add(ground, furnitureSet.group, ...walls.values());
+  group.updateMatrixWorld();
+  const fixtures: Object3D[] = [...furnitureSet.pieces];
+  const parts: ReturnType<typeof part>[] = [...planFor(layout).parts];
+  const mounted = new Map<Object3D, Group>();
+
+  // Decorative meshes have their own pivots. Center their physics bodies on
+  // world bounds and keep the original transforms inside each moving group.
+  const detach = (items: Object3D[], wallGroup?: Group) => {
+    const pieces = items.map((item) => {
+      const bounds = new Box3().setFromObject(item);
+      const size = bounds.getSize(new Vector3());
+      const pivot = new Group();
+      bounds.getCenter(pivot.position);
+      pivot.userData.fixture = fixtures.length;
+      item.traverse((child) => {
+        child.userData.fixture = fixtures.length;
+      });
+      fixtures.push(pivot);
+      group.add(pivot);
+      pivot.attach(item);
+
+      if (wallGroup) {
+        mounted.set(pivot, wallGroup);
+      }
+
+      return part("", size.toArray(), pivot.position.toArray());
+    });
+
+    parts.push(...assemble("decoration", pieces));
+  };
+
+  for (const side of walls.values()) {
+    for (const detail of side.children) {
+      if (detail.userData.decoration) {
+        detach([...detail.children], side);
+      }
+    }
+  }
+
+  const extras = furnitureSet.group.children.slice(furnitureSet.pieces.length);
+
+  if (layout === "museum") {
+    detach(extras);
+  } else {
+    for (const item of extras) {
+      detach(item.children.length ? [...item.children] : [item]);
+    }
+  }
+
+  const rug = ground.children.find((item) => item.userData.woven);
+
+  if (rug) {
+    detach([rug]);
+  }
+
   const primary = new Color();
   const secondary = new Color();
   const timber = new Color();
@@ -1247,5 +1333,5 @@ export const buildDecor = (
 
   repaint(initial);
 
-  return { group, walls, door, repaint, fixtures: furnitureSet.pieces };
+  return { group, walls, repaint, fixtures, parts, mounted, ground };
 };

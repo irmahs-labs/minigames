@@ -60,7 +60,7 @@ export const contactLayer = (
 
   const gain = gains[kind];
 
-  if (id === "watermelon") {
+  if (id === "watermelon" || id === "apple" || id === "orange") {
     return { group, clip: softThump, pitch, gain };
   }
 
@@ -158,11 +158,12 @@ export const layersFor = (
 };
 
 const furnitureSounds = {
+  metal: [{ group: "metal", gain: 0.8, pitch: 1 }],
   tear: [
     { group: "paper", gain: 0.78, pitch: 0.73 },
-    { group: "soft", pitch: 1.24, gain: 0.62 },
+    { group: "soft", clip: softThump, pitch: 1.24, gain: 0.62 },
   ],
-  soft: [{ group: "soft", pitch: 0.9, gain: 0.9 }],
+  soft: [{ group: "soft", clip: softThump, pitch: 0.9, gain: 0.9 }],
   snap: [{ group: "wood", pitch: 1.18, gain: 0.94 }],
   knock: [{ group: "wood", pitch: 0.87, gain: 0.46 }],
 };
@@ -229,6 +230,8 @@ export const roomSounds = (signal: AbortSignal, stock: Stock) => {
     [
       ...Object.values(furnitureSounds).flat(),
       ...layersFor("wine_glass"),
+      { group: "drum" },
+      { group: "electronics" },
       ...stock.flatMap(({ id }) => layersFor(id)),
     ].flatMap(({ group }) => groups[group] ?? [])
   );
@@ -237,11 +240,63 @@ export const roomSounds = (signal: AbortSignal, stock: Stock) => {
     [...needed].map((file) => [file, decode(file).catch(() => null)])
   );
 
+  // One shared loop for the whole room, even when several surfaces burn.
+  let crackle: { source: AudioBufferSourceNode; level: GainNode } | null = null;
+  let fireRequest = 0;
+  let recording: Promise<AudioBuffer | null> | undefined;
+
+  const burning = async (active: boolean) => {
+    fireRequest += 1;
+    const request = fireRequest;
+
+    if (!active) {
+      if (crackle) {
+        const { source, level } = crackle;
+        level.gain.setTargetAtTime(0, context.currentTime, 0.08);
+        source.stop(context.currentTime + 0.5);
+        crackle = null;
+      }
+
+      return;
+    }
+
+    if (crackle || signal.aborted) {
+      return;
+    }
+
+    recording ??= decode(bank.groups.fire[0] ?? "").catch(() => null);
+    const buffer = await recording;
+
+    if (!buffer || request !== fireRequest || signal.aborted) {
+      return;
+    }
+
+    const source = context.createBufferSource();
+    source.loop = true;
+    source.buffer = buffer;
+    const level = context.createGain();
+    level.gain.setValueAtTime(0, context.currentTime);
+    level.gain.setTargetAtTime(0.8, context.currentTime, 0.1);
+    source.connect(level).connect(bus);
+    source.addEventListener(
+      "ended",
+      () => {
+        source.disconnect();
+        level.disconnect();
+      },
+      { once: true }
+    );
+
+    source.start();
+    crackle = { source, level };
+  };
+
   const last = new Map<string, string>();
   const playing = new Set<AudioBufferSourceNode>();
   let round = 0;
 
   const silence = () => {
+    void burning(false);
     round += 1;
 
     for (const source of playing) {
@@ -357,6 +412,20 @@ export const roomSounds = (signal: AbortSignal, stock: Stock) => {
 
   return {
     silence,
+    burning,
+    explosion: (radius: number, pan: number) =>
+      play(
+        [
+          {
+            group: "drum",
+            pitch: 1.04 - radius * 0.26,
+            gain: 0.62 + radius * 0.22,
+          },
+          { group: "electronics", pitch: 0.8, gain: 0.55 },
+        ],
+        pan,
+        { hold: 0.17, decay: 0.15 }
+      ),
 
     /** Let the sound out: browsers only allow it from a press or a key, and a
      * throw lands after both. */

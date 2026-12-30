@@ -2,6 +2,8 @@ import { Body, Box, Material, Plane, Sphere, Vec3, World } from "cannon-es";
 import type { ContactEquation } from "cannon-es";
 
 import { furniturePhysics } from "./breakage";
+import { blastRadius } from "./fuel";
+import type { part } from "./furniture";
 import { planFor, storage, insideStorage } from "./homes";
 import type { Layout } from "./homes";
 import type { ObjectId } from "./objects";
@@ -106,7 +108,11 @@ const makeThing = (model: Model): Thing => {
   };
 };
 
-const buildRoom = (world: World, layout: Layout) => {
+const buildRoom = (
+  world: World,
+  layout: Layout,
+  parts: ReturnType<typeof part>[]
+) => {
   const walls = new Map<Body, WallId>();
   const solid = { mass: 0, material: SURFACE, collisionFilterGroup: IN_ROOM };
   const floor = new Body(solid).addShape(new Plane());
@@ -122,24 +128,27 @@ const buildRoom = (world: World, layout: Layout) => {
     walls.set(wall, id);
   }
 
-  const fixtures = planFor(layout).furniture.map(({ at, size }) => {
+  const fixtures = parts.map(({ at, size, joint }) => {
     const [x, y, z] = size;
     const block = new Body(solid).addShape(boxOf({ x, y, z }));
+
+    // Tiny decorative meshes should not block throws or toss nearby furniture.
+    if (joint?.frame.kind === "decoration") {
+      block.collisionFilterGroup = SHARD;
+      block.collisionFilterMask = IN_ROOM;
+    }
+
     block.position.set(...at);
     world.addBody(block);
 
     return block;
   });
 
-  const hinge = storage[layout];
-  const door = new Body(solid);
+  const door = fixtures[planFor(layout).doorIndex];
 
-  door.position.set(hinge.x, hinge.height / 2, hinge.z);
-  door.addShape(
-    boxOf({ x: hinge.width, y: hinge.height, z: hinge.depth }),
-    new Vec3(hinge.width / 2, 0, 0)
-  );
-  world.addBody(door);
+  if (!door) {
+    throw new Error("Missing storage door");
+  }
 
   return { walls, door, fixtures };
 };
@@ -246,7 +255,8 @@ const finishedRolling = (thing: Thing, world: World) => {
 export const openSimulation = (
   models: readonly Model[],
   heard: Heard,
-  layout: Layout
+  layout: Layout,
+  parts: ReturnType<typeof part>[] = planFor(layout).furniture
 ) => {
   // The default broadphase checks every pair. With a hundred bodies or so that
   // costs little, and cannon-es' SAPBroadphase let things fall through a crate.
@@ -255,9 +265,7 @@ export const openSimulation = (
     gravity: new Vec3(0, -GRAVITY, 0),
   });
 
-  const { walls, door, fixtures } = buildRoom(world, layout);
-
-  const parts = planFor(layout).furniture;
+  const { walls, door, fixtures } = buildRoom(world, layout, parts);
 
   const surfaces = planFor(layout)
     .furniture.filter(
@@ -559,7 +567,47 @@ export const openSimulation = (
   return {
     things,
     furniture,
+    explode(index: number) {
+      const device = things[index];
+
+      if (!device || device.state === "broken") {
+        return 0;
+      }
+
+      const origin = device.body.position.clone();
+      const radius = blastRadius(device.size);
+
+      for (const [i, thing] of things.entries()) {
+        const away = thing.body.position.vsub(origin);
+        const distance = away.length();
+
+        if (thing.state === "broken" || distance > radius) {
+          continue;
+        }
+
+        if (carried?.thing === thing) {
+          letGo(null);
+        }
+
+        away.normalize();
+        away.scale((1 - distance / radius) * 4, away);
+        away.y += 1.2;
+        smash(thing, away);
+        heard.broke(i, 6);
+      }
+
+      furniture.blast(origin, radius);
+
+      return radius;
+    },
     setDoor(angle: number) {
+      if (furniture.loose.has(planFor(layout).doorIndex)) {
+        return;
+      }
+
+      const { x, z, width } = storage[layout];
+      door.position.x = x + (Math.cos(angle) * width) / 2;
+      door.position.z = z - (Math.sin(angle) * width) / 2;
       door.quaternion.setFromEuler(0, angle, 0);
       door.aabbNeedsUpdate = true;
     },

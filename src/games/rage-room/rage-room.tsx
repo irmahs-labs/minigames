@@ -21,6 +21,7 @@ import "./rage-room.css";
 
 const COPY = {
   en: {
+    burn: "Hold Space to burn",
     window: "Window",
     leg: "leg",
     furniture: {
@@ -30,6 +31,9 @@ const COPY = {
       sofa: "Upholstery",
       shelf: "Shelf",
       counter: "Counter",
+      storage: "Storage",
+      appliance: "Appliance",
+      decoration: "Decoration",
       plinth: "Plinth",
       swivel: "Office chair",
     },
@@ -43,6 +47,7 @@ const COPY = {
       museum: "Open archive cabinet",
       computer: "Open parts cabinet",
       pottery: "Open glaze cupboard",
+      grocery: "Open fridge",
       kitchen: "Open fridge",
       living: "Open lamp cabinet",
       bedroom: "Open wardrobe",
@@ -53,6 +58,7 @@ const COPY = {
       museum: "Close archive cabinet",
       computer: "Close parts cabinet",
       pottery: "Close glaze cupboard",
+      grocery: "Close fridge",
       kitchen: "Close fridge",
       living: "Close lamp cabinet",
       bedroom: "Close wardrobe",
@@ -102,6 +108,7 @@ const COPY = {
     },
   },
   fr: {
+    burn: "Maintenir Espace pour brûler",
     window: "Fenêtre",
     leg: "pied",
     furniture: {
@@ -111,6 +118,9 @@ const COPY = {
       sofa: "Coussin",
       shelf: "Étagère",
       counter: "Comptoir",
+      storage: "Rangement",
+      appliance: "Appareil",
+      decoration: "Décoration",
       plinth: "Socle",
       swivel: "Fauteuil de bureau",
     },
@@ -124,6 +134,7 @@ const COPY = {
       museum: "Ouvrir le meuble des archives",
       computer: "Ouvrir l’armoire à composants",
       pottery: "Ouvrir le placard à émaux",
+      grocery: "Ouvrir le frigo",
       kitchen: "Ouvrir le frigo",
       living: "Ouvrir le meuble sous la lampe",
       bedroom: "Ouvrir l’armoire",
@@ -134,6 +145,7 @@ const COPY = {
       museum: "Fermer le meuble des archives",
       computer: "Fermer l’armoire à composants",
       pottery: "Fermer le placard à émaux",
+      grocery: "Fermer le frigo",
       kitchen: "Fermer le frigo",
       living: "Fermer le meuble sous la lampe",
       bedroom: "Fermer l’armoire",
@@ -289,12 +301,35 @@ const RoomKeys = ({
 
   const use = (target: Target) => room.use(target);
 
+  const panKeys = (target: Target) =>
+    tool === "pan"
+      ? {
+          title: t.burn,
+          onKeyDown: (event: React.KeyboardEvent) => {
+            if (event.code === "Space") {
+              event.preventDefault();
+
+              if (!event.repeat) {
+                room.use(target, true);
+              }
+            }
+          },
+          onKeyUp: (event: React.KeyboardEvent) => {
+            if (event.code === "Space") {
+              event.preventDefault();
+              room.releasePan();
+            }
+          },
+        }
+      : {};
+
   const walls: readonly WallId[] = carried === null ? [] : WALL_IDS;
 
   return (
     <fieldset className="rage__keys" aria-label={t.objects}>
       <button
         type="button"
+        hidden={room.doorBroken()}
         aria-expanded={cabinet}
         onClick={() => room.toggleCabinet()}
       >
@@ -308,7 +343,11 @@ const RoomKeys = ({
           hidden={!room.available(index)}
           aria-disabled={broken.has(index)}
           onFocus={() => room.light(broken.has(index) ? null : index)}
-          onBlur={() => room.light(null)}
+          {...panKeys({ thing: index })}
+          onBlur={() => {
+            room.releasePan();
+            room.light(null);
+          }}
           onClick={() => {
             if (!broken.has(index)) {
               use({ thing: index });
@@ -323,6 +362,8 @@ const RoomKeys = ({
           <button
             type="button"
             key={index}
+            {...panKeys({ fixture: index })}
+            onBlur={() => room.releasePan()}
             onClick={() => use({ fixture: index })}
           >
             {t.hit} {WEAPONS[tool].withIt[language]}
@@ -429,6 +470,12 @@ const LoadedRoom = ({
         colors: activeColors(),
         events: {
           cabinet: setCabinet,
+          burning(active) {
+            void sounds?.burning(active);
+          },
+          explosion(radius, pan) {
+            sounds?.explosion(radius, pan).catch(() => null);
+          },
           blackout(active, pan) {
             setBlackout(active);
 

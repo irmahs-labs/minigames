@@ -13,6 +13,7 @@ import {
   cabinet,
   shelving,
   cupboard,
+  storageUnit,
   finishes,
   storageSpots,
 } from "./furniture";
@@ -77,13 +78,15 @@ const bedroom = () => {
     ...table(wood, -1.78, -1.68, 1.46, 0.76, 0.72),
     ...chair(-1.78, -0.99, 1, "#e495a7"),
     // Dresser below the display shelves on the left wall.
-    part(wood, [0.48, 0.81, 1.65], [-2.31, 0.405, 0.58]),
-    part(ivory, [0.53, 0.05, 1.69], [-2.31, 0.835, 0.58]),
-    ...[0.17, 0.43, 0.69].flatMap((y) => [
-      part("#f2cdb2", [0.04, 0.235, 1.59], [-2.06, y, 0.58]),
-      ...sides.map((side) =>
-        part(gold, [0.045, 0.04, 0.16], [-2.02, y, 0.58 + side * 0.42])
-      ),
+    ...assemble("counter", [
+      part(wood, [0.48, 0.81, 1.65], [-2.31, 0.405, 0.58]),
+      part(ivory, [0.53, 0.05, 1.69], [-2.31, 0.835, 0.58]),
+      ...[0.17, 0.43, 0.69].flatMap((y) => [
+        part("#f2cdb2", [0.04, 0.235, 1.59], [-2.06, y, 0.58]),
+        ...sides.map((side) =>
+          part(gold, [0.045, 0.04, 0.16], [-2.02, y, 0.58 + side * 0.42])
+        ),
+      ]),
     ]),
     ...assemble(
       "shelf",
@@ -92,8 +95,10 @@ const bedroom = () => {
       )
     ),
     // Low book bench beside the wardrobe.
-    part(wood, [0.46, 0.46, 1.42], [2.31, 0.23, -0.24]),
-    part("#e7adbf", [0.47, 0.08, 1.44], [2.31, 0.5, -0.24], 0.035),
+    ...assemble("counter", [
+      part(wood, [0.46, 0.46, 1.42], [2.31, 0.23, -0.24]),
+      part("#e7adbf", [0.47, 0.08, 1.44], [2.31, 0.5, -0.24], 0.035),
+    ]),
     ...assemble(
       "shelf",
       [0.99, 1.49].map((y) =>
@@ -285,35 +290,43 @@ const kitchen = () => {
       part("#f3c27b", [0.61, 0.03, 0.45], [-0.51, 0.905, 0.27]),
     ]),
     // The fridge door moves independently of its insulated shell.
-    part("#c6e1d8", [0.89, 2.05, 0.08], [2.07, 1.025, -2.015]),
-    ...sides.map((side) =>
-      part(
-        "#d3e6dc",
-        [0.065, 2.05, 0.72],
-        [2.07 + 0.412 * side, 1.025, -1.62],
-        0.026
-      )
-    ),
-    part("#d3e6dc", [0.87, 0.08, 0.75], [2.07, 2.01, -1.62]),
-    part("#c6e1d8", [0.85, 0.43, 0.73], [2.07, 0.215, -1.62]),
-    ...[0.48, 1, 1.52].map((y) =>
-      part("#def7fc", [0.77, 0.045, 0.71], [2.07, y - 0.0225, -1.62])
-    ),
+    ...storageUnit("kitchen", [
+      part("#c6e1d8", [0.89, 2.05, 0.08], [2.07, 1.025, -2.015]),
+      ...sides.map((side) =>
+        part(
+          "#d3e6dc",
+          [0.065, 2.05, 0.72],
+          [2.07 + 0.412 * side, 1.025, -1.62],
+          0.026
+        )
+      ),
+      part("#d3e6dc", [0.87, 0.08, 0.75], [2.07, 2.01, -1.62]),
+      part("#c6e1d8", [0.85, 0.43, 0.73], [2.07, 0.215, -1.62]),
+      ...[0.48, 1, 1.52].map((y) =>
+        part("#def7fc", [0.77, 0.045, 0.71], [2.07, y - 0.0225, -1.62])
+      ),
+    ]),
     // Sink, spout and cooktop.
-    part(steel, [0.83, 0.02, 0.47], [-1.66, 0.92, -1.7]),
-    part("#607c82", [0.73, 0.02, 0.37], [-1.66, 0.931, -1.7]),
-    part(steel, [0.044, 0.32, 0.045], [-1.66, 1.07, -1.98]),
-    part(steel, [0.045, 0.044, 0.23], [-1.66, 1.22, -1.89]),
-    part(steel, [0.045, 0.096, 0.045], [-1.66, 1.19, -1.79]),
-    part(dark, [0.87, 0.024, 0.52], [0.26, 0.922, -1.73]),
-    part(dark, [0.74, 0.65, 0.075], [0.26, 0.46, -1.35]),
-    part("#526272", [0.62, 0.39, 0.02], [0.26, 0.41, -1.302]),
-    part(steel, [0.57, 0.04, 0.06], [0.26, 0.626, -1.27]),
-    ...[-0.24, -0.08, 0.08, 0.24].map((dx) =>
-      part(ivory, [0.066, 0.066, 0.045], [0.26 + dx, 0.72, -1.29], 0.02)
-    ),
-    part(steel, [0.4, 0.74, 0.34], [0.26, 2.27, -1.91]),
-    part("#60747a", [0.96, 0.14, 0.53], [0.26, 1.86, -1.82]),
+    ...assemble("appliance", [
+      part(steel, [0.83, 0.02, 0.47], [-1.66, 0.92, -1.7]),
+      part("#607c82", [0.73, 0.02, 0.37], [-1.66, 0.931, -1.7]),
+      part(steel, [0.044, 0.32, 0.045], [-1.66, 1.07, -1.98]),
+      part(steel, [0.045, 0.044, 0.23], [-1.66, 1.22, -1.89]),
+      part(steel, [0.045, 0.096, 0.045], [-1.66, 1.19, -1.79]),
+    ]),
+    ...assemble("appliance", [
+      part(dark, [0.87, 0.024, 0.52], [0.26, 0.922, -1.73]),
+      part(dark, [0.74, 0.65, 0.075], [0.26, 0.46, -1.35]),
+      part("#526272", [0.62, 0.39, 0.02], [0.26, 0.41, -1.302]),
+      part(steel, [0.57, 0.04, 0.06], [0.26, 0.626, -1.27]),
+      ...[-0.24, -0.08, 0.08, 0.24].map((dx) =>
+        part(ivory, [0.066, 0.066, 0.045], [0.26 + dx, 0.72, -1.29], 0.02)
+      ),
+    ]),
+    ...assemble("appliance", [
+      part(steel, [0.4, 0.74, 0.34], [0.26, 2.27, -1.91]),
+      part("#60747a", [0.96, 0.14, 0.53], [0.26, 1.86, -1.82]),
+    ]),
     ...assemble(
       "shelf",
       [1.39, 1.89].map((y) =>
@@ -321,25 +334,29 @@ const kitchen = () => {
       )
     ),
     // Coffee station along the left wall.
-    part(accent, [0.54, 0.85, 1.88], [-2.29, 0.425, -0.405]),
-    part(wood, [0.61, 0.06, 1.91], [-2.28, 0.88, -0.405]),
-    ...[-1.02, -0.405, 0.21].flatMap((z) => [
-      part(accent, [0.035, 0.74, 0.58], [-2.01, 0.425, z]),
-      part(gold, [0.043, 0.03, 0.17], [-1.98, 0.73, z]),
+    ...assemble("counter", [
+      part(accent, [0.54, 0.85, 1.88], [-2.29, 0.425, -0.405]),
+      part(wood, [0.61, 0.06, 1.91], [-2.28, 0.88, -0.405]),
+      ...[-1.02, -0.405, 0.21].flatMap((z) => [
+        part(accent, [0.035, 0.74, 0.58], [-2.01, 0.425, z]),
+        part(gold, [0.043, 0.03, 0.17], [-1.98, 0.73, z]),
+      ]),
     ]),
     ...assemble("shelf", [part(wood, [0.35, 0.04, 1.37], [-2.4, 1.62, -0.1])]),
-    part(dark, [0.19, 0.41, 0.42], [-2.42, 1.115, -0.68], 0.035),
-    part(steel, [0.38, 0.14, 0.42], [-2.32, 1.29, -0.68], 0.035),
-    part(dark, [0.39, 0.035, 0.42], [-2.32, 0.928, -0.68]),
-    part(steel, [0.05, 0.08, 0.092], [-2.21, 1.18, -0.68]),
-    ...sides.map((side) =>
-      part(
-        dark,
-        [0.025, 0.054, 0.054],
-        [-2.121, 1.29, -0.68 + side * 0.11],
-        0.012
-      )
-    ),
+    ...assemble("appliance", [
+      part(dark, [0.19, 0.41, 0.42], [-2.42, 1.115, -0.68], 0.035),
+      part(steel, [0.38, 0.14, 0.42], [-2.32, 1.29, -0.68], 0.035),
+      part(dark, [0.39, 0.035, 0.42], [-2.32, 0.928, -0.68]),
+      part(steel, [0.05, 0.08, 0.092], [-2.21, 1.18, -0.68]),
+      ...sides.map((side) =>
+        part(
+          dark,
+          [0.025, 0.054, 0.054],
+          [-2.121, 1.29, -0.68 + side * 0.11],
+          0.012
+        )
+      ),
+    ]),
     // Breakfast stools tucked under the front overhang.
     ...sides.flatMap((side) =>
       table(walnut, side * 0.57, 1.04, 0.4, 0.57, 0.4)
@@ -381,6 +398,7 @@ const homes = {
 };
 
 const alternatives: Record<Layout, Partial<Record<ObjectId, ObjectId[]>>> = {
+  grocery: { mason_jar: ["soup_can"], milk_carton: ["yoghurt"] },
   office: {
     mug: ["cup"],
     calculator: ["floppy_disk"],
@@ -456,6 +474,10 @@ const lookup = (id: ObjectId) => {
 };
 
 const smallSets = new Set<ObjectId>([
+  "apple",
+  "orange",
+  "soup_can",
+  "cereal_box",
   "plate",
   "cup",
   "mug",
@@ -494,6 +516,14 @@ export const homeStock = (layout: Layout, random = Math.random) => {
 };
 
 const contents: Record<Layout, ObjectId[]> = {
+  grocery: [
+    "milk_jug",
+    "milk_carton",
+    "milk_carton",
+    "yoghurt",
+    "yoghurt",
+    "yoghurt",
+  ],
   office: [
     "scissors",
     "glue_bottle",
@@ -604,5 +634,9 @@ export const deal = (layout: Layout, random = Math.random): Stock => {
 export const planFor = (layout: Layout) => {
   const plan = homes[layout];
 
-  return { ...plan, furniture: plan.parts };
+  const doorIndex = plan.parts.findIndex(
+    ({ joint }) => joint?.frame.kind === "storage" && joint.slot === 0
+  );
+
+  return { ...plan, furniture: plan.parts, doorIndex };
 };

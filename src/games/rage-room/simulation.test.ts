@@ -423,3 +423,87 @@ describe("Furniture damage", () => {
     expect(furniture.torn.size).toBe(0);
   });
 });
+
+describe("built-in furniture", () => {
+  const away = { x: 0, y: 0, z: 1 };
+  it.each([
+    "kitchen",
+    "living",
+    "dining",
+    "bedroom",
+    "office",
+    "computer",
+    "pottery",
+    "museum",
+    "grocery",
+  ] as const)("releases and restores the open storage unit in %s", (layout) => {
+    const { parts, doorIndex } = planFor(layout);
+    expect(parts.every((piece) => piece.joint)).toBe(true);
+
+    const sim = openSimulation(
+      [],
+      { bounced: vi.fn(), held: vi.fn(), broke: vi.fn(), marked: vi.fn() },
+      layout
+    );
+
+    const door = sim.furniture.bodies[doorIndex];
+    const start = door?.position.clone();
+    sim.setDoor(-1.3);
+    expect(door?.position).not.toEqual(start);
+    sim.furniture.strike(doorIndex, "hammer", away);
+    sim.advance(0.2);
+
+    for (const [i, piece] of parts.entries()) {
+      expect(sim.furniture.loose.has(i)).toBe(
+        piece.joint?.frame.kind === "storage"
+      );
+    }
+
+    sim.putBack();
+    expect(door?.position).toEqual(start);
+    expect(sim.furniture.loose.size).toBe(0);
+  });
+
+  it("brings down the sink and stove with the countertop but leaves the hood mounted", () => {
+    const sim = openSimulation(
+      [],
+      { bounced: vi.fn(), held: vi.fn(), broke: vi.fn(), marked: vi.fn() },
+      "kitchen"
+    );
+
+    const { parts } = planFor("kitchen");
+    sim.furniture.strike(
+      parts.findIndex((p) => p.size[0] > 4 && p.size[1] === 0.06),
+      "hammer",
+      away
+    );
+
+    for (const [i, p] of parts.entries()) {
+      if (p.joint?.frame.kind === "appliance" && p.at[0] > -2) {
+        expect(sim.furniture.loose.has(i)).toBe(p.at[1] < 1.8);
+      }
+    }
+  });
+});
+
+it("breaks objects and detaches furniture within an electronics blast only once", () => {
+  const { simulation, heard } = roomWith(
+    ["laptop", TABLE],
+    ["rubber_duck", [0.32, 0.768, 0.35]],
+    ["plate", [2, 0.768, 0.35]]
+  );
+
+  const radius = simulation.explode(0);
+  expect(radius).toBeGreaterThan(0.32);
+  expect(simulation.things.map((item) => item.state)).toEqual([
+    "broken",
+    "broken",
+    "whole",
+  ]);
+  expect(simulation.furniture.loose.size).toBeGreaterThan(0);
+  expect(simulation.explode(0)).toBe(0);
+  expect(heard.broke).toHaveBeenCalledTimes(2);
+  simulation.putBack();
+  expect(simulation.furniture.loose.size).toBe(0);
+  expect(simulation.things.every((item) => item.state === "whole")).toBe(true);
+});

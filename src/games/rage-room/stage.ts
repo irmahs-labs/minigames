@@ -102,7 +102,7 @@ const light = (scene: Scene, renderer: WebGLRenderer) => {
 export const openStage = (
   canvas: HTMLCanvasElement,
   signal: AbortSignal,
-  advance: (now: number, seconds: number) => boolean
+  advance: (now: number, seconds: number, elapsed: number) => boolean
 ) => {
   const renderer = new WebGLRenderer({ alpha: true, antialias: true, canvas });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -138,7 +138,8 @@ export const openStage = (
   // by the camera moving, asks for one more frame and never for two.
   const draw = (now: number) => {
     isWoken = false;
-    const seconds = Math.min(0.05, Math.max(0, now - before) / 1000);
+    const elapsed = Math.max(0, now - before) / 1000;
+    const seconds = Math.min(0.05, elapsed);
     before = now;
 
     if (hole) {
@@ -155,7 +156,7 @@ export const openStage = (
     }
 
     const isTurning = controls.update(seconds);
-    const isMoving = advance(now, seconds);
+    const isMoving = advance(now, seconds, elapsed);
     renderer.render(scene, camera);
 
     frame =

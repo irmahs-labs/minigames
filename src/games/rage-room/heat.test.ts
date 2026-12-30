@@ -53,3 +53,28 @@ it("fades the smoke independently of the scorch and clears both on reset", () =>
   expect(scene.children).toHaveLength(1);
   heat.dispose();
 });
+
+it("only ignites sustained contact and lets flames die after release", () => {
+  const { scene, heat, target } = setup();
+
+  const hold = () =>
+    heat.hold(target, new Vector3(0, 1, 0.05), new Vector3(0, 1, 3), false);
+
+  hold();
+  heat.advance(1);
+  heat.release();
+  expect(heat.advance(1)).toBe(false);
+  hold();
+  heat.advance(1.7);
+  expect(scene.children).toHaveLength(2);
+  heat.release();
+  expect(heat.advance(0.5)).toBe(true);
+  expect(heat.advance(4)).toBe(false);
+  expect(scene.children).toHaveLength(1);
+  hold();
+  heat.advance(2);
+  heat.clear();
+  expect(heat.advance(0)).toBe(false);
+  expect(scene.children).toHaveLength(1);
+  heat.dispose();
+});

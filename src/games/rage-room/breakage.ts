@@ -80,6 +80,56 @@ export const furniturePhysics = (
     );
   };
 
+  const releaseEquipment = (members: number[], away: Point, force: number) => {
+    // Release equipment resting on the broken worktop, but leave wall mounts alone.
+    for (const [i, appliance] of parts.entries()) {
+      if (appliance.joint?.frame.kind !== "appliance" || loose.has(i)) {
+        continue;
+      }
+
+      const [x, y, z] = appliance.at;
+
+      if (
+        members.some((member) => {
+          const top = parts[member];
+
+          return (
+            top &&
+            top.size[1] <= 0.09 &&
+            Math.abs(y - appliance.size[1] / 2 - top.at[1] - top.size[1] / 2) <
+              0.03 &&
+            Math.abs(x - top.at[0]) < top.size[0] / 2 &&
+            Math.abs(z - top.at[2]) < top.size[2] / 2
+          );
+        })
+      ) {
+        for (const j of connected(appliance.joint.frame)) {
+          release(j, away, force * 0.3);
+        }
+      }
+    }
+  };
+
+  const collapse = (
+    members: number[],
+    kind: FrameKind,
+    index: number,
+    away: Point,
+    force: number
+  ) => {
+    for (const i of members) {
+      const member = parts[i];
+
+      if (kind === "bed" && member) {
+        // Separate bedding from the frame, even when the headboard is against a wall.
+        const side = member.at[0] || (i % 2 === 0 ? 0.7 : -0.7);
+        release(i, { x: side, y: 0, z: 0.6 + member.at[2] }, force * 1.35);
+      } else {
+        release(i, away, i === index ? force : force * 0.38);
+      }
+    }
+  };
+
   const strike = (index: number, weapon: WeaponId, away: Point) => {
     const piece = parts[index];
     const joint = piece?.joint;
@@ -107,17 +157,69 @@ export const furniturePhysics = (
     }
 
     const members = connected(frame);
-    const alone = single(members, frame.kind, slot, cloth);
+
+    const alone =
+      single(members, frame.kind, slot, cloth) &&
+      !(kind === "bed" && slot >= 6 && weapon !== "axe");
 
     if (alone) {
       release(index, away, force);
     } else {
-      for (const i of members) {
-        release(i, away, i === index ? force : force * 0.38);
-      }
+      collapse(members, kind, index, away, force);
+    }
+
+    if (kind === "counter") {
+      releaseEquipment(members, away, force);
+    }
+
+    if (kind === "appliance") {
+      return "metal";
     }
 
     return cloth ? "soft" : "snap";
+  };
+
+  const blast = (center: Point, radius: number) => {
+    const hit = new Set<number>();
+
+    for (const [index, body] of bodies.entries()) {
+      const piece = parts[index];
+
+      if (!piece?.joint || hit.has(index)) {
+        continue;
+      }
+
+      const { x, y, z } = body.position;
+      const [w, h, d] = piece.size;
+
+      const gap = Math.hypot(
+        Math.max(0, Math.abs(x - center.x) - w / 2),
+        Math.max(0, Math.abs(y - center.y) - h / 2),
+        Math.max(0, Math.abs(z - center.z) - d / 2)
+      );
+
+      if (gap > radius) {
+        continue;
+      }
+
+      const members = loose.has(index) ? [index] : connected(piece.joint.frame);
+
+      for (const member of members) {
+        const pos = bodies[member]?.position;
+
+        if (pos) {
+          const dx = pos.x - center.x;
+          const dz = pos.z - center.z;
+          const length = Math.max(0.15, Math.hypot(dx, dz));
+          release(member, { x: dx / length, y: 0, z: dz / length }, 2 + radius);
+          hit.add(member);
+        }
+      }
+
+      if (piece.joint.frame.kind === "counter") {
+        releaseEquipment(members, { x: 0, y: 0, z: 1 }, 2 + radius);
+      }
+    }
   };
 
   const settle = (seconds: number) => {
@@ -161,5 +263,5 @@ export const furniturePhysics = (
 
   const originalMaterial = bodies[0]?.material ?? null;
 
-  return { loose, torn, bodies, strike, reset, settle };
+  return { loose, torn, bodies, strike, blast, reset, settle };
 };

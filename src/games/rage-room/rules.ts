@@ -24,11 +24,21 @@ const BREAKS_AT = new Map([
   ["soft", Infinity],
 ]);
 
-const OWN: Partial<Record<ObjectId, number>> = { watermelon: 3 };
+const OWN: Partial<Record<ObjectId, number>> = {
+  watermelon: 3,
+  apple: 2.6,
+  orange: 2.5,
+};
 
 // A globe on a stand and a snow globe have a base. Only freely rolling
 // objects use a spherical body.
-const ROUND = new Set<ObjectId>(["watermelon", "crystal_ball", "disco_ball"]);
+const ROUND = new Set<ObjectId>([
+  "apple",
+  "orange",
+  "watermelon",
+  "crystal_ball",
+  "disco_ball",
+]);
 
 // Successive rebound speeds relative to the glass clink.
 const HOPS = new Map<string, readonly number[]>([

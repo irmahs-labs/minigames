@@ -2,6 +2,7 @@
   "version": 1,
   "format": "MP3 96 kbps mono 44100 Hz",
   "groups": {
+    "fire": ["audio/fire_01.mp3"],
     "glass": ["audio/glass_01.mp3", "audio/glass_02.mp3", "audio/glass_03.mp3"],
     "ceramic": [
       "audio/ceramic_01.mp3",
@@ -39,6 +40,30 @@
     "settle": ["audio/settle_01.mp3", "audio/settle_02.mp3"]
   },
   "objects": {
+    "apple": {
+      "label": "Apple",
+      "material": "soft",
+      "accent": "squish",
+      "pitch": 1
+    },
+    "orange": {
+      "label": "Orange",
+      "material": "soft",
+      "accent": "squish",
+      "pitch": 1
+    },
+    "soup_can": {
+      "label": "Soup can",
+      "material": "metal",
+      "accent": "splash",
+      "pitch": 1
+    },
+    "cereal_box": {
+      "label": "Cereal box",
+      "material": "paper",
+      "accent": null,
+      "pitch": 1
+    },
     "binder": {
       "label": "Ring binder",
       "material": "paper",
@@ -767,7 +792,7 @@
       "pitch": 0.84
     }
   },
-  "actions": ["settle"],
+  "actions": ["settle", "fire"],
   "materials": [
     "glass",
     "ceramic",

@@ -3,6 +3,7 @@ import { expect, it } from "vitest";
 import { homeStock, planFor, deal, storageSpots } from "./homes";
 
 it.each([
+  "grocery",
   "kitchen",
   "living",
   "bedroom",
@@ -32,6 +33,10 @@ it.each([
       .filter(
         (id) =>
           ![
+            "apple",
+            "orange",
+            "soup_can",
+            "cereal_box",
             "mug",
             "cup",
             "plate",

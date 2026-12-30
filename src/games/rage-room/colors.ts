@@ -45,6 +45,7 @@ const roomPair = (theme: Theme, primary: Tone, secondary: Tone): Colors => ({
 
 export const defaults: Record<Theme, Record<Layout, Colors>> = {
   light: {
+    grocery: roomPair("light", tones.sage, tones.butter),
     kitchen: roomPair("light", tones.sage, tones.ivory),
     living: roomPair("light", tones.sky, tones.salmon),
     bedroom: roomPair("light", tones.lilac, tones.rose),
@@ -55,6 +56,7 @@ export const defaults: Record<Theme, Record<Layout, Colors>> = {
     pottery: roomPair("light", tones.salmon, tones.butter),
   },
   dark: {
+    grocery: roomPair("dark", tones.olive, tones.terracotta),
     kitchen: roomPair("dark", tones.olive, tones.walnut),
     living: roomPair("dark", tones.navy, tones.terracotta),
     bedroom: roomPair("dark", tones.aubergine, tones.taupe),

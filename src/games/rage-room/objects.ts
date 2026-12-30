@@ -10,6 +10,7 @@ const item = (
     | "art"
     | "books"
     | "dairy"
+    | "groceries"
     | "electronics"
     | "fragile"
     | "instruments"
@@ -24,6 +25,10 @@ const item = (
 
 /** Each ID has a model and a sound entry. */
 export const OBJECTS = [
+  item("apple", "groceries", "la pomme", false),
+  item("orange", "groceries", "l’orange", false),
+  item("soup_can", "groceries", "la boîte de soupe", false),
+  item("cereal_box", "groceries", "la boîte de céréales", false),
   item("binder", "stationery", "le classeur", false),
   item("glaze_jar", "art", "le pot d’émail", false),
   item("printer", "electronics", "l’imprimante", false),
