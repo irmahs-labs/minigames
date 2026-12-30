@@ -157,9 +157,6 @@ export const layersFor = (
   return layers;
 };
 
-/** The frying pan rings on whatever it hits, so its metal is always there. */
-const RING: Layer = { group: "metal", pitch: 1.08, gain: 0.55 };
-
 const furnitureSounds = {
   tear: [
     { group: "paper", gain: 0.78, pitch: 0.73 },
@@ -171,8 +168,6 @@ const furnitureSounds = {
 };
 
 export type FurnitureSound = keyof typeof furnitureSounds;
-
-const THUD: Layer = { group: "settle", pitch: 0.8, gain: 0.7 };
 
 // Keep the initial hit, then let it decay. Later crashes in the same
 // recording should be quiet enough to avoid sounding like another hit.
@@ -232,8 +227,6 @@ export const roomSounds = (signal: AbortSignal, stock: Stock) => {
 
   const needed = new Set(
     [
-      RING,
-      THUD,
       ...Object.values(furnitureSounds).flat(),
       ...layersFor("wine_glass"),
       ...stock.flatMap(({ id }) => layersFor(id)),
@@ -395,11 +388,7 @@ export const roomSounds = (signal: AbortSignal, stock: Stock) => {
     knock: (id: CatalogueId, pan: number, speed: number) =>
       play(layersFor(id, "knock", speed), pan),
 
-    /** A weapon on the walls or the furniture. */
     furniture: (damage: FurnitureSound, pan: number) =>
       play(furnitureSounds[damage], pan, damage === "tear" ? TEAR : IMPACT),
-    thud: (pan: number) => play([THUD], pan),
-
-    ring: (pan: number) => play([RING], pan, RINGING),
   };
 };

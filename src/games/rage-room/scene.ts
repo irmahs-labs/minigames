@@ -32,13 +32,7 @@ export interface RoomEvents {
   broke: (index: number, pan: number) => void;
   /** Took a hit, still in one piece. */
   held: (index: number, pan: number, speed: number) => void;
-  /** A weapon came down, on an object or on the room itself. */
-  struck: (
-    weapon: WeaponId,
-    isRoom: boolean,
-    pan: number,
-    damage?: FurnitureSound | null
-  ) => void;
+  furnitureHit: (damage: FurnitureSound, pan: number) => void;
   /** This object is in your hand now, or nothing is. */
   carrying: (index: number | null) => void;
 }
@@ -541,13 +535,16 @@ export const openRoom = async (
         );
       }
 
-      const damage =
-        index === undefined ? damageAt(surface, weapon, point, away) : null;
-
-      events.struck(weapon, index === undefined, stage.panOf(point), damage);
-
       if (index !== undefined) {
         simulation.hit(index, weapon, away);
+
+        return;
+      }
+
+      const damage = damageAt(surface, weapon, point, away);
+
+      if (damage) {
+        events.furnitureHit(damage, stage.panOf(point));
       }
     });
     stage.wake();

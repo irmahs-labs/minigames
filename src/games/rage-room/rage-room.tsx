@@ -473,18 +473,8 @@ const LoadedRoom = ({
               setSurvivor(index);
             }
           },
-          struck(weapon, isRoom, pan, damage) {
-            if (damage) {
-              sounds?.furniture(damage, pan).catch(() => null);
-
-              return;
-            }
-
-            if (weapon === "pan") {
-              sounds?.ring(pan).catch(() => null);
-            } else if (isRoom) {
-              sounds?.thud(pan).catch(() => null);
-            }
+          furnitureHit(damage, pan) {
+            sounds?.furniture(damage, pan).catch(() => null);
           },
         },
         layout,
