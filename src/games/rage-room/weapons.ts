@@ -3,7 +3,6 @@ import bat from "./weapons/bat.svg";
 import hammer from "./weapons/hammer.svg";
 import hands from "./weapons/hands.svg";
 import pan from "./weapons/pan.svg";
-import sledgehammer from "./weapons/sledgehammer.svg";
 
 export { hands };
 
@@ -12,8 +11,7 @@ export { hands };
  * without touching the code. `head` is where it lands a blow, in the drawing.
  *
  * `speed` counts as hitting a wall that fast (`wear` in rules.ts), `shove` is
- * how fast what it hits flies off, and `reach` how far around it the blow is
- * felt, in metres. */
+ * how fast what it hits flies off. */
 export const WEAPONS = {
   hammer: {
     art: hammer,
@@ -22,7 +20,6 @@ export const WEAPONS = {
     withIt: { en: "the hammer", fr: "le marteau" },
     speed: 7.2,
     shove: 2,
-    reach: 0,
     isSharp: false,
   },
   bat: {
@@ -32,7 +29,6 @@ export const WEAPONS = {
     withIt: { en: "the baseball bat", fr: "la batte de baseball" },
     speed: 4.6,
     shove: 11,
-    reach: 0,
     isSharp: false,
   },
   pan: {
@@ -42,7 +38,6 @@ export const WEAPONS = {
     withIt: { en: "the frying pan", fr: "la poêle" },
     speed: 5,
     shove: 4,
-    reach: 0,
     isSharp: false,
   },
   axe: {
@@ -52,18 +47,7 @@ export const WEAPONS = {
     withIt: { en: "the axe", fr: "la hache" },
     speed: 9,
     shove: 1.5,
-    reach: 0,
     isSharp: true,
-  },
-  sledgehammer: {
-    art: sledgehammer,
-    head: [24, 52],
-    name: { en: "Sledgehammer", fr: "Masse" },
-    withIt: { en: "the sledgehammer", fr: "la masse" },
-    speed: 14,
-    shove: 3,
-    reach: 1,
-    isSharp: false,
   },
 } as const;
 

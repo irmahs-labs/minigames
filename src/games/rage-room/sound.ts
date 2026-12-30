@@ -9,25 +9,178 @@ interface Layer {
   group: string;
   pitch: number;
   gain: number;
-  delay: number;
+  highpass?: number;
+  delay?: number;
+  hold?: number;
+  clip?: { file: string; offset: number; duration: number };
 }
 
-/** Each smash gets a material, an optional accent and a quieter landing. */
-export const layersFor = (id: CatalogueId): Layer[] => {
-  const { material, accent, pitch } = bank.objects[id];
-  const layers = [{ group: material, pitch, gain: 1, delay: 0 }];
+// One isolated clink between the initial crash and the next scattering
+// of fragments. Times are in the original recording, before pitch changes.
+const ceramicClink = {
+  file: "audio/ceramic_01.mp3",
+  offset: 0.647,
+  duration: 0.036,
+};
 
-  if (accent) {
-    layers.push({ group: accent, pitch, gain: 0.86, delay: 0.048 });
+// Keep the low impact before the descending squeak in the soft recordings.
+const softThump = {
+  file: "audio/soft_03.mp3",
+  offset: 0,
+  duration: 0.1,
+};
+
+// The first paper recording has a short rustle without a pitched tail.
+const pageRustle = {
+  file: "audio/paper_01.mp3",
+  offset: 0,
+  duration: 0.34,
+};
+
+const tableware = {
+  cup: { pitch: 1.62, highpass: 1050 },
+  mug: { pitch: 1.46, highpass: 850 },
+  plate: { pitch: 1.36, highpass: 760 },
+};
+
+/** Plates, cups and mugs use the same recordings as larger vessels. Keep the low
+ * thump out even on the quiet taps that normally pitch a recording down. */
+export const contactLayer = (
+  id: CatalogueId,
+  kind: "knock" | "bounce" | "break",
+  speed = 0
+): Layer => {
+  const { material: group, pitch } = bank.objects[id];
+
+  const gains = {
+    break: 1,
+    bounce: Math.min(0.48, speed * 0.095),
+    knock: Math.min(0.5, speed / 18),
+  };
+
+  const gain = gains[kind];
+
+  if (id === "watermelon") {
+    return { group, clip: softThump, pitch, gain };
   }
 
-  layers.push({ group: "settle", pitch: 1, gain: 0.25, delay: 0.42 });
+  if (group === "ceramic" && kind !== "break") {
+    return {
+      group,
+      clip: ceramicClink,
+      pitch: id === "plate" || id === "mug" ? tableware[id].pitch : pitch,
+      highpass:
+        id === "mug" ? tableware.mug.highpass : tableware.plate.highpass,
+      gain: gain * 1.65,
+    };
+  }
+
+  if (id === "cup" || id === "mug" || id === "plate") {
+    const { pitch: base, highpass } = tableware[id];
+    const boost = { break: 1, bounce: 1.04, knock: 1.02 };
+
+    return {
+      group,
+      pitch: base * boost[kind],
+      gain: gain * 0.78,
+      highpass,
+    };
+  }
+
+  const shifts = { break: 1, bounce: 1.04, knock: 0.96 };
+
+  return { group, pitch: pitch * shifts[kind], gain };
+};
+
+const books = new Set<CatalogueId>([
+  "pop_up_book",
+  "thick_novel",
+  "slim_book",
+  "encyclopedia",
+  "sketchbook",
+]);
+
+export const layersFor = (
+  id: CatalogueId,
+  kind: "knock" | "bounce" | "break" = "break",
+  speed = 0
+): Layer[] => {
+  const { accent, pitch } = bank.objects[id];
+  const hit = contactLayer(id, kind, speed);
+
+  // The cover lands first. Give the pages time to flutter before fading.
+  if (books.has(id)) {
+    return [
+      {
+        group: "soft",
+        clip: softThump,
+        pitch: hit.pitch * 0.9,
+        gain: hit.gain * 0.72,
+      },
+      { ...hit, delay: 0.09, clip: pageRustle },
+    ];
+  }
+
+  const layers = [hit];
+
+  if (kind !== "break") {
+    return layers;
+  }
+
+  // Keep the ceramic crack up front, with brighter fragments scattering behind it.
+  if (hit.group === "ceramic") {
+    layers.push({
+      group: "glass",
+      pitch: Math.min(hit.pitch, 1.15),
+      highpass: 1400,
+      gain: 0.42,
+      hold: 0.36,
+    });
+  }
+
+  if (id === "music_box") {
+    return [
+      { ...contactLayer(id, "break"), gain: 0.55, highpass: 420 },
+      { group: "piano", pitch: 1.18, gain: 0.21, highpass: 1000 },
+    ];
+  }
+
+  // Keep the pack’s catalogue intact, but skip its cartoon effects.
+  if (accent && accent !== "zap" && accent !== "spring") {
+    layers.push({
+      group: accent,
+      pitch,
+      gain: accent === "squish" ? 0.85 : 0.5,
+    });
+  }
 
   return layers;
 };
 
 /** The frying pan rings on whatever it hits, so its metal is always there. */
-const RING: Layer = { group: "metal", pitch: 1.5, gain: 0.7, delay: 0 };
+const RING: Layer = { group: "metal", pitch: 1.08, gain: 0.55 };
+
+const furnitureSounds = {
+  tear: [
+    { group: "paper", gain: 0.78, pitch: 0.73 },
+    { group: "soft", pitch: 1.24, gain: 0.62 },
+  ],
+  soft: [{ group: "soft", pitch: 0.9, gain: 0.9 }],
+  snap: [{ group: "wood", pitch: 1.18, gain: 0.94 }],
+  knock: [{ group: "wood", pitch: 0.87, gain: 0.46 }],
+};
+
+export type FurnitureSound = keyof typeof furnitureSounds;
+
+const THUD: Layer = { group: "settle", pitch: 0.8, gain: 0.7 };
+
+// Keep the initial hit, then let it decay. Later crashes in the same
+// recording should be quiet enough to avoid sounding like another hit.
+const IMPACT = { hold: 0.12, decay: 0.105 };
+const RINGING = { hold: 0.14, decay: 0.15 };
+const BOUNCE = { hold: 0.035, decay: 0.045 };
+const MELON_SPLIT = { hold: 0.48, decay: 0.11 };
+const TEAR = { hold: 0.27, decay: 0.1 };
 
 /** Adapted from the pack's sfx.js. Fetch only the groups this room uses. */
 export const roomSounds = (signal: AbortSignal, stock: Stock) => {
@@ -44,6 +197,29 @@ export const roomSounds = (signal: AbortSignal, stock: Stock) => {
   limiter.attack.value = 0.003;
   bus.connect(limiter).connect(context.destination);
 
+  const filters = new Map<number, BiquadFilterNode>();
+
+  const outputFor = (frequency?: number) => {
+    if (!frequency) {
+      return bus;
+    }
+
+    const existing = filters.get(frequency);
+
+    if (existing) {
+      return existing;
+    }
+
+    const filter = context.createBiquadFilter();
+    filter.type = "highpass";
+    filter.frequency.value = frequency;
+    filter.Q.value = -3;
+    filter.connect(bus);
+    filters.set(frequency, filter);
+
+    return filter;
+  };
+
   const decode = async (file: string) => {
     const response = await fetch(`/rage-room/${file}`, { signal });
 
@@ -55,9 +231,13 @@ export const roomSounds = (signal: AbortSignal, stock: Stock) => {
   };
 
   const needed = new Set(
-    [RING, ...stock.flatMap(({ id }) => layersFor(id))].flatMap(
-      ({ group }) => groups[group] ?? []
-    )
+    [
+      RING,
+      THUD,
+      ...Object.values(furnitureSounds).flat(),
+      ...layersFor("wine_glass"),
+      ...stock.flatMap(({ id }) => layersFor(id)),
+    ].flatMap(({ group }) => groups[group] ?? [])
   );
 
   const clips = new Map(
@@ -67,7 +247,6 @@ export const roomSounds = (signal: AbortSignal, stock: Stock) => {
   const last = new Map<string, string>();
   const playing = new Set<AudioBufferSourceNode>();
   let round = 0;
-  let isOn = true;
 
   const silence = () => {
     round += 1;
@@ -107,23 +286,34 @@ export const roomSounds = (signal: AbortSignal, stock: Stock) => {
     return clips.get(file);
   };
 
-  const play = async (layers: readonly Layer[], pan: number) => {
-    if (!isOn) {
-      return;
-    }
-
+  const play = async (
+    layers: readonly Layer[],
+    pan: number,
+    envelope = IMPACT
+  ) => {
     const current = round;
-    const buffers = layers.map(({ group }) => pick(group));
-    const ready = await Promise.all(buffers);
+    const impact = context.currentTime;
 
-    // Whatever broke before the sound was let out stays silent.
-    if (round !== current || context.state !== "running") {
-      return;
-    }
+    const buffers = layers.map(({ group, clip }) =>
+      clip ? clips.get(clip.file) : pick(group)
+    );
+
+    const ready = await Promise.all(buffers);
 
     const now = context.currentTime;
 
-    for (const [index, { delay, gain, pitch }] of layers.entries()) {
+    // Skip a missed impact if the clips were still loading.
+    if (
+      round !== current ||
+      context.state !== "running" ||
+      now - impact > 0.03
+    ) {
+      return;
+    }
+
+    for (const [index, layer] of layers.entries()) {
+      const { gain, pitch, highpass, delay = 0, hold = envelope.hold } = layer;
+      const start = now + delay;
       const buffer = ready[index];
 
       if (!buffer) {
@@ -134,10 +324,27 @@ export const roomSounds = (signal: AbortSignal, stock: Stock) => {
       const level = context.createGain();
       const position = context.createStereoPanner();
       source.buffer = buffer;
-      source.playbackRate.value = pitch * (0.965 + 0.07 * Math.random());
-      level.gain.value = gain * (0.9 + 0.1 * Math.random());
+      source.playbackRate.value = pitch * (0.985 + 0.03 * Math.random());
+      const volume = gain * (0.9 + 0.1 * Math.random());
+      level.gain.setValueAtTime(volume, start);
+      const { clip } = layer;
+
+      // After seven time constants the signal is over 60 dB down.
+      const end =
+        start +
+        (clip
+          ? clip.duration / source.playbackRate.value
+          : hold + 7 * envelope.decay);
+
+      if (clip) {
+        level.gain.setValueAtTime(volume, start + (end - start) * 0.45);
+        level.gain.linearRampToValueAtTime(0, end);
+      } else {
+        level.gain.setTargetAtTime(0, start + hold, envelope.decay);
+      }
+
       position.pan.value = pan;
-      source.connect(level).connect(position).connect(bus);
+      source.connect(level).connect(position).connect(outputFor(highpass));
       source.addEventListener(
         "ended",
         () => {
@@ -150,20 +357,13 @@ export const roomSounds = (signal: AbortSignal, stock: Stock) => {
       );
 
       playing.add(source);
-      source.start(now + delay);
+      source.start(start, clip?.offset ?? 0);
+      source.stop(end);
     }
   };
 
   return {
     silence,
-
-    turn(next: boolean) {
-      isOn = next;
-
-      if (!isOn) {
-        silence();
-      }
-    },
 
     /** Let the sound out: browsers only allow it from a press or a key, and a
      * throw lands after both. */
@@ -171,23 +371,35 @@ export const roomSounds = (signal: AbortSignal, stock: Stock) => {
       void context.resume();
     },
 
-    smash: (id: CatalogueId, pan: number) => play(layersFor(id), pan),
+    smash: (id: CatalogueId, pan: number) => {
+      const layers = layersFor(id);
 
-    /** A hit it survived: the same material, duller and quieter. */
-    knock(id: CatalogueId, pan: number, speed: number) {
-      const { material, pitch } = bank.objects[id];
-      const gain = Math.min(0.5, speed / 18);
+      if (id === "watermelon") {
+        return play(layers, pan, MELON_SPLIT);
+      }
 
-      return play(
-        [{ delay: 0, gain, group: material, pitch: pitch * 0.86 }],
-        pan
+      const rings = ["glass", "ceramic", "metal"].includes(
+        bank.objects[id].material
       );
+
+      return play(layers, pan, rings ? RINGING : IMPACT);
     },
 
-    /** A weapon on the walls or the furniture. */
-    thud: (pan: number) =>
-      play([{ delay: 0, gain: 0.7, group: "settle", pitch: 0.8 }], pan),
+    // A brighter, shorter tap from the same material before the full smash.
+    clink: (id: CatalogueId, pan: number, speed: number) =>
+      play(
+        layersFor(id, "bounce", speed),
+        pan,
+        id === "watermelon" ? IMPACT : BOUNCE
+      ),
+    knock: (id: CatalogueId, pan: number, speed: number) =>
+      play(layersFor(id, "knock", speed), pan),
 
-    ring: (pan: number) => play([RING], pan),
+    /** A weapon on the walls or the furniture. */
+    furniture: (damage: FurnitureSound, pan: number) =>
+      play(furnitureSounds[damage], pan, damage === "tear" ? TEAR : IMPACT),
+    thud: (pan: number) => play([THUD], pan),
+
+    ring: (pan: number) => play([RING], pan, RINGING),
   };
 };

@@ -1,10 +1,14 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useEffectEvent, useState, useRef, useId } from "react";
 
 import { Icon } from "../../lib/icon";
 import { useCopy, useLanguage } from "../../lib/language";
 import type { Language } from "../../lib/language";
-import { CATEGORIES, deliveriesFor, PALETTES } from "./objects";
-import type { Category, Palette, Stock } from "./objects";
+import { useTheme } from "../../lib/theme";
+import { defaults, nextColors, swatchesFor, tones } from "./colors";
+import type { Colors, Tone } from "./colors";
+import { ROOMS, deal } from "./homes";
+import type { Layout } from "./homes";
+import type { Stock } from "./objects";
 import { WALL_IDS } from "./room";
 import type { WallId } from "./room";
 import type { Room, Target } from "./scene";
@@ -17,31 +21,76 @@ import "./rage-room.css";
 
 const COPY = {
   en: {
+    window: "Window",
+    leg: "leg",
+    furniture: {
+      chair: "Chair",
+      table: "Table",
+      bed: "Bed",
+      sofa: "Upholstery",
+      shelf: "Shelf",
+      counter: "Counter",
+      plinth: "Plinth",
+      swivel: "Office chair",
+    },
+    returning: "The room is changing…",
     armory: "Armory",
     carrying: "Now tap a wall, or something else to break.",
-    category: "Category",
+    layout: "Room",
     clear: "Nothing left to break!",
-    closer: "Zoom in",
+    openCabinet: {
+      office: "Open filing cabinet",
+      museum: "Open archive cabinet",
+      computer: "Open parts cabinet",
+      pottery: "Open glaze cupboard",
+      kitchen: "Open fridge",
+      living: "Open lamp cabinet",
+      bedroom: "Open wardrobe",
+      dining: "Open china cabinet",
+    },
+    closeCabinet: {
+      office: "Close filing cabinet",
+      museum: "Close archive cabinet",
+      computer: "Close parts cabinet",
+      pottery: "Close glaze cupboard",
+      kitchen: "Close fridge",
+      living: "Close lamp cabinet",
+      bedroom: "Close wardrobe",
+      dining: "Close china cabinet",
+    },
     colon: ": ",
     delivery: "New delivery",
     failed: "Couldn’t open the room. Check your connection and WebGL support.",
-    farther: "Zoom out",
     hands: "Bare hands",
-    hint: "Grab something and fling it at a wall.",
-    hintMore:
-      "Or tap it, then tap where to throw it. Drag the room to look around, scroll or pinch to zoom.",
     hit: "Hit with",
     loading: "Setting up the room…",
     objects: "Objects in the room",
-    palette: "Colors",
+    primary: "Primary color",
+    swatches: {
+      rose: "Dusty rose",
+      salmon: "Salmon",
+      butter: "Butter yellow",
+      sage: "Sage",
+      sky: "Dusty sky blue",
+      lilac: "Dusty lilac",
+      burgundy: "Burgundy",
+      terracotta: "Burnt terracotta",
+      mustard: "Deep mustard",
+      olive: "Dark olive",
+      navy: "Navy",
+      aubergine: "Deep aubergine",
+      ivory: "Warm ivory",
+      taupe: "Warm taupe-grey",
+      black: "Soft black",
+      walnut: "Walnut",
+    },
+    secondary: "Secondary color",
     pickUp: "Pick up",
     putDown: "Put down",
     reset: "Reset room",
     resetView: "Reset view",
     retry: "Try again",
-    rotate: "Rotate",
     smashed: "Smashed",
-    sound: "Sound",
     survived: "still in one piece. Go again!",
     throwAt: "Throw at",
     view: "View",
@@ -51,36 +100,79 @@ const COPY = {
       left: "the left wall",
       right: "the right wall",
     },
-    weapon: "Tap anything to hit it with",
-    weaponMore: "Pick the glove to go back to throwing things.",
   },
   fr: {
+    window: "Fenêtre",
+    leg: "pied",
+    furniture: {
+      chair: "Chaise",
+      table: "Table",
+      bed: "Lit",
+      sofa: "Coussin",
+      shelf: "Étagère",
+      counter: "Comptoir",
+      plinth: "Socle",
+      swivel: "Fauteuil de bureau",
+    },
+    returning: "La pièce se transforme…",
     armory: "Armurerie",
     carrying: "Touchez un mur, ou autre chose à casser.",
-    category: "Catégorie",
+    layout: "Pièce",
     clear: "Plus rien à casser !",
-    closer: "Zoomer",
+    openCabinet: {
+      office: "Ouvrir le classeur",
+      museum: "Ouvrir le meuble des archives",
+      computer: "Ouvrir l’armoire à composants",
+      pottery: "Ouvrir le placard à émaux",
+      kitchen: "Ouvrir le frigo",
+      living: "Ouvrir le meuble sous la lampe",
+      bedroom: "Ouvrir l’armoire",
+      dining: "Ouvrir le vaisselier",
+    },
+    closeCabinet: {
+      office: "Fermer le classeur",
+      museum: "Fermer le meuble des archives",
+      computer: "Fermer l’armoire à composants",
+      pottery: "Fermer le placard à émaux",
+      kitchen: "Fermer le frigo",
+      living: "Fermer le meuble sous la lampe",
+      bedroom: "Fermer l’armoire",
+      dining: "Fermer le vaisselier",
+    },
     colon: " : ",
     delivery: "Nouvel arrivage",
     failed:
       "Impossible d’ouvrir la salle. Vérifiez votre connexion et la prise en charge de WebGL.",
-    farther: "Dézoomer",
     hands: "À mains nues",
-    hint: "Attrapez un objet et lancez-le contre un mur.",
-    hintMore:
-      "Ou touchez-le, puis touchez l’endroit à viser. Faites glisser la pièce pour regarder autour, défilez ou pincez pour zoomer.",
     hit: "Frapper avec",
     loading: "Préparation de la salle…",
     objects: "Objets de la salle",
-    palette: "Couleurs",
+    primary: "Couleur principale",
+    swatches: {
+      rose: "Rose poudré",
+      salmon: "Saumon",
+      butter: "Jaune beurre",
+      sage: "Vert sauge",
+      sky: "Bleu ciel grisé",
+      lilac: "Lilas grisé",
+      burgundy: "Bordeaux",
+      terracotta: "Terre cuite brûlée",
+      mustard: "Moutarde foncée",
+      olive: "Olive foncé",
+      navy: "Bleu marine",
+      aubergine: "Aubergine foncée",
+      ivory: "Ivoire chaud",
+      taupe: "Gris taupe chaud",
+      black: "Noir doux",
+      walnut: "Noyer",
+    },
+    secondary: "Couleur secondaire",
     pickUp: "Prendre",
     putDown: "Reposer",
     reset: "Tout remettre",
     resetView: "Recentrer",
     retry: "Réessayer",
-    rotate: "Tourner",
     smashed: "Objets cassés",
-    sound: "Son",
     survived: "toujours en un seul morceau. Encore !",
     throwAt: "Lancer sur",
     view: "Vue",
@@ -90,8 +182,6 @@ const COPY = {
       left: "le mur de gauche",
       right: "le mur de droite",
     },
-    weapon: "Touchez ce que vous voulez frapper avec",
-    weaponMore: "Reprenez le gant pour lancer des objets.",
   },
 };
 
@@ -146,37 +236,9 @@ interface ViewProps {
 
 const ViewControls = ({ room }: ViewProps) => {
   const t = useCopy(COPY);
-  const [isTurning, setIsTurning] = useState(false);
 
   return (
     <fieldset className="rage__view" aria-label={t.view}>
-      <button
-        type="button"
-        aria-label={t.farther}
-        title={t.farther}
-        onClick={() => room.zoom(false)}
-      >
-        <Icon name="minus" size={18} />
-      </button>
-      <button
-        type="button"
-        aria-label={t.closer}
-        title={t.closer}
-        onClick={() => room.zoom(true)}
-      >
-        <Icon name="plus" size={18} />
-      </button>
-      <button
-        type="button"
-        aria-pressed={isTurning}
-        onClick={() => {
-          room.rotate(!isTurning);
-          setIsTurning(!isTurning);
-        }}
-      >
-        <Icon name="orbit" size={18} />
-        <span>{t.rotate}</span>
-      </button>
       <button type="button" onClick={() => room.resetView()}>
         {t.resetView}
       </button>
@@ -185,6 +247,8 @@ const ViewControls = ({ room }: ViewProps) => {
 };
 
 interface KeysProps extends ViewProps {
+  layout: Layout;
+  cabinet: boolean;
   stock: Stock;
   broken: ReadonlySet<number>;
   carried: number | null;
@@ -193,7 +257,15 @@ interface KeysProps extends ViewProps {
 
 /** Everything a tap in the room does, as buttons: for the keyboard and for
  * screen readers. The object a button is about lights up in the room. */
-const RoomKeys = ({ broken, carried, room, stock, tool }: KeysProps) => {
+const RoomKeys = ({
+  layout,
+  cabinet,
+  broken,
+  carried,
+  room,
+  stock,
+  tool,
+}: KeysProps) => {
   const language = useLanguage();
   const t = useCopy(COPY);
 
@@ -221,11 +293,19 @@ const RoomKeys = ({ broken, carried, room, stock, tool }: KeysProps) => {
 
   return (
     <fieldset className="rage__keys" aria-label={t.objects}>
+      <button
+        type="button"
+        aria-expanded={cabinet}
+        onClick={() => room.toggleCabinet()}
+      >
+        {cabinet ? t.closeCabinet[layout] : t.openCabinet[layout]}
+      </button>
       {stock.map((item, index) => (
         <button
           type="button"
           key={`${item.id}-${index}`}
           // Not `disabled`: that would drop the focus as the object breaks.
+          hidden={!room.available(index)}
           aria-disabled={broken.has(index)}
           onFocus={() => room.light(broken.has(index) ? null : index)}
           onBlur={() => room.light(null)}
@@ -238,6 +318,37 @@ const RoomKeys = ({ broken, carried, room, stock, tool }: KeysProps) => {
           {labelFor(index)}
         </button>
       ))}
+      {tool !== "hands" &&
+        room.furniture.map(({ index, kind, slot }) => (
+          <button
+            type="button"
+            key={index}
+            onClick={() => use({ fixture: index })}
+          >
+            {t.hit} {WEAPONS[tool].withIt[language]}
+            {t.colon}
+            {t.furniture[kind]}{" "}
+            {(kind === "chair" && slot >= 3) ||
+            (kind === "table" && slot >= 1 && slot <= 4)
+              ? t.leg
+              : ""}{" "}
+            {index + 1}
+          </button>
+        ))}
+      {(carried !== null || tool !== "hands") &&
+        room.windows.map((pane) => (
+          <button
+            type="button"
+            key={`${pane}-pane`}
+            onClick={() => use({ pane })}
+          >
+            {tool === "hands"
+              ? t.throwAt
+              : `${t.hit} ${WEAPONS[tool].withIt[language]}`}
+            {t.colon}
+            {t.window} ({t.walls[pane]})
+          </button>
+        ))}
       {walls.map((wall) => (
         <button type="button" key={wall} onClick={() => use({ wall })}>
           {t.throwAt} {t.walls[wall]}
@@ -262,28 +373,36 @@ const openSounds = (signal: AbortSignal, stock: Stock) => {
 };
 
 interface LoadedRoomProps {
+  layout: Layout;
   stock: Stock;
-  palette: Palette;
-  sound: boolean;
+  colors: Colors;
+  onShift: () => void;
   tool: Tool;
   setTool: (tool: Tool) => void;
-  /** Bring other objects, when this category has more. */
-  onDelivery: (() => void) | null;
+  onDelivery: () => void;
 }
 
 const LoadedRoom = ({
+  layout,
   stock,
-  palette,
-  sound,
+  colors,
+  onShift,
   tool,
   setTool,
   onDelivery,
 }: LoadedRoomProps) => {
   const language = useLanguage();
   const t = useCopy(COPY);
+  const shift = useEffectEvent(onShift);
+  const activeColors = useEffectEvent(() => colors);
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [hasFailed, setHasFailed] = useState(false);
+
+  const [cabinet, setCabinet] = useState(false);
+
+  const [blackout, setBlackout] = useState(false);
+
   const [attempt, setAttempt] = useState(0);
   const [broken, setBroken] = useState<ReadonlySet<number>>(new Set());
   const [carried, setCarried] = useState<number | null>(null);
@@ -307,8 +426,27 @@ const LoadedRoom = ({
       const sounds = openSounds(signal, stock);
 
       const room = await openRoom(canvas, {
+        colors: activeColors(),
         events: {
-          armed: setTool,
+          cabinet: setCabinet,
+          blackout(active, pan) {
+            setBlackout(active);
+
+            if (active) {
+              sounds?.smash("wine_glass", pan).catch(() => null);
+            } else {
+              shift();
+              setBroken(new Set());
+              setSurvivor(null);
+            }
+          },
+          bounced(index, pan, speed) {
+            const item = stock[index];
+
+            if (item) {
+              sounds?.clink(item.id, pan, speed).catch(() => null);
+            }
+          },
           broke(index, pan) {
             const item = stock[index];
 
@@ -335,7 +473,13 @@ const LoadedRoom = ({
               setSurvivor(index);
             }
           },
-          struck(weapon, isRoom, pan) {
+          struck(weapon, isRoom, pan, damage) {
+            if (damage) {
+              sounds?.furniture(damage, pan).catch(() => null);
+
+              return;
+            }
+
             if (weapon === "pan") {
               sounds?.ring(pan).catch(() => null);
             } else if (isRoom) {
@@ -343,7 +487,7 @@ const LoadedRoom = ({
             }
           },
         },
-        palette,
+        layout,
         signal,
         stock,
       });
@@ -361,47 +505,46 @@ const LoadedRoom = ({
     });
 
     return () => controller.abort();
-  }, [canvas, stock, palette, setTool]);
+  }, [layout, canvas, stock]);
+
+  useEffect(() => {
+    loaded?.room.repaint(colors);
+  }, [loaded, colors]);
 
   useEffect(() => {
     loaded?.room.setTool(tool);
   }, [loaded, tool]);
 
-  useEffect(() => {
-    loaded?.sounds?.turn(sound);
-  }, [loaded, sound]);
-
   const isClear = broken.size === stock.length;
 
-  const [title, more] = (() => {
+  const status = (() => {
+    if (blackout) {
+      return t.returning;
+    }
+
     if (isClear) {
-      return [t.clear, ""];
+      return t.clear;
     }
 
     if (survivor !== null) {
-      return [
-        `${nameOf(stock[survivor], language)}${t.colon}${t.survived}`,
-        "",
-      ];
+      return `${nameOf(stock[survivor], language)}${t.colon}${t.survived}`;
     }
 
-    if (carried !== null) {
-      return [t.carrying, ""];
-    }
-
-    return tool === "hands"
-      ? [t.hint, t.hintMore]
-      : [`${t.weapon} ${WEAPONS[tool].withIt[language]}.`, t.weaponMore];
+    return carried === null ? "" : t.carrying;
   })();
 
   return (
     <>
-      <div className="rage__hint" aria-live="polite">
-        <h2 className="display">{title}</h2>
-        <p className="hint">{more}</p>
+      <div className="sr-only" aria-live="polite">
+        {status}
       </div>
       <div
         className="rage__stage"
+        style={{
+          backgroundImage: `radial-gradient(in oklch, color-mix(in oklch, ${colors.secondary} 54%, ${colors.theme === "dark" ? tones.black : tones.ivory}), color-mix(in oklch, ${colors.primary} 64%, ${colors.theme === "dark" ? tones.black : tones.ivory}))`,
+        }}
+        inert={blackout}
+        data-blackout={blackout}
         aria-busy={!loaded && !hasFailed}
         onPointerDownCapture={() => loaded?.sounds?.wake()}
         onKeyDownCapture={() => loaded?.sounds?.wake()}
@@ -428,6 +571,8 @@ const LoadedRoom = ({
         {loaded && (
           <>
             <RoomKeys
+              layout={layout}
+              cabinet={cabinet}
               broken={broken}
               carried={carried}
               room={loaded.room}
@@ -440,16 +585,10 @@ const LoadedRoom = ({
         )}
       </div>
       <div className="rage__bar">
-        <output className="display">
-          {t.smashed}{" "}
-          <span>
-            {broken.size} / {stock.length}
-          </span>
-        </output>
         <button
           type="button"
-          className={isClear && !onDelivery ? "btn btn--primary" : "btn"}
-          disabled={!loaded}
+          className="btn"
+          disabled={!loaded || blackout}
           onClick={() => {
             loaded?.sounds?.silence();
             loaded?.room.putBack();
@@ -460,16 +599,77 @@ const LoadedRoom = ({
           <Icon name="spin" size={18} />
           {t.reset}
         </button>
-        {onDelivery && (
-          <button
-            type="button"
-            className={isClear ? "btn btn--primary" : "btn"}
-            onClick={onDelivery}
-          >
-            {t.delivery}
-          </button>
-        )}
+        <button
+          type="button"
+          className={isClear ? "btn btn--primary" : "btn"}
+          onClick={onDelivery}
+        >
+          {t.delivery}
+        </button>
       </div>
+    </>
+  );
+};
+
+interface SwatchProps {
+  label: string;
+  value: Tone;
+  onPick: (color: Tone) => void;
+}
+
+const ColorPicker = ({ label, value, onPick }: SwatchProps) => {
+  const t = useCopy(COPY);
+  const id = useId();
+  const theme = useTheme();
+  const popup = useRef<HTMLFieldSetElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  return (
+    <>
+      <button
+        type="button"
+        className="rage__color"
+        ref={trigger}
+        popoverTarget={id}
+        title={label}
+        aria-label={label}
+      >
+        <span style={{ backgroundColor: value }} />
+      </button>
+      <fieldset
+        popover="auto"
+        className="rage__palette"
+        ref={popup}
+        id={id}
+        aria-label={label}
+      >
+        {swatchesFor(theme).map((family) => (
+          <div key={family[0]}>
+            {family.map((name) => {
+              const color = tones[name];
+              const selected = color === value;
+
+              return (
+                <button
+                  type="button"
+                  key={name}
+                  title={t.swatches[name]}
+                  aria-label={t.swatches[name]}
+                  aria-pressed={selected}
+                  style={{ backgroundColor: color }}
+                  onClick={() => {
+                    onPick(color);
+                    popup.current?.hidePopover();
+                    trigger.current?.focus({ preventScroll: true });
+                  }}
+                >
+                  {selected && <Icon name="check" size={20} />}
+                </button>
+              );
+            })}
+          </div>
+        ))}
+      </fieldset>
     </>
   );
 };
@@ -477,19 +677,30 @@ const LoadedRoom = ({
 const RageRoom = () => {
   const language = useLanguage();
   const t = useCopy(COPY);
-  const [category, setCategory] = useState<Category>("all");
-  const [palette, setPalette] = useState<Palette>("classic");
-  const [sound, setSound] = useState(true);
+  const [layout, setLayout] = useState<Layout>("kitchen");
+  const theme = useTheme();
+  const [palettes, setPalettes] = useState(defaults);
+  const colors = palettes[theme][layout];
+
+  const updateColors = (update: (previous: Colors) => Colors) =>
+    setPalettes((previous) => ({
+      ...previous,
+      [theme]: {
+        ...previous[theme],
+        [layout]: update(previous[theme][layout]),
+      },
+    }));
+
   const [tool, setTool] = useState<Tool>("hands");
   const [delivery, setDelivery] = useState(0);
-  const deliveries = useMemo(() => deliveriesFor(category), [category]);
-  const stock = deliveries[delivery];
 
-  if (!stock) {
-    return null;
-  }
+  const [stock, setStock] = useState(() => deal("kitchen"));
 
-  const hasPalettes = stock.some((item) => item.hasPalettes);
+  const restock = (room: Layout) => {
+    setLayout(room);
+    setStock(deal(room));
+    setDelivery((n) => n + 1);
+  };
 
   return (
     <main className="page rage">
@@ -497,60 +708,42 @@ const RageRoom = () => {
         <span className="legend">rage-room.exe</span>
         <div className="rage__controls">
           <select
-            aria-label={t.category}
-            value={category}
+            aria-label={t.layout}
+            value={layout}
             onChange={(event) => {
-              // SAFETY: the options below come from CATEGORIES.
-              setCategory(event.currentTarget.value as Category);
-              setDelivery(0);
+              // SAFETY: options are the keys of ROOMS.
+              const next = event.currentTarget.value as Layout;
+              restock(next);
             }}
           >
-            {Object.entries(CATEGORIES).map(([id, label]) => (
+            {Object.entries(ROOMS).map(([id, label]) => (
               <option key={id} value={id}>
                 {label[language]}
               </option>
             ))}
           </select>
-          <select
-            aria-label={t.palette}
-            disabled={!hasPalettes}
-            value={hasPalettes ? palette : "classic"}
-            onChange={(event) =>
-              // SAFETY: the options below come from PALETTES.
-              setPalette(event.currentTarget.value as Palette)
-            }
-          >
-            {Object.entries(PALETTES).map(([id, label]) => (
-              <option key={id} value={id}>
-                {label[language]}
-              </option>
+          <div className="rage__colors">
+            {(["primary", "secondary"] as const).map((role) => (
+              <ColorPicker
+                key={role}
+                label={t[role]}
+                value={colors[role]}
+                onPick={(color) => {
+                  updateColors((previous) => ({ ...previous, [role]: color }));
+                }}
+              />
             ))}
-          </select>
-          <button
-            type="button"
-            className="switch"
-            role="switch"
-            aria-checked={sound}
-            onClick={() => setSound(!sound)}
-          >
-            {t.sound}
-            <span className="switch__track">
-              <span className="switch__thumb" />
-            </span>
-          </button>
+          </div>
         </div>
         <LoadedRoom
-          key={`${category}-${delivery}-${palette}`}
+          layout={layout}
+          key={`${layout}-${delivery}`}
           stock={stock}
-          palette={palette}
-          sound={sound}
+          colors={colors}
+          onShift={() => updateColors(nextColors)}
           tool={tool}
           setTool={setTool}
-          onDelivery={
-            deliveries.length > 1
-              ? () => setDelivery((delivery + 1) % deliveries.length)
-              : null
-          }
+          onDelivery={() => restock(layout)}
         />
       </section>
     </main>

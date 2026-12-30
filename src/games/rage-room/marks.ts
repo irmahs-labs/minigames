@@ -118,7 +118,7 @@ export const openMarks = (scene: Scene) => {
     crack(wall: Object3D, point: Vector3) {
       const mark = crack.clone();
       wall.worldToLocal(mark.position.copy(point));
-      // Over the painted rings, and later marks over earlier ones.
+      // Keep later marks over earlier ones.
       mark.position.z = 0.012 + (cracks.length % MOST_MARKS) * 0.0002;
       mark.rotation.z = Math.random() * Math.PI * 2;
       mark.scale.setScalar(0.34 + Math.random() * 0.22);

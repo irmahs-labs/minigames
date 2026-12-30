@@ -60,7 +60,7 @@ const cutOut = (image: HTMLImageElement) => {
   return texture;
 };
 
-export type Drawings = Map<WeaponId, CanvasTexture>;
+type Drawings = Map<WeaponId, CanvasTexture>;
 
 export const loadDrawings = async (): Promise<Drawings> =>
   new Map(
@@ -72,7 +72,7 @@ export const loadDrawings = async (): Promise<Drawings> =>
   );
 
 /** A flat drawing one unit tall, held by the bottom of its handle. */
-export const cutout = (texture: CanvasTexture) => {
+const cutout = (texture: CanvasTexture) => {
   const height = 1;
   const width = PAPER.width / PAPER.height;
 

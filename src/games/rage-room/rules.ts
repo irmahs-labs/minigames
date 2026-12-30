@@ -26,6 +26,31 @@ const BREAKS_AT = new Map([
 
 const OWN: Partial<Record<ObjectId, number>> = { watermelon: 3 };
 
+// A globe on a stand and a snow globe have a base. Only freely rolling
+// objects use a spherical body.
+const ROUND = new Set<ObjectId>(["watermelon", "crystal_ball", "disco_ball"]);
+
+// Successive rebound speeds relative to the glass clink.
+const HOPS = new Map<string, readonly number[]>([
+  ["glass", [1]],
+  ["ceramic", [1]],
+  ["metal", [1.55, 0.93]],
+  ["plastic", [1.14]],
+  ["electronics", [0.79]],
+  ["wood", [0.88]],
+  ["paper", [0.48]],
+  ["stone", [0.58]],
+]);
+
+export const motionFor = (id: ObjectId, size: Point) => {
+  const { material } = bank.objects[id];
+  const round = ROUND.has(id);
+  const small = Math.max(size.x, size.y, size.z) <= 0.45;
+  const hops = small && !round ? (HOPS.get(material) ?? []) : [];
+
+  return { round, hops };
+};
+
 /** What a blade needs to get through rubber. */
 const CUTS_AT = 5;
 

@@ -1,41 +1,39 @@
 import type bank from "./sounds.json";
 
-export const CATEGORIES = {
-  all: { en: "All objects", fr: "Tous les objets" },
-  fragile: { en: "Ceramics and glass", fr: "Céramique et verre" },
-  electronics: { en: "Electronics", fr: "Électronique" },
-  instruments: { en: "Musical instruments", fr: "Instruments" },
-  misc: { en: "Toys and curios", fr: "Jouets et curiosités" },
-  pc_parts: { en: "PC parts", fr: "Composants PC" },
-  science: { en: "Science", fr: "Sciences" },
-  art: { en: "Art supplies", fr: "Beaux-arts" },
-  books: { en: "Books", fr: "Livres" },
-  lighting: { en: "Lighting", fr: "Lampes" },
-  stationery: { en: "Stationery", fr: "Papeterie" },
-};
-
-export const PALETTES = {
-  classic: { en: "Classic", fr: "Classique" },
-  coastal: { en: "Coastal", fr: "Bord de mer" },
-  sunset: { en: "Sunset", fr: "Crépuscule" },
-  midnight: { en: "Midnight", fr: "Minuit" },
-};
-
-export type Category = keyof typeof CATEGORIES;
-
-export type Palette = keyof typeof PALETTES;
+export type Palette = "classic" | "coastal" | "sunset" | "midnight";
 
 export type ObjectId = keyof typeof bank.objects;
 
 const item = (
   id: ObjectId,
-  category: Exclude<Category, "all">,
+  category:
+    | "art"
+    | "books"
+    | "dairy"
+    | "electronics"
+    | "fragile"
+    | "instruments"
+    | "lighting"
+    | "misc"
+    | "pc_parts"
+    | "science"
+    | "stationery",
   fr: string,
   hasPalettes: boolean
 ) => ({ id, category, fr, hasPalettes });
 
-/** All IDs match both original manifests and the sound pack. */
+/** Each ID has a model and a sound entry. */
 export const OBJECTS = [
+  item("binder", "stationery", "le classeur", false),
+  item("glaze_jar", "art", "le pot d’émail", false),
+  item("printer", "electronics", "l’imprimante", false),
+  item("computer_mouse", "pc_parts", "la souris", false),
+  item("amphora", "fragile", "l’amphore", false),
+  item("glazed_bowl", "fragile", "le bol émaillé", false),
+
+  item("milk_carton", "dairy", "la brique de lait", false),
+  item("milk_jug", "dairy", "le bidon de lait", false),
+  item("yoghurt", "dairy", "le yaourt", false),
   item("vase", "fragile", "le vase", true),
   item("crt_television", "electronics", "la télé", false),
   item("alarm_clock", "electronics", "le réveil", true),
@@ -150,33 +148,26 @@ export const OBJECTS = [
   item("french_horn", "instruments", "le cor", false),
 ];
 
-export type Stock = readonly (typeof OBJECTS)[number][];
+export type Stock = readonly ((typeof OBJECTS)[number] & {
+  shelf?: number;
+  stackedOn?: number;
+})[];
 
-/** How many objects the room holds: one for each spot in `room.ts`. */
-export const STOCK_SIZE = 20;
+export const shuffled = <T>(values: readonly T[], random = Math.random) => {
+  const copy = [...values];
 
-/** Deal a category out like cards, so each delivery is a mix. A short one is
- * topped up from the next, going round again if it has to: the room is always
- * full. */
-export const deliveriesFor = (category: Category): Stock[] => {
-  const pool = OBJECTS.filter(
-    (object) => category === "all" || object.category === category
-  );
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(random() * (i + 1));
+    const a = copy[i];
+    const b = copy[j];
 
-  const count = Math.ceil(pool.length / STOCK_SIZE);
+    if (a !== undefined && b !== undefined) {
+      copy[i] = b;
+      copy[j] = a;
+    }
+  }
 
-  const hands = Array.from({ length: count }, (_, hand) =>
-    pool.filter((__, index) => index % count === hand)
-  );
-
-  return hands.map((_, hand) => {
-    const next = [...hands.slice(hand), ...hands.slice(0, hand)].flat();
-
-    return Array.from(
-      { length: STOCK_SIZE },
-      (__, index) => next[index % next.length]
-    ).filter((object) => object !== undefined);
-  });
+  return copy;
 };
 
 export const modelPath = (object: ReturnType<typeof item>, palette: Palette) =>

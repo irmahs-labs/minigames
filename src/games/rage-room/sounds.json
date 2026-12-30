@@ -39,6 +39,61 @@
     "settle": ["audio/settle_01.mp3", "audio/settle_02.mp3"]
   },
   "objects": {
+    "binder": {
+      "label": "Ring binder",
+      "material": "paper",
+      "accent": null,
+      "pitch": 0.95
+    },
+    "glaze_jar": {
+      "label": "Glaze jar",
+      "material": "glass",
+      "accent": null,
+      "pitch": 1.31
+    },
+    "printer": {
+      "label": "Printer",
+      "material": "electronics",
+      "accent": null,
+      "pitch": 0.94
+    },
+    "computer_mouse": {
+      "label": "Computer mouse",
+      "material": "plastic",
+      "accent": null,
+      "pitch": 1.31
+    },
+    "amphora": {
+      "label": "Amphora",
+      "material": "ceramic",
+      "accent": null,
+      "pitch": 0.91
+    },
+    "glazed_bowl": {
+      "label": "Glazed bowl",
+      "material": "ceramic",
+      "accent": null,
+      "pitch": 1.26
+    },
+
+    "milk_carton": {
+      "label": "Milk carton",
+      "material": "paper",
+      "accent": "squish",
+      "pitch": 1.03
+    },
+    "milk_jug": {
+      "label": "Milk jug",
+      "material": "plastic",
+      "accent": "squish",
+      "pitch": 0.98
+    },
+    "yoghurt": {
+      "label": "Yoghurt",
+      "material": "plastic",
+      "accent": "squish",
+      "pitch": 1.15
+    },
     "plate": {
       "label": "Plate",
       "material": "ceramic",
@@ -480,8 +535,8 @@
     "music_box": {
       "label": "Music box",
       "material": "wood",
-      "accent": "spring",
-      "pitch": 1
+      "accent": "piano",
+      "pitch": 1.18
     },
     "chess_set": {
       "label": "Chess set",

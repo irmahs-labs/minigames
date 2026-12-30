@@ -18,9 +18,7 @@ import type { Material } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
-/** Where you start: over the table, a little to the right, facing the window
- * and the armory. */
-const HOME = { eye: [1.35, 2.75, 4.5], look: [0, 0.98, -0.7] } as const;
+import { openHole } from "./black-hole";
 
 /** Let go of everything on the graphics card. Objects share geometry,
  * materials and images, so each is let go of once. */
@@ -125,12 +123,13 @@ export const openStage = (
   controls.maxDistance = 9;
   controls.maxPolarAngle = 1.5;
   controls.zoomToCursor = true;
-  controls.autoRotateSpeed = 1.6;
+
   // Panning keeps the middle of the view inside the room.
   controls.cursor.set(0, 1, 0);
   controls.maxTargetRadius = 2.3;
-  controls.target.set(...HOME.look);
 
+  let hole: ReturnType<typeof openHole> | null = null;
+  let restore: (() => void) | null = null;
   let frame = 0;
   let before = 0;
   let isWoken = false;
@@ -141,6 +140,20 @@ export const openStage = (
     isWoken = false;
     const seconds = Math.min(0.05, Math.max(0, now - before) / 1000);
     before = now;
+
+    if (hole) {
+      if (hole.draw(now)) {
+        frame = window.requestAnimationFrame(draw);
+
+        return;
+      }
+
+      hole.dispose();
+      hole = null;
+      restore?.();
+      restore = null;
+    }
+
     const isTurning = controls.update(seconds);
     const isMoving = advance(now, seconds);
     renderer.render(scene, camera);
@@ -174,7 +187,8 @@ export const openStage = (
     wake();
   };
 
-  camera.position.set(...HOME.eye);
+  camera.position.set(1.69, 4.19, 5.25);
+  controls.target.set(0, 0.84, -0.38);
   controls.update();
   controls.saveState();
   controls.addEventListener("change", wake);
@@ -183,6 +197,7 @@ export const openStage = (
   signal.addEventListener(
     "abort",
     () => {
+      hole?.dispose();
       observer.disconnect();
       window.cancelAnimationFrame(frame);
       controls.dispose();
@@ -203,6 +218,15 @@ export const openStage = (
     scene,
     wake,
 
+    collapse(point: Vector3, reduced: boolean, done: () => void) {
+      if (hole) {
+        return;
+      }
+
+      hole = openHole(renderer, scene, camera, point, reduced);
+      restore = done;
+      wake();
+    },
     start() {
       resize();
       observer.observe(canvas);
