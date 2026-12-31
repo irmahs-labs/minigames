@@ -392,48 +392,6 @@ const picture = (
   return frame;
 };
 
-const houseplant = (x: number, z: number) => {
-  const group = new Group();
-  group.position.set(x, 0, z);
-  group.scale.setScalar(0.71);
-
-  const pot = new Mesh(
-    new CylinderGeometry(0.22, 0.15, 0.37, 20),
-    matte("#cd7249")
-  );
-
-  pot.position.y = 0.185;
-  group.add(pot);
-
-  const soil = new Mesh(
-    new CylinderGeometry(0.213, 0.213, 0.015, 20),
-    matte("#674432")
-  );
-
-  soil.position.y = 0.375;
-  group.add(soil);
-
-  for (let i = 0; i < 13; i += 1) {
-    const leaf = new Mesh(
-      new SphereGeometry(1, 10, 8),
-      matte(i % 2 ? "#458460" : "#88ac54")
-    );
-
-    const stem = new Group();
-    stem.rotation.y = i * 2.4;
-    const height = 0.39 + (i % 4) * 0.075;
-    leaf.scale.set(0.112, height, 0.045);
-    leaf.position.y = height;
-    stem.position.y = 0.36;
-    stem.rotation.order = "YXZ";
-    stem.rotation.z = 0.23 + (i % 5) * 0.199;
-    stem.add(leaf);
-    group.add(stem);
-  }
-
-  return group;
-};
-
 const workplaceDetails = (group: Group, layout: Layout) => {
   if (layout === "computer") {
     // Shelf-edge product labels and barcodes.
@@ -468,10 +426,6 @@ const workplaceDetails = (group: Group, layout: Layout) => {
         }
       }
     }
-  }
-
-  if (layout === "office") {
-    group.add(houseplant(2.07, 0.91));
   }
 
   if (layout === "museum") {
@@ -603,46 +557,27 @@ const wallDisplay = (layout: Layout) => {
 };
 
 const addDetails = (group: Group, layout: Layout) => {
-  if (layout === "kitchen") {
-    const herbs = houseplant(-0.31, -1.73);
-    herbs.position.y = 0.91;
-    herbs.scale.setScalar(0.21);
-    group.add(herbs);
+  if (layout !== "kitchen") {
+    return;
+  }
 
-    for (const x of [0.05, 0.47]) {
-      for (const z of [-1.85, -1.61]) {
-        const ring = new Mesh(
-          new CylinderGeometry(0.103, 0.103, 0.013, 24),
-          matte("#88969f")
-        );
+  for (const x of [0.05, 0.47]) {
+    for (const z of [-1.85, -1.61]) {
+      const ring = new Mesh(
+        new CylinderGeometry(0.103, 0.103, 0.013, 24),
+        matte("#88969f")
+      );
 
-        ring.position.set(x, 0.94, z);
+      ring.position.set(x, 0.94, z);
 
-        const burner = new Mesh(
-          new CylinderGeometry(0.083, 0.083, 0.013, 24),
-          matte("#222934")
-        );
+      const burner = new Mesh(
+        new CylinderGeometry(0.083, 0.083, 0.013, 24),
+        matte("#222934")
+      );
 
-        burner.position.set(x, 0.948, z);
-        group.add(ring, burner);
-      }
+      burner.position.set(x, 0.948, z);
+      group.add(ring, burner);
     }
-
-    return;
-  }
-
-  if (layout === "dining") {
-    group.add(houseplant(-1.97, -1.46), houseplant(2.07, 1.18));
-
-    return;
-  }
-
-  if (layout === "living") {
-    group.add(houseplant(-2.01, 0.22));
-  }
-
-  if (layout === "bedroom") {
-    group.add(houseplant(2.01, 1.24));
   }
 };
 

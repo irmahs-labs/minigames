@@ -369,6 +369,8 @@ const kitchen = () => {
     place("plate", 0.02, 0.89, 0.26, 0.31),
     place("mug", 0.51, 0.89, 0.46, 0.17),
     place("mug", 0.81, 0.89, 0.43, 0.17),
+    place("apple", 0.35, 0.89, 0.16, 0.2),
+    place("orange", 0.66, 0.89, 0.16, 0.2),
     place("teapot_and_saucer", 1.13, 0.91, -1.67, 0.39),
     place("radio", -2.29, 0.91, -1.69, 0.29),
     place("mason_jar", -0.89, 0.91, -1.67, 0.23),
@@ -398,70 +400,253 @@ const homes = {
   dining: dining(),
 };
 
+/** What fits each room. A spot whose own object is on its room's list takes
+ * any of them, so they change places, and come and go, with every delivery. */
+const themes: Partial<Record<Layout, ObjectId[]>> = {
+  kitchen: [
+    "teapot_and_saucer",
+    "radio",
+    "thick_novel",
+    "vase",
+    "glazed_bowl",
+    "tall_vase",
+    "alarm_clock",
+    "cassette_player",
+    "slim_book",
+    "soup_can",
+    "cereal_box",
+    "piggy_bank",
+    "desk_fan",
+  ],
+  living: [
+    "radio",
+    "cassette_player",
+    "slim_book",
+    "rotary_phone",
+    "globe_lamp",
+    "thick_novel",
+    "encyclopedia",
+    "sketchbook",
+    "instant_camera",
+    "hourglass",
+    "matryoshka_dolls",
+    "porcelain_rabbit",
+    "trophy",
+    "snow_globe",
+    "vase",
+    "music_box",
+    "lava_lamp",
+    "adjustable_lamp",
+    "pop_up_book",
+    "crystal_ball",
+    "desktop_globe",
+    "alarm_clock",
+    "piggy_bank",
+    "newtons_cradle",
+    "disco_ball",
+    "tambourine",
+    "ukulele",
+    "cuckoo_clock",
+    "framed_painting",
+  ],
+  bedroom: [
+    "sketchbook",
+    "thick_novel",
+    "slim_book",
+    "perfume_bottle",
+    "music_box",
+    "instant_camera",
+    "piggy_bank",
+    "lava_lamp",
+    "snow_globe",
+    "porcelain_rabbit",
+    "matryoshka_dolls",
+    "pop_up_book",
+    "encyclopedia",
+    "desktop_globe",
+    "trophy",
+    "hourglass",
+    "globe_lamp",
+    "crystal_ball",
+    "vase",
+    "radio",
+    "disco_ball",
+    "chess_set",
+    "newtons_cradle",
+    "cuckoo_clock",
+    "tambourine",
+    "rotary_phone",
+  ],
+  dining: [
+    "teapot_and_saucer",
+    "vase",
+    "porcelain_rabbit",
+    "tall_vase",
+    "glazed_bowl",
+    "amphora",
+    "globe_lamp",
+    "music_box",
+    "trophy",
+    "watermelon",
+    "milk_jug",
+    "hourglass",
+    "cuckoo_clock",
+    "crystal_ball",
+  ],
+  office: [
+    "rotary_phone",
+    "adjustable_lamp",
+    "slim_book",
+    "thick_novel",
+    "alarm_clock",
+    "desktop_globe",
+    "newtons_cradle",
+    "plant_pot",
+    "desk_fan",
+    "encyclopedia",
+    "brush_holder",
+    "ruler",
+    "coloured_pencils",
+    "typewriter",
+    "sketchbook",
+    "trophy",
+    "hourglass",
+    "radio",
+    "globe_lamp",
+    "cassette_player",
+    "instant_camera",
+    "piggy_bank",
+    "magnifying_glass",
+    "solar_system",
+    "cuckoo_clock",
+    "framed_painting",
+  ],
+  museum: [
+    "skull",
+    "crystal_ball",
+    "hourglass",
+    "trophy",
+    "solar_system",
+    "microscope",
+    "vase",
+    "ink_bottle",
+    "perfume_bottle",
+    "porcelain_rabbit",
+    "chess_set",
+    "artist_mannequin",
+    "music_box",
+    "tall_vase",
+    "cuckoo_clock",
+    "instant_camera",
+    "accordion",
+    "snow_globe",
+    "matryoshka_dolls",
+    "desktop_globe",
+    "trumpet",
+    "french_horn",
+    "saxophone",
+    "pan_flute",
+    "typewriter",
+    "rotary_phone",
+    "glazed_bowl",
+    "framed_painting",
+    "test_tube_rack",
+    "cassette_player",
+  ],
+  computer: [
+    "motherboard",
+    "gpu",
+    "psu",
+    "hdd",
+    "sound_card",
+    "case_fan",
+    "ram",
+    "m2_ssd",
+    "instant_camera",
+    "cpu",
+    "sata_ssd",
+    "desk_fan",
+    "radio",
+    "cpu_cooler",
+    "wi_fi_card",
+    "cassette_player",
+    "digital_keyboard",
+    "alarm_clock",
+    "rotary_phone",
+    "crt_television",
+  ],
+  pottery: [
+    "glazed_bowl",
+    "mixing_palette",
+    "flat_brush",
+    "paint_tube",
+    "brush_holder",
+    "palette_knife",
+    "teapot_and_saucer",
+    "tall_vase",
+    "porcelain_rabbit",
+    "plant_pot",
+    "amphora",
+    "paint_can",
+    "sketchbook",
+    "vase",
+    "round_brush",
+    "painters_palette",
+    "watercolour_set",
+    "paint_roller",
+    "greek_bust",
+    "piggy_bank",
+    "garden_gnome",
+    "spray_paint",
+    "box_of_pastels",
+    "artist_mannequin",
+    "ink_bottle",
+    "stretched_canvas",
+  ],
+};
+
+/** What can stand in for the rest: the tableware, and pieces made for their
+ * own furniture. */
 const alternatives: Record<Layout, Partial<Record<ObjectId, ObjectId[]>>> = {
-  grocery: { mason_jar: ["soup_can"], milk_carton: ["yoghurt"] },
+  grocery: {
+    soup_can: ["cereal_box", "mason_jar"],
+    cereal_box: ["soup_can", "mason_jar"],
+    mason_jar: ["soup_can", "cereal_box"],
+    milk_carton: ["yoghurt"],
+    yoghurt: ["milk_carton"],
+    apple: ["orange"],
+    orange: ["apple"],
+    watermelon: ["apple", "orange"],
+  },
   office: {
     mug: ["cup"],
+    laptop: ["crt_monitor"],
     calculator: ["floppy_disk"],
-    thick_novel: ["slim_book"],
     fountain_pen: ["mechanical_pencil", "ballpoint_pen"],
-    desktop_globe: ["trophy", "hourglass"],
   },
   museum: {
-    porcelain_rabbit: ["matryoshka_dolls", "music_box"],
-    crystal_ball: ["snow_globe"],
-    violin: ["french_horn", "trumpet"],
-    hourglass: ["desktop_globe"],
-    perfume_bottle: ["mason_jar"],
+    violin: ["ukulele", "acoustic_guitar", "electric_guitar"],
   },
-  computer: {
-    instant_camera: ["cassette_player", "radio"],
-    calculator: ["floppy_disk"],
-    case_fan: ["cpu_cooler"],
-    sound_card: ["wi_fi_card"],
-  },
-  pottery: {
-    flat_brush: ["round_brush"],
-    cup: ["mug"],
-    mason_jar: ["cup"],
-    porcelain_rabbit: ["matryoshka_dolls"],
-    mixing_palette: ["painters_palette"],
-  },
+  computer: { calculator: ["floppy_disk"] },
+  pottery: { cup: ["mug"], mug: ["cup"], mason_jar: ["cup", "mug"] },
   kitchen: {
+    watermelon: ["apple", "orange"],
+    apple: ["orange"],
+    orange: ["apple"],
     mug: ["cup"],
-    cup: ["mug"],
-    mason_jar: ["cup", "wine_glass"],
-    radio: ["alarm_clock", "cassette_player"],
-    thick_novel: ["slim_book", "sketchbook"],
-    teapot_and_saucer: ["vase", "tall_vase"],
+    cup: ["mug", "wine_glass"],
+    mason_jar: ["cup", "wine_glass", "soup_can"],
   },
   bedroom: {
     mug: ["cup", "brush_holder"],
-    sketchbook: ["slim_book", "pop_up_book"],
-    thick_novel: ["encyclopedia"],
-    instant_camera: ["music_box", "radio"],
-    snow_globe: ["crystal_ball", "piggy_bank"],
-    porcelain_rabbit: ["matryoshka_dolls", "snow_globe"],
-    trophy: ["vase", "piggy_bank"],
-    desktop_globe: ["globe_lamp", "lava_lamp"],
+    adjustable_lamp: ["globe_lamp", "lava_lamp"],
   },
   living: {
-    slim_book: ["thick_novel", "sketchbook"],
     mug: ["cup", "wine_glass"],
-    radio: ["instant_camera", "music_box"],
-    globe_lamp: ["lava_lamp", "adjustable_lamp"],
-    chess_set: ["pop_up_book", "laptop"],
-    trophy: ["vase", "piggy_bank"],
-    porcelain_rabbit: ["matryoshka_dolls", "snow_globe"],
-    hourglass: ["crystal_ball", "desktop_globe"],
+    chess_set: ["laptop", "pop_up_book"],
+    tall_vase: ["acoustic_guitar", "electric_guitar"],
   },
-  dining: {
-    cup: ["wine_glass", "mug"],
-    wine_glass: ["cup"],
-    vase: ["tall_vase", "porcelain_rabbit"],
-    tall_vase: ["vase"],
-    teapot_and_saucer: ["mason_jar"],
-  },
+  dining: { cup: ["wine_glass", "mug"], wine_glass: ["cup"] },
 };
 
 const lookup = (id: ObjectId) => {
@@ -490,23 +675,45 @@ const smallSets = new Set<ObjectId>([
 
 export const homeStock = (layout: Layout, random = Math.random) => {
   const options = alternatives[layout];
-  const chosen = new Map<ObjectId, ObjectId>();
+  const theme = themes[layout] ?? [];
   const { spots } = homes[layout];
-  // Reserve the one-off pieces for their own furniture before drawing substitutes.
-  const reserved = new Set<ObjectId>(spots.map(({ id }) => id));
+  const drawn = shuffled(theme, random);
+  const chosen = new Map<ObjectId, ObjectId>();
 
-  return spots.map(({ id }) => {
+  // Pieces with a spot of their own never turn up in another one.
+  const taken = new Set<ObjectId>(
+    spots.map(({ id }) => id).filter((id) => !theme.includes(id))
+  );
+
+  let shelved: ObjectId | undefined;
+
+  return spots.map(({ id }, index) => {
+    if (theme.includes(id)) {
+      const next = drawn.find((candidate) => !taken.has(candidate)) ?? id;
+      taken.add(next);
+
+      return lookup(next);
+    }
+
     const pool = [
       id,
       ...(options[id] ?? []).filter(
-        (candidate) => smallSets.has(candidate) || !reserved.has(candidate)
+        (candidate) => smallSets.has(candidate) || !taken.has(candidate)
       ),
     ];
 
-    const choice =
-      chosen.get(id) ?? pool[Math.floor(random() * pool.length)] ?? id;
+    // A shop fills a whole shelf or crate with the same product.
+    const neighbour =
+      layout === "grocery" && spots[index - 1]?.id === id ? shelved : undefined;
 
-    reserved.add(choice);
+    const choice =
+      neighbour ??
+      chosen.get(id) ??
+      pool[Math.floor(random() * pool.length)] ??
+      id;
+
+    shelved = choice;
+    taken.add(choice);
 
     if (layout === "dining" && smallSets.has(id)) {
       chosen.set(id, choice);
@@ -609,10 +816,19 @@ export const deal = (layout: Layout, random = Math.random): Stock => {
   const stock = homeStock(layout, random);
   const used = new Set(stock.map(({ id }) => id));
 
-  const hidden = shuffled(
-    contents[layout].filter((id) => smallSets.has(id) || !used.has(id)),
-    random
-  )
+  // The room may have drawn some of what the cupboard holds: what it left
+  // aside fills the gaps.
+  const spare = (themes[layout] ?? []).filter(
+    (id) => !used.has(id) && !contents[layout].includes(id)
+  );
+
+  const hidden = [
+    ...shuffled(
+      contents[layout].filter((id) => smallSets.has(id) || !used.has(id)),
+      random
+    ),
+    ...spare,
+  ]
     .slice(0, storageSpots(layout).length)
     .map((id, shelf) => ({ ...lookup(id), shelf }));
 
