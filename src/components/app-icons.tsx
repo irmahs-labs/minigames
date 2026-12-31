@@ -1,28 +1,16 @@
 /**
- * The 40 × 40 app icons, drawn flat in Cute Matcha's Light Matcha colours,
- * the same in both themes: an icon is also a favicon. Each has a 1.5px
- * `text` rim, which disappears in Light Matcha and turns cream in Dark
- * Matcha, so its edge reads on either header. The Mini Games die is also
- * public/favicon.svg.
+ * The 40 × 40 app icons. Each game's is drawn flat in Cute Matcha's Light
+ * Matcha colours, the same in both themes, with a 1.5px `text` rim, which
+ * disappears in Light Matcha and turns cream in Dark Matcha, so its edge
+ * reads on either header. Mini Games' own is a picture, public/favicon.png.
+ */
+
+/**
+ * Mini Games' own icon, a joystick: the same picture as its icon on
+ * irmahs.dev's desktop (IrmaOS), and the favicon.
  */
 export const MiniGamesIcon = ({ size = 40 }: { size?: number }) => (
-  <svg aria-hidden="true" width={size} height={size} viewBox="0 0 40 40">
-    <rect
-      x="3"
-      y="3"
-      width="34"
-      height="34"
-      rx="9"
-      fill="#d4dd9c"
-      stroke="var(--text)"
-      strokeWidth="1.5"
-    />
-    <circle cx="12" cy="12" r="3" fill="#2f3b34" />
-    <circle cx="28" cy="12" r="3" fill="#2f3b34" />
-    <circle cx="20" cy="20" r="3" fill="#2f3b34" />
-    <circle cx="12" cy="28" r="3" fill="#2f3b34" />
-    <circle cx="28" cy="28" r="3" fill="#2f3b34" />
-  </svg>
+  <img src="/favicon.png" alt="" width={size} height={size} />
 );
 
 /** As drawn on the design system's Header card. */
