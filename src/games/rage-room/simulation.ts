@@ -9,7 +9,7 @@ import type { Layout } from "./homes";
 import type { ObjectId } from "./objects";
 import { carryHeight, insideRoom, WALL_IDS, WALLS } from "./room";
 import type { WallId } from "./room";
-import { motionFor, fling, GRAVITY, isRubber, wear } from "./rules";
+import { motionFor, fling, GRAVITY, isRubber, shatters, wear } from "./rules";
 import type { Point, Sample } from "./rules";
 import { WEAPONS } from "./weapons";
 import type { WeaponId } from "./weapons";
@@ -42,6 +42,10 @@ const STEP = 1 / 180;
  * corner for good, which would keep the page drawing: they are stopped. */
 const SETTLED = 4.5;
 
+/** What is left of `flying` after each step: gone in about a tenth of a second,
+ * well before a thing that bounced comes down again. */
+const FLYING_FADES = 0.95;
+
 // Groups for what can touch what: shards fall on the room and pass through
 // each other and the objects, which keeps hundreds of them cheap.
 const IN_ROOM = 1;
@@ -69,6 +73,9 @@ export interface Thing extends Model {
   motion: ReturnType<typeof motionFor>;
   hops: number;
   rolled: number | null;
+  /** How fast it is flying, or was a moment ago: a hard throw that clips a
+   * shelf on its way is still a hard throw when it reaches the wall. */
+  flying: number;
   /** At 1 it breaks, or is due to shatter on landing after a bounce. */
   damage: number;
   /** The bodies of its pieces, in the same order, once it is broken. */
@@ -100,6 +107,7 @@ const makeThing = (model: Model): Thing => {
     motion,
     hops: 0,
     rolled: null,
+    flying: 0,
     body,
     brokenFor: 0,
     damage: 0,
@@ -410,7 +418,12 @@ export const openSimulation = (
 
     thing.damage += wear(thing.id, speed, isSharp);
 
-    if (normal && bounce(thing, normal, speed, push)) {
+    // Thrown hard, it smashes where it hits. Only a softer hit bounces.
+    if (
+      normal &&
+      !shatters(thing.damage, thing.flying) &&
+      bounce(thing, normal, speed, push)
+    ) {
       heard.bounced(index, speed);
 
       return;
@@ -489,6 +502,13 @@ export const openSimulation = (
     );
 
   const step = () => {
+    for (const thing of things) {
+      thing.flying = Math.max(
+        thing.body.velocity.length(),
+        thing.flying * FLYING_FADES
+      );
+    }
+
     world.step(STEP);
     furniture.settle(STEP);
 

@@ -77,6 +77,16 @@ export const wear = (id: ObjectId, speed: number, isSharp = false) => {
   return share < 0.6 ? 0 : share ** 2;
 };
 
+/** How fast a thing must be flying, in metres a second, to shatter on the spot.
+ * Let go of, it lands at about 5, and the gentlest flick reaches the floor at
+ * under 8: those bounce first. A tap throws at 11. */
+const SHATTERS_AT = 8;
+
+/** Does it break right where it hit, with no bounce first? It goes by how fast
+ * it was flying, not how squarely it hit: clipping a shelf still counts. */
+export const shatters = (damage: number, flying: number) =>
+  damage >= 1 && flying >= SHATTERS_AT;
+
 const clamp = (value: number, low: number, high: number) =>
   Math.min(high, Math.max(low, value));
 

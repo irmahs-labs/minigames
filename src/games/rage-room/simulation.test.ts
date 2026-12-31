@@ -151,38 +151,41 @@ describe("material and shape", () => {
     );
     expect(heard.broke).not.toHaveBeenCalled();
   });
-  it("gives a hard metal impact two diminishing hops before the break", () => {
-    const { simulation, heard } = roomWith(["alarm_clock", FLOOR]);
-    const body = simulation.things[0]?.body;
-    simulation.pickUp(0);
-    simulation.advance(0.5);
-    simulation.drop(1000);
-    body?.velocity.set(0, -10, 0);
-    simulation.advance(0.22);
-    expect(heard.bounced).toHaveBeenCalledOnce();
-    expect(body?.position.y).toBeGreaterThan(0.27);
-    simulation.advance(0.48);
-    expect(heard.bounced).toHaveBeenCalledTimes(2);
-    expect(body?.position.y).toBeLessThan(0.25);
-    expect(heard.broke).not.toHaveBeenCalled();
-    simulation.advance(0.42);
-    expect(heard.broke).toHaveBeenCalledOnce();
-  });
-  it.each(["calculator", "slim_book", "music_box", "radio", "skull"] as const)(
-    "rebounds a small %s before it breaks",
+  it.each(["calculator", "music_box", "radio", "skull"] as const)(
+    "rebounds a small %s before it breaks when it lands softly",
     (id) => {
       const { simulation, heard } = roomWith([id, FLOOR]);
       simulation.pickUp(0);
       simulation.advance(0.5);
       simulation.drop(1000);
-      simulation.things[0]?.body.velocity.set(0, -10, 0);
-      simulation.advance(0.16);
+      simulation.things[0]?.body.velocity.set(0, -4, 0);
+      simulation.advance(0.3);
       expect(heard.bounced).toHaveBeenCalledOnce();
       expect(heard.broke).not.toHaveBeenCalled();
       simulation.advance(0.7);
       expect(heard.broke).toHaveBeenCalledOnce();
     }
   );
+  it.each([
+    "alarm_clock",
+    "calculator",
+    "crystal_ball",
+    "music_box",
+    "plate",
+    "radio",
+    "skull",
+    "slim_book",
+    "watermelon",
+  ] as const)("smashes a %s on the spot when it hits hard", (id) => {
+    const { simulation, heard } = roomWith([id, FLOOR]);
+    simulation.pickUp(0);
+    simulation.advance(0.5);
+    simulation.drop(1000);
+    simulation.things[0]?.body.velocity.set(0, -10, 0);
+    settle(simulation);
+    expect(heard.broke).toHaveBeenCalledOnce();
+    expect(heard.bounced).not.toHaveBeenCalled();
+  });
 });
 
 describe("throwing", () => {
@@ -203,6 +206,61 @@ describe("throwing", () => {
       expect(Math.abs(position.x)).toBeLessThan(ROOM.width / 2);
       expect(Math.abs(position.z)).toBeLessThan(ROOM.depth / 2);
     }
+  });
+
+  it.each(["mug", "vase", "wine_glass", "watermelon", "radio"] as const)(
+    "smashes a %s on the wall it is thrown at, but bounces it off when tossed",
+    (id) => {
+      const wall = -ROOM.width / 2;
+      const thrown = roomWith([id, FLOOR]);
+      throwFrom(thrown.simulation, 0, { x: wall, y: 1.2, z: 1.2 });
+      settle(thrown.simulation);
+      expect(thrown.heard.bounced).not.toHaveBeenCalled();
+      expect(thrown.heard.broke).toHaveBeenCalledOnce();
+      expect(thrown.simulation.things[0]?.body.position.x).toBeLessThan(
+        wall + 0.4
+      );
+
+      const tossed = roomWith([id, FLOOR]);
+      tossed.simulation.pickUp(0);
+      tossed.simulation.advance(0.5);
+      tossed.simulation.throwAt({ x: -6, y: 1.4, z: 0 });
+      tossed.simulation.advance(0.5);
+      expect(tossed.heard.bounced).toHaveBeenCalledOnce();
+      expect(tossed.heard.broke).not.toHaveBeenCalled();
+    }
+  );
+
+  it("smashes on the edge of a shelf too, not only flat on a wall", () => {
+    const heard = {
+      bounced: vi.fn(),
+      broke: vi.fn(),
+      held: vi.fn(),
+      marked: vi.fn(),
+    };
+
+    const simulation = openSimulation(
+      [
+        {
+          id: "watermelon",
+          at: { x: 0, y: 1.1, z: 1.4 },
+          pieces: [],
+          size: cube(0.36),
+        },
+      ],
+      heard,
+      "kitchen"
+    );
+
+    simulation.pickUp(0);
+    simulation.moveTo({ x: -0.6, z: 0.3 }, 0);
+    simulation.advance(0.5);
+    const from = simulation.things[0]?.body.position ?? cube(1);
+    simulation.throwAt(aimAt(from, { x: -ROOM.width / 2, y: 1.5, z: 0 }, 11));
+    simulation.advance(0.5);
+    expect(heard.marked).not.toHaveBeenCalled();
+    expect(heard.bounced).not.toHaveBeenCalled();
+    expect(heard.broke).toHaveBeenCalledOnce();
   });
 
   it("breaks one object on another, and both of them when both are fragile", () => {
