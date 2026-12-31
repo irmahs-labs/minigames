@@ -202,45 +202,34 @@ describe("Rage Room's objects", () => {
   });
 
   it.each(OBJECTS)(
-    "break $id into pieces that start where they were, in every palette",
+    "break $id into pieces that start where they were",
     async (object) => {
-      const paths = new Set(
-        (["classic", "coastal", "sunset", "midnight"] as const).map((palette) =>
-          modelPath(object, palette)
-        )
-      );
+      const scenes = await load(modelPath(object));
+      const [whole, broken] = scenes;
 
-      expect(paths.size).toBe(object.hasPalettes ? 4 : 1);
-      await Promise.all(
-        [...paths].map(async (path) => {
-          const scenes = await load(path);
-          const [whole, broken] = scenes;
+      if (!whole || !broken) {
+        throw new Error(object.id);
+      }
 
-          if (!whole || !broken) {
-            throw new Error(path);
-          }
+      const real = measure(whole);
+      const { model, pieces, size } = mould(scenes, 2);
+      expect(size.distanceTo(real.multiplyScalar(2))).toBeLessThan(0.001);
 
-          const real = measure(whole);
-          const { model, pieces, size } = mould(scenes, 2);
-          expect(size.distanceTo(real.multiplyScalar(2))).toBeLessThan(0.001);
+      const box = new Box3().setFromObject(model, true);
+      expect(box.getCenter(new Vector3()).length()).toBeLessThan(0.001);
 
-          const box = new Box3().setFromObject(model, true);
-          expect(box.getCenter(new Vector3()).length()).toBeLessThan(0.001);
+      expect(pieces.length).toBe(broken.children.length);
+      expect(pieces.length).toBeGreaterThan(1);
+      const together = new Box3();
 
-          expect(pieces.length).toBe(broken.children.length);
-          expect(pieces.length).toBeGreaterThan(1);
-          const together = new Box3();
+      for (const piece of pieces) {
+        piece.model.position.copy(piece.at);
+        together.union(new Box3().setFromObject(piece.model, true));
+      }
 
-          for (const piece of pieces) {
-            piece.model.position.copy(piece.at);
-            together.union(new Box3().setFromObject(piece.model, true));
-          }
-
-          // Some break into a little more than they were: a splash, a spring.
-          const gap = together.getCenter(new Vector3()).length();
-          expect(gap).toBeLessThan(size.length() * 0.35);
-        })
-      );
+      // Some break into a little more than they were: a splash, a spring.
+      const gap = together.getCenter(new Vector3()).length();
+      expect(gap).toBeLessThan(size.length() * 0.35);
     }
   );
 
@@ -265,9 +254,7 @@ describe("Rage Room's objects", () => {
 
       const things = standUp(
         stock,
-        await Promise.all(
-          stock.map((object) => load(modelPath(object, "classic")))
-        ),
+        await Promise.all(stock.map((object) => load(modelPath(object)))),
         layout
       );
 

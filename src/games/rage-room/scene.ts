@@ -136,7 +136,7 @@ export const openRoom = async (
   canvas: HTMLCanvasElement,
   { colors, events, layout, signal, stock }: Options
 ) => {
-  const paths = stock.map((item) => modelPath(item, "classic"));
+  const paths = stock.map((item) => modelPath(item));
 
   const files = new Map(
     [...new Set(paths)].map((path) => [path, loadModel(path, signal)])
