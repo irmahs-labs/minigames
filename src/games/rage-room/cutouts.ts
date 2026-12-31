@@ -60,7 +60,7 @@ const cutOut = (image: HTMLImageElement) => {
   return texture;
 };
 
-export type Drawings = Map<WeaponId, CanvasTexture>;
+type Drawings = Map<WeaponId, CanvasTexture>;
 
 export const loadDrawings = async (): Promise<Drawings> =>
   new Map(
@@ -72,7 +72,7 @@ export const loadDrawings = async (): Promise<Drawings> =>
   );
 
 /** A flat drawing one unit tall, held by the bottom of its handle. */
-export const cutout = (texture: CanvasTexture) => {
+const cutout = (texture: CanvasTexture) => {
   const height = 1;
   const width = PAPER.width / PAPER.height;
 
@@ -123,6 +123,7 @@ export const heldWeapon = (drawings: Drawings) => {
   );
 
   let weapon: WeaponId | null = null;
+  let pressing = false;
   let swungAt = -Infinity;
   let land: (() => void) | null = null;
 
@@ -137,6 +138,18 @@ export const heldWeapon = (drawings: Drawings) => {
       }
     },
 
+    press(now: number) {
+      land?.();
+      land = null;
+      pressing = true;
+      swungAt = now;
+    },
+    release(now: number) {
+      if (pressing) {
+        pressing = false;
+        swungAt = now - DOWN;
+      }
+    },
     swing(now: number, onLanding: () => void) {
       // Swinging again before the last blow landed lands that one first.
       land?.();
@@ -147,7 +160,7 @@ export const heldWeapon = (drawings: Drawings) => {
     /** Turn it for this moment of the swing, its head on the spot aimed at.
      * Says whether it is still moving. */
     advance(now: number) {
-      const time = now - swungAt;
+      const time = pressing ? Math.min(DOWN, now - swungAt) : now - swungAt;
 
       if (time >= DOWN && land) {
         const landed = land;
@@ -176,7 +189,7 @@ export const heldWeapon = (drawings: Drawings) => {
         );
       }
 
-      return time < DOWN + BACK;
+      return pressing ? time < DOWN : time < DOWN + BACK;
     },
   };
 };

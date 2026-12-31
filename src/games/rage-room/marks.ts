@@ -115,11 +115,23 @@ export const openMarks = (scene: Scene) => {
       bursts.push({ at: now, sprite });
     },
 
-    crack(wall: Object3D, point: Vector3) {
+    crack(wall: Object3D, point: Vector3, floor = false) {
       const mark = crack.clone();
       wall.worldToLocal(mark.position.copy(point));
-      // Over the painted rings, and later marks over earlier ones.
-      mark.position.z = 0.012 + (cracks.length % MOST_MARKS) * 0.0002;
+      // Keep later marks over earlier ones.
+      const lift = 0.012 + (cracks.length % MOST_MARKS) * 0.0002;
+
+      if (floor) {
+        mark.position.y = lift;
+        mark.rotation.x = -Math.PI / 2;
+      } else {
+        mark.position.z = lift;
+      }
+
+      mark.raycast = () => {
+        /* The mark is part of the surface. */
+      };
+
       mark.rotation.z = Math.random() * Math.PI * 2;
       mark.scale.setScalar(0.34 + Math.random() * 0.22);
       wall.add(mark);

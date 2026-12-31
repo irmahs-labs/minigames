@@ -18,9 +18,7 @@ import type { Material } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
-/** Where you start: over the table, a little to the right, facing the window
- * and the armory. */
-const HOME = { eye: [1.35, 2.75, 4.5], look: [0, 0.98, -0.7] } as const;
+import { openHole } from "./black-hole";
 
 /** Let go of everything on the graphics card. Objects share geometry,
  * materials and images, so each is let go of once. */
@@ -104,7 +102,7 @@ const light = (scene: Scene, renderer: WebGLRenderer) => {
 export const openStage = (
   canvas: HTMLCanvasElement,
   signal: AbortSignal,
-  advance: (now: number, seconds: number) => boolean
+  advance: (now: number, seconds: number, elapsed: number) => boolean
 ) => {
   const renderer = new WebGLRenderer({ alpha: true, antialias: true, canvas });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -125,12 +123,13 @@ export const openStage = (
   controls.maxDistance = 9;
   controls.maxPolarAngle = 1.5;
   controls.zoomToCursor = true;
-  controls.autoRotateSpeed = 1.6;
+
   // Panning keeps the middle of the view inside the room.
   controls.cursor.set(0, 1, 0);
   controls.maxTargetRadius = 2.3;
-  controls.target.set(...HOME.look);
 
+  let hole: ReturnType<typeof openHole> | null = null;
+  let restore: (() => void) | null = null;
   let frame = 0;
   let before = 0;
   let isWoken = false;
@@ -139,10 +138,25 @@ export const openStage = (
   // by the camera moving, asks for one more frame and never for two.
   const draw = (now: number) => {
     isWoken = false;
-    const seconds = Math.min(0.05, Math.max(0, now - before) / 1000);
+    const elapsed = Math.max(0, now - before) / 1000;
+    const seconds = Math.min(0.05, elapsed);
     before = now;
+
+    if (hole) {
+      if (hole.draw(now)) {
+        frame = window.requestAnimationFrame(draw);
+
+        return;
+      }
+
+      hole.dispose();
+      hole = null;
+      restore?.();
+      restore = null;
+    }
+
     const isTurning = controls.update(seconds);
-    const isMoving = advance(now, seconds);
+    const isMoving = advance(now, seconds, elapsed);
     renderer.render(scene, camera);
 
     frame =
@@ -174,7 +188,8 @@ export const openStage = (
     wake();
   };
 
-  camera.position.set(...HOME.eye);
+  camera.position.set(1.69, 4.19, 5.25);
+  controls.target.set(0, 0.84, -0.38);
   controls.update();
   controls.saveState();
   controls.addEventListener("change", wake);
@@ -183,6 +198,7 @@ export const openStage = (
   signal.addEventListener(
     "abort",
     () => {
+      hole?.dispose();
       observer.disconnect();
       window.cancelAnimationFrame(frame);
       controls.dispose();
@@ -203,6 +219,15 @@ export const openStage = (
     scene,
     wake,
 
+    collapse(point: Vector3, reduced: boolean, done: () => void) {
+      if (hole) {
+        return;
+      }
+
+      hole = openHole(renderer, scene, camera, point, reduced);
+      restore = done;
+      wake();
+    },
     start() {
       resize();
       observer.observe(canvas);
