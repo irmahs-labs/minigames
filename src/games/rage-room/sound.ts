@@ -230,6 +230,7 @@ export const roomSounds = (signal: AbortSignal, stock: Stock) => {
     [
       ...Object.values(furnitureSounds).flat(),
       ...layersFor("wine_glass"),
+      { group: "vortex" },
       { group: "drum" },
       { group: "electronics" },
       ...stock.flatMap(({ id }) => layersFor(id)),
@@ -337,7 +338,8 @@ export const roomSounds = (signal: AbortSignal, stock: Stock) => {
   const play = async (
     layers: readonly Layer[],
     pan: number,
-    envelope = IMPACT
+    envelope = IMPACT,
+    deadline = 0.03
   ) => {
     const current = round;
     const impact = context.currentTime;
@@ -354,7 +356,7 @@ export const roomSounds = (signal: AbortSignal, stock: Stock) => {
     if (
       round !== current ||
       context.state !== "running" ||
-      now - impact > 0.03
+      now - impact > deadline
     ) {
       return;
     }
@@ -413,6 +415,17 @@ export const roomSounds = (signal: AbortSignal, stock: Stock) => {
   return {
     silence,
     burning,
+    vortex: (pan: number) =>
+      play(
+        [
+          { group: "glass", pitch: 1.18, gain: 0.38, hold: 0.06 },
+          { group: "vortex", pitch: 1, gain: 1, delay: 0.055, hold: 1.37 },
+        ],
+        pan,
+        { hold: 1.37, decay: 0.07 },
+        // Rendering the first vortex frame can take longer than a hit.
+        Infinity
+      ),
     explosion: (radius: number, pan: number) =>
       play(
         [

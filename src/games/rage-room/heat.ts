@@ -164,6 +164,7 @@ export const openHeat = (scene: Scene, combustion?: Combustion) => {
     point: Vector3;
     target: Object3D;
     moving: boolean;
+    engulfed: boolean;
     elapsed: number;
     next: number;
     fire: ReturnType<typeof fire.ignite> | null;
@@ -197,6 +198,39 @@ export const openHeat = (scene: Scene, combustion?: Combustion) => {
     }
   };
 
+  const advanceHold = (seconds: number) => {
+    if (holding) {
+      holding.elapsed += seconds;
+
+      if (!holding.engulfed && holding.elapsed >= 5.7) {
+        holding.engulfed = true;
+        fire.engulf(holding.point, holding.moving);
+      }
+
+      if (
+        !holding.engulfed &&
+        holding.elapsed >= holding.next &&
+        holding.moving
+      ) {
+        smoke(holding.point);
+        holding.next = holding.elapsed + (holding.fire?.life ? 0.44 : 0.28);
+      }
+
+      if (
+        !holding.engulfed &&
+        holding.elapsed >= 1.65 &&
+        fire.canLight(holding.target)
+      ) {
+        holding.fire ??= fire.ignite(
+          holding.point,
+          holding.moving,
+          holding.target
+        );
+        holding.fire.life = 4;
+      }
+    }
+  };
+
   return {
     clear,
     scorch(target: Object3D, point: Vector3, eye: Vector3, moving: boolean) {
@@ -218,6 +252,7 @@ export const openHeat = (scene: Scene, combustion?: Combustion) => {
         target,
         moving,
         elapsed: 0,
+        engulfed: false,
         next: 0.36,
         fire: null,
       };
@@ -254,27 +289,7 @@ export const openHeat = (scene: Scene, combustion?: Combustion) => {
         }
       }
 
-      if (holding) {
-        holding.elapsed += seconds;
-
-        if (holding.elapsed >= holding.next && holding.moving) {
-          smoke(holding.point);
-          holding.next = holding.elapsed + (holding.fire?.life ? 0.44 : 0.28);
-        }
-
-        if (
-          holding.elapsed >= 1.65 &&
-          (!combustion || combustion.fuel.has(holding.target))
-        ) {
-          holding.fire ??= fire.ignite(
-            holding.point,
-            holding.moving,
-            holding.target
-          );
-          holding.fire.life = 4;
-        }
-      }
-
+      advanceHold(seconds);
       const flaming = fire.advance(seconds);
 
       return flaming || holding !== null || clouds.length > 0;

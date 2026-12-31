@@ -2,6 +2,7 @@
   "version": 1,
   "format": "MP3 96 kbps mono 44100 Hz",
   "groups": {
+    "vortex": ["audio/vortex_01.mp3"],
     "fire": ["audio/fire_01.mp3"],
     "glass": ["audio/glass_01.mp3", "audio/glass_02.mp3", "audio/glass_03.mp3"],
     "ceramic": [
@@ -792,7 +793,7 @@
       "pitch": 0.84
     }
   },
-  "actions": ["settle", "fire"],
+  "actions": ["settle", "fire", "vortex"],
   "materials": [
     "glass",
     "ceramic",

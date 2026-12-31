@@ -507,3 +507,36 @@ it("breaks objects and detaches furniture within an electronics blast only once"
   expect(simulation.furniture.loose.size).toBe(0);
   expect(simulation.things.every((item) => item.state === "whole")).toBe(true);
 });
+
+it("detonates a smashed laptop only once per reset", () => {
+  const { simulation } = roomWith(["laptop", TABLE]);
+  simulation.hit(0, "hammer", FORWARD);
+  expect(simulation.things[0]?.state).toBe("broken");
+  expect(simulation.explode(0)).toBeGreaterThan(0);
+  expect(simulation.explode(0)).toBe(0);
+  simulation.putBack();
+  expect(simulation.explode(0)).toBeGreaterThan(0);
+});
+
+it("shares one blast across the fridge panels and a separate one for the stove", () => {
+  const { parts, doorIndex } = planFor("kitchen");
+
+  const sim = openSimulation(
+    [],
+    { bounced: vi.fn(), held: vi.fn(), broke: vi.fn(), marked: vi.fn() },
+    "kitchen"
+  );
+
+  const panel = parts.findIndex(
+    (p, i) => i !== doorIndex && p.joint?.frame.kind === "storage"
+  );
+
+  const stove = parts.findIndex(
+    (p) => p.joint?.frame.kind === "appliance" && p.joint.frame.powered
+  );
+
+  sim.furniture.strike(doorIndex, "hammer", { ...FORWARD, y: 0 });
+  expect(sim.explodeFixture(doorIndex)).toBeGreaterThan(1);
+  expect(sim.explodeFixture(panel)).toBe(0);
+  expect(sim.explodeFixture(stove)).toBeGreaterThan(1);
+});

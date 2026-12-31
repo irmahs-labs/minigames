@@ -529,7 +529,12 @@ export const openSimulation = (
 
   let owed = 0;
 
+  // A shattered device can still detonate. All panels of an appliance
+  // share a single charge, even after they separate.
+  const spent = new Set<object>();
+
   const putBack = () => {
+    spent.clear();
     carried = null;
     furniture.reset();
     impacts.clear();
@@ -562,43 +567,78 @@ export const openSimulation = (
     }
   };
 
+  const detonate = (origin: Vec3, radius: number) => {
+    for (const [i, thing] of things.entries()) {
+      const away = thing.body.position.vsub(origin);
+      const distance = away.length();
+
+      if (thing.state === "broken" || distance > radius) {
+        continue;
+      }
+
+      if (carried?.thing === thing) {
+        letGo(null);
+      }
+
+      away.normalize();
+      away.scale((1 - distance / radius) * 4, away);
+      away.y += 1.2;
+      smash(thing, away);
+      heard.broke(i, 6);
+    }
+
+    furniture.blast(origin, radius);
+
+    return radius;
+  };
+
   putBack();
 
   return {
     things,
     furniture,
-    explode(index: number) {
+    explode(index: number, point?: Point) {
       const device = things[index];
 
-      if (!device || device.state === "broken") {
+      if (!device || spent.has(device)) {
         return 0;
       }
 
-      const origin = device.body.position.clone();
-      const radius = blastRadius(device.size);
+      spent.add(device);
+      const at = point ?? device.shards[0]?.position ?? device.body.position;
 
-      for (const [i, thing] of things.entries()) {
-        const away = thing.body.position.vsub(origin);
-        const distance = away.length();
+      return detonate(new Vec3(at.x, at.y, at.z), blastRadius(device.size));
+    },
+    explodeFixture(index: number) {
+      const frame = parts[index]?.joint?.frame;
+      const body = fixtures[index];
 
-        if (thing.state === "broken" || distance > radius) {
-          continue;
-        }
+      if (!frame?.powered || !body || spent.has(frame)) {
+        return 0;
+      }
 
+      spent.add(frame);
+
+      const extent = Math.max(
+        ...parts.filter((p) => p.joint?.frame === frame).flatMap((p) => p.size)
+      );
+
+      return detonate(
+        body.position.clone(),
+        blastRadius({ x: extent, y: 0, z: 0 })
+      );
+    },
+    consume(index: number) {
+      const thing = things[index];
+
+      if (thing && thing.state !== "broken") {
         if (carried?.thing === thing) {
           letGo(null);
         }
 
-        away.normalize();
-        away.scale((1 - distance / radius) * 4, away);
-        away.y += 1.2;
-        smash(thing, away);
-        heard.broke(i, 6);
+        smash(thing, new Vec3(0, 0.35, 0));
+        heard.broke(index, 2);
       }
-
-      furniture.blast(origin, radius);
-
-      return radius;
     },
     setDoor(angle: number) {
       if (furniture.loose.has(planFor(layout).doorIndex)) {

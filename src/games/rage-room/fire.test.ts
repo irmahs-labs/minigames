@@ -50,9 +50,16 @@ it("lights flammable neighbours in stages, then detonates the device once", () =
   heat.dispose();
 });
 
-it("keeps kitchen metal, glass and ceramic out of the fire", () => {
+it("distinguishes powered appliances from ordinary metal, glass and ceramic", () => {
   const { parts, doorIndex } = planFor("kitchen");
-  expect(parts.map((p) => fixtureFuel(p, "kitchen"))[doorIndex]).toBeNull();
+  expect(parts.map((p) => fixtureFuel(p, "kitchen"))[doorIndex]).toBe(
+    "electronic"
+  );
+  const appliances = parts.filter((p) => p.joint?.frame.kind === "appliance");
+  expect(
+    appliances.some((p) => fixtureFuel(p, "kitchen") === "electronic")
+  ).toBe(true);
+  expect(appliances.some((p) => fixtureFuel(p, "kitchen") === null)).toBe(true);
 
   for (const id of ["plate", "mug", "cup", "soup_can"] as const) {
     expect(objectFuel(id)).toBeNull();
@@ -91,4 +98,72 @@ it("never displays full-size spheres on the first frame of a spreading flame", (
   expect(spreading?.scale.x).toBeLessThan(0.1);
   fire.clear();
   fire.dispose();
+});
+
+it("carries a burning device's fuse over to its broken pieces", () => {
+  const scene = new Scene();
+  const phone = new Mesh(new BoxGeometry());
+  const debris = phone.clone();
+  const explode = vi.fn();
+  const remains = new Map<Mesh, Mesh>();
+
+  const fire = openFire(scene, {
+    fuel: new Map([
+      [phone, "electronic"],
+      [debris, "electronic"],
+    ]),
+    remains,
+    assemblies: new Map([[debris, phone]]),
+    explode,
+    burning: vi.fn(),
+  });
+
+  fire.ignite(new Vector3(), false, phone);
+  fire.advance(1);
+  phone.visible = false;
+  remains.set(phone, debris);
+  fire.advance(0.9);
+  expect(explode).toHaveBeenCalledExactlyOnceWith(debris);
+  fire.dispose();
+});
+
+it("engulfs distant nonflammable contents after a long hold and cancels pending fires on reset", () => {
+  const scene = new Scene();
+  const tile = new Mesh(new BoxGeometry());
+  const vase = tile.clone();
+  vase.position.x = 5;
+  scene.add(tile, vase);
+  const consume = vi.fn();
+
+  const heat = openHeat(scene, {
+    fuel: new Map(),
+    room: [tile, vase],
+    consume,
+    burning: vi.fn(),
+    explode: vi.fn(),
+  });
+
+  const hold = () =>
+    heat.hold(tile, new Vector3(), new Vector3(0, 0, 2), false);
+
+  const advance = (steps: number) => {
+    for (let i = 0; i < steps; i += 1) {
+      heat.advance(0.1);
+    }
+  };
+
+  hold();
+  advance(55);
+  expect(scene.children).toHaveLength(2);
+  advance(5);
+  heat.clear();
+  advance(80);
+  expect(consume).not.toHaveBeenCalled();
+  hold();
+  advance(61);
+  heat.release();
+  advance(75);
+  expect(consume).toHaveBeenCalledWith(tile);
+  expect(consume).toHaveBeenCalledWith(vase);
+  heat.dispose();
 });

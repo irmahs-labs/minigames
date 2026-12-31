@@ -11,6 +11,10 @@ import type { Scene, Object3D } from "three";
 import type { Fuel } from "./fuel";
 
 export interface Combustion {
+  room?: Object3D[];
+  remains?: Map<Object3D, Object3D>;
+  assemblies?: Map<Object3D, object>;
+  consume?: (target: Object3D) => void;
   fuel: Map<Object3D, Fuel>;
   explode: (device: Object3D) => void;
   burning: (active: boolean) => void;
@@ -63,7 +67,17 @@ export const openFire = (
     fires.splice(index, 1);
   };
 
-  const burned = new Set<Object3D>();
+  const key = (target: Object3D) =>
+    combustion?.assemblies?.get(target) ?? target;
+
+  const burned = new Set<object>();
+  const spent = new Set<object>();
+  let wave: { target: Object3D; delay: number; moving: boolean }[] = [];
+  let engulfed = false;
+
+  const resolve = (target: Object3D) =>
+    combustion?.remains?.get(target) ?? target;
+
   let lastCount = 0;
   let nextSpread = 0;
 
@@ -76,17 +90,13 @@ export const openFire = (
   };
 
   const ignite = (point: Vector3, moving: boolean, target: Object3D) => {
-    const current = fires.find((fire) => fire.target === target);
+    const current = fires.find((fire) => key(fire.target) === key(target));
 
     if (current) {
       return current;
     }
 
-    burned.add(target);
-
-    if (fires.length >= 32) {
-      remove(0);
-    }
+    burned.add(key(target));
 
     const group = new Group();
     // Spread can ignite after this frame’s animation pass. Hide the unit
@@ -94,7 +104,7 @@ export const openFire = (
     group.visible = false;
     group.position.copy(point);
 
-    for (let i = 0; i < 8; i += 1) {
+    for (let i = 0; i < (engulfed ? 5 : 8); i += 1) {
       const flame = new Mesh(flameGeometry, material);
       const angle = i * 2.4;
       const radius = 0.058 * Math.sqrt(i);
@@ -142,7 +152,11 @@ export const openFire = (
     }
 
     for (const target of combustion.fuel.keys()) {
-      if (!target.visible || burned.has(target)) {
+      if (
+        !target.visible ||
+        burned.has(key(target)) ||
+        spent.has(key(target))
+      ) {
         continue;
       }
 
@@ -167,11 +181,66 @@ export const openFire = (
     }
   };
 
+  const track = (fire: (typeof fires)[number]) => {
+    if (!fire.target.visible) {
+      const replacement = resolve(fire.target);
+
+      if (replacement !== fire.target) {
+        fire.target = replacement;
+        fire.local.set(0, 0, 0);
+      } else if (fire.target.userData.fixture === undefined) {
+        return false;
+      }
+    }
+
+    return true;
+  };
+
   return {
     ignite,
+    canLight: (target: Object3D) =>
+      !spent.has(key(target)) && (!combustion || combustion.fuel.has(target)),
+    engulf(point: Vector3, moving: boolean) {
+      if (engulfed || !combustion?.room) {
+        return;
+      }
+
+      engulfed = true;
+      wave = combustion.room.map((target) => ({
+        target,
+        moving,
+        delay: resolve(target).position.distanceTo(point) * 0.42,
+      }));
+
+      for (const fire of fires) {
+        fire.life = 4;
+      }
+    },
     advance(seconds: number) {
+      wave = wave.filter((entry) => {
+        entry.delay -= seconds;
+
+        if (entry.delay > 0) {
+          return true;
+        }
+
+        const target = resolve(entry.target);
+
+        if (
+          !spent.has(key(target)) &&
+          (target.visible || target.userData.fixture !== undefined)
+        ) {
+          const bounds = new Box3().setFromObject(target);
+          const at = bounds.getCenter(new Vector3());
+          at.y = bounds.max.y;
+          ignite(at, entry.moving, target).life = 4;
+        }
+
+        return false;
+      });
+
       for (const [index, fire] of [...fires.entries()].toReversed()) {
-        if (!fire.target.visible) {
+        if (!track(fire)) {
           remove(index);
           continue;
         }
@@ -185,7 +254,13 @@ export const openFire = (
           combustion?.fuel.get(fire.target) === "electronic"
         ) {
           remove(index);
+          spent.add(key(fire.target));
           combustion.explode(fire.target);
+
+          if (engulfed) {
+            combustion.consume?.(fire.target);
+          }
+
           continue;
         }
 
@@ -212,9 +287,13 @@ export const openFire = (
           );
         }
 
-        fire.group.visible = true;
+        fire.group.visible = fire.target.visible;
 
         if (fire.life <= 0) {
+          if (engulfed) {
+            combustion?.consume?.(fire.target);
+          }
+
           remove(index);
         }
       }
@@ -222,17 +301,21 @@ export const openFire = (
       if (fires.length) {
         nextSpread -= seconds;
 
-        if (nextSpread <= 0) {
+        if (!engulfed && nextSpread <= 0) {
           spread();
           nextSpread = 0.25;
         }
       } else {
+        if (!wave.length) {
+          engulfed = false;
+        }
+
         burned.clear();
       }
 
       report();
 
-      return fires.length > 0;
+      return fires.length > 0 || wave.length > 0;
     },
     clear() {
       for (const { group } of fires) {
@@ -240,6 +323,9 @@ export const openFire = (
       }
 
       fires.length = 0;
+      spent.clear();
+      wave = [];
+      engulfed = false;
       burned.clear();
       report();
     },

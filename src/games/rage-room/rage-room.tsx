@@ -6,6 +6,7 @@ import type { Language } from "../../lib/language";
 import { useTheme } from "../../lib/theme";
 import { defaults, nextColors, swatchesFor, tones } from "./colors";
 import type { Colors, Tone } from "./colors";
+import { objectFuel } from "./fuel";
 import { ROOMS, deal } from "./homes";
 import type { Layout } from "./homes";
 import type { Stock } from "./objects";
@@ -341,7 +342,10 @@ const RoomKeys = ({
           key={`${item.id}-${index}`}
           // Not `disabled`: that would drop the focus as the object breaks.
           hidden={!room.available(index)}
-          aria-disabled={broken.has(index)}
+          aria-disabled={
+            broken.has(index) &&
+            !(tool === "pan" && objectFuel(item.id) === "electronic")
+          }
           onFocus={() => room.light(broken.has(index) ? null : index)}
           {...panKeys({ thing: index })}
           onBlur={() => {
@@ -480,7 +484,7 @@ const LoadedRoom = ({
             setBlackout(active);
 
             if (active) {
-              sounds?.smash("wine_glass", pan).catch(() => null);
+              sounds?.vortex(pan).catch(() => null);
             } else {
               shift();
               setBroken(new Set());

@@ -1,6 +1,7 @@
 import {
   part,
   assemble,
+  poweredAppliance,
   ivory,
   gold,
   walnut,
@@ -314,7 +315,7 @@ const kitchen = () => {
       part(steel, [0.045, 0.044, 0.23], [-1.66, 1.22, -1.89]),
       part(steel, [0.045, 0.096, 0.045], [-1.66, 1.19, -1.79]),
     ]),
-    ...assemble("appliance", [
+    ...poweredAppliance([
       part(dark, [0.87, 0.024, 0.52], [0.26, 0.922, -1.73]),
       part(dark, [0.74, 0.65, 0.075], [0.26, 0.46, -1.35]),
       part("#526272", [0.62, 0.39, 0.02], [0.26, 0.41, -1.302]),
@@ -323,7 +324,7 @@ const kitchen = () => {
         part(ivory, [0.066, 0.066, 0.045], [0.26 + dx, 0.72, -1.29], 0.02)
       ),
     ]),
-    ...assemble("appliance", [
+    ...poweredAppliance([
       part(steel, [0.4, 0.74, 0.34], [0.26, 2.27, -1.91]),
       part("#60747a", [0.96, 0.14, 0.53], [0.26, 1.86, -1.82]),
     ]),
@@ -343,7 +344,7 @@ const kitchen = () => {
       ]),
     ]),
     ...assemble("shelf", [part(wood, [0.35, 0.04, 1.37], [-2.4, 1.62, -0.1])]),
-    ...assemble("appliance", [
+    ...poweredAppliance([
       part(dark, [0.19, 0.41, 0.42], [-2.42, 1.115, -0.68], 0.035),
       part(steel, [0.38, 0.14, 0.42], [-2.32, 1.29, -0.68], 0.035),
       part(dark, [0.39, 0.035, 0.42], [-2.32, 0.928, -0.68]),

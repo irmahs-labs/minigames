@@ -1,6 +1,7 @@
 import {
   part,
   assemble,
+  poweredAppliance,
   place,
   table,
   chair,
@@ -256,7 +257,7 @@ const pottery = () => {
       ),
     ]),
     // Wheel, foot pedal and stool.
-    ...assemble("appliance", [
+    ...poweredAppliance([
       part(accent, [0.62, 0.49, 0.62], [-1.28, 0.245, -0.476], 0.11, true),
       part(ivory, [0.78, 0.114, 0.78], [-1.28, 0.547, -0.476], 0.055, true),
       part(steel, [0.45, 0.036, 0.45], [-1.28, 0.622, -0.476], 0.017, true),
@@ -264,7 +265,7 @@ const pottery = () => {
     ]),
     ...table(wood, -1.37, 0.519, 0.45, 0.5, 0.45),
     // Front-loading kiln with an insulated surround and control panel.
-    ...assemble("appliance", [
+    ...poweredAppliance([
       part(steel, [0.86, 1.164, 0.86], [2.012, 0.68, 0.45], 0.065),
       part(dark, [0.79, 0.138, 0.76], [2.012, 0.069, 0.45]),
       part(ivory, [0.74, 0.74, 0.082], [2.012, 0.762, 0.91], 0.04),
@@ -386,7 +387,7 @@ const grocery = () => {
       ...cabinet(0.69, 0.78, 2.2, 0.82, 0.86, 3, accent, wood),
       part(dark, [1.29, 0.022, 0.67], [1.04, 0.831, 0.78]),
     ]),
-    ...assemble("appliance", [
+    ...poweredAppliance([
       part(steel, [0.53, 0.11, 0.44], [-0.045, 0.875, 0.79]),
       part(dark, [0.082, 0.27, 0.078], [-0.045, 1.04, 0.84]),
       part(dark, [0.48, 0.275, 0.065], [-0.045, 1.21, 0.84], 0.025),

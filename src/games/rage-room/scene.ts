@@ -151,8 +151,12 @@ export const openRoom = async (
   const things = standUp(stock, scenes, layout);
   const weaponInHand = heldWeapon(drawings);
 
-  const shards = things.map(({ pieces }) => {
+  const remains = new Map<Object3D, Object3D>();
+  const assemblies = new Map<Object3D, object>();
+
+  const shards = things.map(({ pieces }, index) => {
     const group = new Group().add(...pieces.map(({ model }) => model));
+    group.userData.thing = index;
     group.visible = false;
 
     return group;
@@ -330,6 +334,23 @@ export const openRoom = async (
 
       thing.model.visible = state !== "broken";
       group.visible = state === "broken";
+
+      if (objectFuel(thing.id) === "electronic") {
+        const [main] = group.children;
+
+        if (main) {
+          for (const piece of group.children) {
+            piece.visible = group.visible;
+          }
+
+          if (group.visible) {
+            remains.set(thing.model, main);
+          } else {
+            remains.delete(thing.model);
+          }
+        }
+      }
+
       thing.model.position.copy(body.position);
       thing.model.quaternion.copy(body.quaternion);
 
@@ -395,30 +416,79 @@ export const openRoom = async (
   signal.addEventListener("abort", () => blasts.dispose(), { once: true });
   const fuel = new Map<Object3D, Fuel>();
 
+  const frames = new Map<object, Object3D>();
+
   for (const [index, mesh] of fixtures.entries()) {
     const piece = parts[index];
     const material = piece && fixtureFuel(piece, layout);
+    const frame = piece?.joint?.frame;
+
+    if (frame) {
+      if (!frames.has(frame)) {
+        frames.set(frame, mesh);
+      }
+
+      if (frame.powered) {
+        assemblies.set(mesh, frame);
+      }
+    }
 
     if (material) {
       fuel.set(mesh, material);
     }
   }
 
-  for (const { model, id } of things) {
+  for (const [index, { model, id, pieces }] of things.entries()) {
     const material = objectFuel(id);
 
     if (material) {
       fuel.set(model, material);
+
+      if (material === "electronic") {
+        for (const piece of pieces) {
+          piece.model.visible = false;
+          piece.model.userData.thing = index;
+          fuel.set(piece.model, material);
+          assemblies.set(piece.model, model);
+        }
+      }
     }
   }
 
   const heat = openHeat(stage.scene, {
     fuel,
+    remains,
+    assemblies,
+    room: [...frames.values(), ...things.map((t) => t.model)],
+    consume(target) {
+      const { fixture } = target.userData;
+
+      if (fixture !== undefined) {
+        simulation.furniture.burn(fixture);
+
+        if (simulation.furniture.loose.has(doorIndex)) {
+          setCabinet(true);
+        }
+      } else if (target.userData.thing !== undefined) {
+        simulation.consume(target.userData.thing);
+
+        if (carried === target.userData.thing) {
+          setCarried(null);
+        }
+      }
+
+      isStale = true;
+      stage.wake();
+    },
     burning: events.burning,
     explode(device) {
       const index = device.userData.thing;
       const point = device.position.clone();
-      const radius = simulation.explode(index);
+
+      const radius =
+        index === undefined
+          ? simulation.explodeFixture(device.userData.fixture)
+          : simulation.explode(index, point);
 
       if (!radius) {
         return;
@@ -430,10 +500,6 @@ export const openRoom = async (
 
       if (simulation.furniture.loose.has(doorIndex)) {
         setCabinet(true);
-      }
-
-      if (panPressed) {
-        releasePan();
       }
 
       blasts.burst(point, radius, reducedMotion());
@@ -514,6 +580,13 @@ export const openRoom = async (
   const pick = (x: number, y: number) => {
     const solid = [
       ...things.filter((_, index) => isThere(index)).map(({ model }) => model),
+      ...shards.filter(
+        (group, i) =>
+          tool === "pan" &&
+          group.visible &&
+          things[i] &&
+          remains.has(things[i].model)
+      ),
       ...decor.children.filter(({ visible }) => visible),
     ];
 
@@ -620,7 +693,19 @@ export const openRoom = async (
     index: number | undefined
   ) => {
     if (index !== undefined) {
-      return things[index]?.model;
+      const model = things[index]?.model;
+
+      let piece = surface;
+
+      while (piece && piece.userData.thing === undefined) {
+        piece = piece.parent ?? undefined;
+      }
+
+      if (piece && assemblies.has(piece)) {
+        return piece;
+      }
+
+      return model && (remains.get(model) ?? model);
     }
 
     return surface?.userData.fixture === undefined
@@ -916,6 +1001,20 @@ export const openRoom = async (
   follow();
   stage.start();
 
+  const activateThing = (index: number, hold: boolean) => {
+    const debris = burnTarget(undefined, index);
+
+    if (hold && debris && debris !== things[index]?.model) {
+      holdPan(debris.position.clone(), index);
+    } else if (isThere(index)) {
+      if (hold) {
+        holdPan(placeOf(index), index);
+      } else {
+        act(placeOf(index), index);
+      }
+    }
+  };
+
   return {
     setTool,
     repaint(next: Colors) {
@@ -951,13 +1050,7 @@ export const openRoom = async (
       hideAt = performance.now() + 700;
 
       if ("thing" in target) {
-        if (isThere(target.thing)) {
-          if (hold) {
-            holdPan(placeOf(target.thing), target.thing);
-          } else {
-            act(placeOf(target.thing), target.thing);
-          }
-        }
+        activateThing(target.thing, hold);
       } else if ("fixture" in target) {
         const fixture = fixtures[target.fixture];
 

@@ -41,7 +41,7 @@ export type FrameKind =
   | "swivel";
 
 interface Joint {
-  frame: { kind: FrameKind };
+  frame: { kind: FrameKind; powered?: boolean };
   slot: number;
 }
 
@@ -55,11 +55,18 @@ export const part = (
 ) => ({ color, size, at, radius, round, joint });
 
 // Each call creates an independent assembly, even on a row of identical chairs.
-export const assemble = (kind: FrameKind, parts: ReturnType<typeof part>[]) => {
-  const frame = { kind };
+export const assemble = (
+  kind: FrameKind,
+  parts: ReturnType<typeof part>[],
+  powered = false
+) => {
+  const frame = { kind, powered };
 
   return parts.map((piece, slot) => ({ ...piece, joint: { frame, slot } }));
 };
+
+export const poweredAppliance = (panels: ReturnType<typeof part>[]) =>
+  assemble("appliance", panels, true);
 
 export const ivory = "#fff2d6";
 export const gold = "#e9b55b";
@@ -281,10 +288,19 @@ export const storageUnit = (
 ) => {
   const { color, width, height, depth, x, z } = storage[layout];
 
-  return assemble("storage", [
-    part(color, [width, height, depth], [x + width / 2, height / 2, z], 0.046),
-    ...panels,
-  ]);
+  return assemble(
+    "storage",
+    [
+      part(
+        color,
+        [width, height, depth],
+        [x + width / 2, height / 2, z],
+        0.046
+      ),
+      ...panels,
+    ],
+    layout === "kitchen" || layout === "grocery"
+  );
 };
 
 export const cupboard = (layout: Layout, top: string) => {

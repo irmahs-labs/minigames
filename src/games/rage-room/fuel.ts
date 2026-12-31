@@ -11,9 +11,16 @@ export const objectFuel = (id: ObjectId): Fuel | null => {
 
   if (
     material === "electronics" ||
-    ["keyboard", "calculator", "psu", "hdd", "sata_ssd", "desk_fan"].includes(
-      id
-    )
+    [
+      "computer_mouse",
+      "case_fan",
+      "keyboard",
+      "calculator",
+      "psu",
+      "hdd",
+      "sata_ssd",
+      "desk_fan",
+    ].includes(id)
   ) {
     return "electronic";
   }
@@ -27,6 +34,10 @@ export const fixtureFuel = (
   piece: ReturnType<typeof part>,
   layout: Layout
 ): Fuel | null => {
+  if (piece.joint?.frame.powered) {
+    return "electronic";
+  }
+
   const kind = piece.joint?.frame.kind;
 
   if (
@@ -38,10 +49,7 @@ export const fixtureFuel = (
     return null;
   }
 
-  if (
-    kind === "storage" &&
-    (layout === "kitchen" || layout === "grocery" || layout === "office")
-  ) {
+  if (kind === "storage" && layout === "office") {
     return null;
   }
 

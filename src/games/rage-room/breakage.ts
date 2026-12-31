@@ -179,6 +179,16 @@ export const furniturePhysics = (
     return cloth ? "soft" : "snap";
   };
 
+  const burn = (index: number) => {
+    const frame = parts[index]?.joint?.frame;
+
+    if (frame) {
+      for (const member of connected(frame)) {
+        release(member, { x: 0, y: 0, z: 0 }, 0.25);
+      }
+    }
+  };
+
   const blast = (center: Point, radius: number) => {
     const hit = new Set<number>();
 
@@ -263,5 +273,5 @@ export const furniturePhysics = (
 
   const originalMaterial = bodies[0]?.material ?? null;
 
-  return { loose, torn, bodies, strike, blast, reset, settle };
+  return { loose, torn, bodies, strike, burn, blast, reset, settle };
 };
