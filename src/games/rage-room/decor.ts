@@ -392,14 +392,17 @@ const picture = (
   return frame;
 };
 
+/** The same place, to the millimetre: positions are sums of decimals, which
+ * never quite meet. */
+const isNear = (a: number, b: number) => Math.abs(a - b) < 0.001;
+
 const workplaceDetails = (group: Group, layout: Layout) => {
   if (layout === "computer") {
     // Shelf-edge product labels and barcodes.
     for (const y of [0.66, 1.22, 1.78]) {
       const shelf = group.children.find(
         (mesh) =>
-          Math.abs(mesh.position.y - (y - 0.026)) < 0.001 &&
-          mesh.position.x === -2.32
+          isNear(mesh.position.y, y - 0.026) && isNear(mesh.position.x, -2.32)
       );
 
       if (!shelf) {
@@ -618,15 +621,12 @@ const furniture = (layout: Layout) => {
   // Small trim follows the panel it is mounted on.
   for (const detail of [...group.children].slice(pieces.length)) {
     if (layout === "pottery" || layout === "kitchen") {
-      const support = pieces.find(({ position: p }) => {
-        if (layout === "pottery") {
-          return p.z === 0.91 && p.x === 2.012;
-        }
-
-        return detail.position.x < 0
-          ? p.x === -0.46 && p.y === 0.88
-          : p.x === 0.26 && p.y === 0.922;
-      });
+      // The kiln's door, or the top of the stove.
+      const support = pieces.find(({ position: p }) =>
+        layout === "pottery"
+          ? isNear(p.z, 0.91) && isNear(p.x, 2.012)
+          : isNear(p.x, 0.26) && isNear(p.y, 0.922)
+      );
 
       support?.attach(detail);
     }
