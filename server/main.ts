@@ -122,17 +122,24 @@ if (env.staticDir) {
 
     return next();
   });
+
   // The Rage Room's models and sounds are megabytes a room and rarely change.
-  // Only a file that exists is kept, never the page sent in place of a missing one.
-  app.use(
-    "/rage-room/*",
-    serveStatic({
-      onFound: (_, c) => {
-        c.header("cache-control", "public, max-age=604800");
-      },
-      root,
-    })
-  );
+  // Only a file that exists is kept, never the page sent in place of a missing
+  // one, nor the game's own page at /rage-room.
+  for (const files of ["/rage-room/models/*", "/rage-room/audio/*"]) {
+    app.use(
+      files,
+      serveStatic({
+        onFound: (_, c) => {
+          c.header("cache-control", "public, max-age=604800");
+        },
+        root,
+      })
+    );
+  }
+
+  // A game's address is a folder with its own index.html, the same page with
+  // the game's link preview (src/previews.ts).
   app.use("*", serveStatic({ root }));
   app.get("*", serveStatic({ path: "index.html", root }));
 }

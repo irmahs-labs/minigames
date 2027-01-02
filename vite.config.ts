@@ -2,6 +2,8 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
 import { APP_NAME } from "./src/lib/brand.ts";
+import { linkPreviews } from "./src/lib/link-preview.ts";
+import { PREVIEWS } from "./src/previews.ts";
 
 export default defineConfig({
   plugins: [
@@ -15,6 +17,8 @@ export default defineConfig({
         order: "pre",
       },
     },
+    // Each game's and quiz's own HTML, with its own link preview
+    linkPreviews(PREVIEWS),
   ],
   server: {
     // `npm run dev:api` serves /api and /ws on 3002; the browser only ever
